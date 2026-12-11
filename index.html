@@ -292,7 +292,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .is-time{display:flex;align-items:center;gap:6px;margin:12px 0 4px;padding:8px 10px;
   background:var(--s2);border-radius:8px;}
 .is-time .ed-calc-time{font-size:15px;}
-.is-time .ed-fixed-inp{width:84px;font-size:14px;}
+.is-time .ed-fixed-inp{width:80px;font-size:14px;}
 .is-end{font-size:13px;color:var(--muted);white-space:nowrap;}
 .is-dur-wrap{margin-left:auto;display:flex;align-items:center;gap:3px;}
 .is-dur-wrap .ed-dur{width:56px;font-size:14px;}
@@ -822,7 +822,8 @@ function renderItemSheet(){
       <button class="ed-pin-btn" type="button">${PIN_SVG}</button>
       <span class="ed-calc-time"></span>
       <input class="ed-fixed-inp" type="time">
-      <span class="is-end"></span>
+      <span class="is-end">-</span>
+      <input class="ed-fixed-inp ed-end-inp" type="time">
       <div class="is-dur-wrap"><input class="ed-dur" type="number" min="0" step="5"><span class="ed-dur-unit">分</span></div>
     </div>
     <div class="is-warn"></div>
@@ -837,7 +838,7 @@ function renderItemSheet(){
   const q=sel=>box.querySelector(sel);
   const typeBtn=q('.ed-type'),nameI=q('.is-name'),subI=q('.is-sub');
   const pinBtn=q('.ed-pin-btn'),calcEl=q('.ed-calc-time'),fixedI=q('.ed-fixed-inp');
-  const endEl=q('.is-end'),durI=q('.ed-dur'),warnEl=q('.is-warn');
+  const endI=q('.ed-end-inp'),durI=q('.ed-dur'),warnEl=q('.is-warn');
   nameI.value=item.n||'';subI.value=item.sub||'';durI.value=item.dur??60;
 
   function renderLinks(){
@@ -858,12 +859,13 @@ function renderItemSheet(){
     pinBtn.title=pinned?'固定を解除':'時刻を固定';
     calcEl.style.display=pinned?'none':'';
     fixedI.style.display=pinned?'':'none';
-    endEl.style.display=pinned?'':'none';
-    calcEl.textContent=`${mToT(r.s)} → ${mToT(r.e)}`;
+    calcEl.textContent=mToT(r.s);
     calcEl.style.color=r.overrunsNext?'var(--red)':'';
     if(pinned&&document.activeElement!==fixedI)fixedI.value=item.fixedStart||'';
     fixedI.classList.toggle('conflict',r.conflict);
-    endEl.textContent=`- ${mToT(r.e)}`;
+    if(document.activeElement!==endI)endI.value=mToT(r.e);
+    if(document.activeElement!==durI)durI.value=item.dur??60;
+    endI.classList.toggle('conflict',r.overrunsNext);
     warnEl.textContent=r.conflict?'前の予定が固定時刻までに終わりません':r.overrunsNext?'次の固定時刻に間に合いません':'';
     warnEl.style.display=warnEl.textContent?'':'none';
   }
@@ -882,6 +884,15 @@ function renderItemSheet(){
     changed();renderTime();
   });
   fixedI.addEventListener('change',()=>{if(fixedI.value){item.fixedStart=fixedI.value;changed();renderTime();}});
+  // end time input: duration = end - start (an earlier end means past midnight)
+  endI.addEventListener('change',()=>{
+    if(!endI.value)return;
+    const r=calcTimes(day).find(x=>x.item.id===item.id);
+    if(!r)return;
+    let d=toMin(endI.value)-(r.s%1440);
+    if(d<0)d+=1440;
+    item.dur=d;changed();renderTime();
+  });
   typeBtn.addEventListener('click',()=>openTypePicker(item,typeBtn,refreshTL));
   q('.is-btn.del').addEventListener('click',()=>{
     if(!confirm('この予定を削除しますか？'))return;
