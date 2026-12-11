@@ -76,7 +76,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .ev-name-txt{min-width:0;overflow:hidden;}
 .ev-sub{font-size:11px;color:var(--text);margin-top:2px;}
 .ev-note{font-size:10px;color:var(--faint);margin-top:1px;}
-.ev-dur{font-size:12px;color:var(--accent);}
+.ev-dur{font-size:12px;color:var(--text);font-weight:500;}
 .chip{font-size:8px;padding:1px 5px;border-radius:8px;font-weight:700;flex-shrink:0;}
 .chip-p{background:rgba(78,106,133,.12);color:var(--muted);}
 .chip-n{background:rgba(255,61,80,.12);color:var(--red);}
@@ -536,7 +536,7 @@ function renderTL(){
           <div class="tr-ico" style="background:${ty.c}22;color:${ty.c};width:27px;height:27px;padding:4px;">${ICONS[ty.e]||ty.e}</div>
           <div class="tr-body">
             <div class="tr-lft">
-              <div class="ev-tl"><span class="${tcls}">${mToT(s)} - ${mToT(e)}</span><span class="ev-dur" style="color:${ty.c}">${e-s}分</span></div>
+              <div class="ev-tl"><span class="${tcls}">${mToT(s)} - ${mToT(e)}</span><span class="ev-dur">${e-s}分</span></div>
               <div class="tr-nm" style="color:${ty.c}"><span class="tr-nm-txt"><span class="mq-inner">${esc(item.n)||'（未入力）'}</span></span>${hasLinks?`<span class="tr-url-icon">${LINK_SVG}</span>`:''}</div>
               ${item.sub?`<div class="tr-sb">${esc(item.sub)}</div>`:''}
               ${(item.memos&&item.memos.length)?`
