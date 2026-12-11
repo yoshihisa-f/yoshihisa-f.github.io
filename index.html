@@ -1030,6 +1030,8 @@ function loadData(){
 function openMenu(){
   document.getElementById('asTitle').textContent='データ管理';
   document.getElementById('asBody').innerHTML=`
+    <button class="as-btn" onclick="shareLink()"><div style="width:100%"><div class="as-txt">リンクで共有</div><div class="as-sub">予定を入れたリンクをLINEなどで送る</div></div></button>
+    <button class="as-btn" onclick="pasteLink()"><div style="width:100%"><div class="as-txt">共有リンクから読み込む</div><div class="as-sub">受け取ったリンクを貼り付けて取り込む</div></div></button>
     <button class="as-btn" onclick="exportData()"><div style="width:100%"><div class="as-txt">書き出す</div><div class="as-sub">JSONファイルとして保存・共有</div></div></button>
     <label class="as-btn" style="cursor:pointer;text-align:center"><div style="width:100%"><div class="as-txt">読み込む</div><div class="as-sub">JSONファイルからデータを復元</div></div><input type="file" accept=".json,application/json" style="display:none" onchange="importFile(this)"></label>
     <button class="as-btn" onclick="clearData()"><div style="width:100%"><div class="as-txt" style="color:var(--red)">すべて削除</div><div class="as-sub">データをリセット</div></div></button>
@@ -1055,40 +1057,99 @@ function importFile(input){
   const file=input.files[0];if(!file)return;
   const reader=new FileReader();
   reader.onload=ev=>{
-    try{
-      const loaded=JSON.parse(ev.target.result);
-      if(!loaded||typeof loaded!=='object'||!Array.isArray(loaded.days)||!loaded.days.length)throw new Error();
-      loaded.days.forEach(d=>{
-        if(!d||typeof d!=='object')throw new Error();
-        if(typeof d.date!=='string'||typeof d.start!=='string')throw new Error();
-        if(!Array.isArray(d.items))throw new Error();
-        if(!safeId(d.id))d.id=uid();
-        d.items.forEach(i=>{
-          if(!i||typeof i!=='object')throw new Error();
-          if(!safeId(i.id))i.id=uid();
-          if(typeof i.n!=='string')i.n='';
-          if(typeof i.sub!=='string')i.sub='';
-          if(typeof i.dur!=='number')i.dur=60;
-          if(i.fixedStart!=null&&typeof i.fixedStart!=='string')delete i.fixedStart;
-          if(!Array.isArray(i.memos))i.memos=[];
-          if(!Array.isArray(i.links))i.links=[];
-          i.memos.forEach(m=>{if(typeof m.text!=='string')m.text='';});
-          i.links.forEach(l=>{
-            if(typeof l.label!=='string')l.label='';
-            if(typeof l.url!=='string')l.url='';
-          });
-        });
-      });
-      if(!confirm(`${loaded.days.length}日分のデータを読み込みます。\n現在のデータは上書きされます。`))return;
-      data.days=loaded.days;
-      if(loaded.title!=null)data.title=String(loaded.title);
-      renderTitle();
-      saveData();
-      closeAS();
-      refreshTL();scrollToNow();
-    }catch(e){alert('読み込みに失敗しました。\n正しいJSONファイルか確認してください。');}
+    let loaded;
+    try{loaded=JSON.parse(ev.target.result);}catch(e){loaded=null;}
+    if(!applyImported(loaded))alert('読み込みに失敗しました。\n正しいJSONファイルか確認してください。');
   };
   reader.readAsText(file);
+}
+
+// validate shared/imported data and, after confirmation, replace the current data.
+// returns false only when the data is invalid (cancel counts as handled).
+function applyImported(loaded){
+  try{
+    if(!loaded||typeof loaded!=='object'||!Array.isArray(loaded.days)||!loaded.days.length)throw new Error();
+    loaded.days.forEach(d=>{
+      if(!d||typeof d!=='object')throw new Error();
+      if(typeof d.date!=='string'||typeof d.start!=='string')throw new Error();
+      if(!Array.isArray(d.items))throw new Error();
+      if(!safeId(d.id))d.id=uid();
+      d.items.forEach(i=>{
+        if(!i||typeof i!=='object')throw new Error();
+        if(!safeId(i.id))i.id=uid();
+        if(typeof i.t!=='string')i.t='event';
+        if(typeof i.n!=='string')i.n='';
+        if(typeof i.sub!=='string')i.sub='';
+        if(typeof i.dur!=='number')i.dur=60;
+        if(i.fixedStart!=null&&typeof i.fixedStart!=='string')delete i.fixedStart;
+        if(!Array.isArray(i.memos))i.memos=[];
+        if(!Array.isArray(i.links))i.links=[];
+        i.memos.forEach(m=>{if(typeof m.text!=='string')m.text='';});
+        i.links.forEach(l=>{
+          if(typeof l.label!=='string')l.label='';
+          if(typeof l.url!=='string')l.url='';
+        });
+      });
+    });
+  }catch(e){return false;}
+  const ttl=loaded.title?`「${String(loaded.title)}」`:'';
+  if(!confirm(`${ttl}${loaded.days.length}日分のデータを読み込みます。\n現在のデータは上書きされます。`))return true;
+  data.days=loaded.days;
+  data.title=loaded.title!=null?String(loaded.title):'';
+  renderTitle();
+  saveData();
+  closeAS();
+  refreshTL();scrollToNow();
+  return true;
+}
+
+/* ─────────────── SHARE BY LINK ─────────────── */
+// data is packed into the URL fragment (#d=...), which is never sent to the server
+const b64uEnc=bytes=>{let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+const b64uDec=str=>{const bin=atob(str.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(bin,c=>c.charCodeAt(0));};
+async function streamBytes(bytes,stream){return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());}
+async function packData(obj){
+  const raw=new TextEncoder().encode(JSON.stringify(obj));
+  if(typeof CompressionStream!=='undefined'){
+    try{return 'z'+b64uEnc(await streamBytes(raw,new CompressionStream('deflate-raw')));}catch(e){}
+  }
+  return 'j'+b64uEnc(raw);
+}
+async function unpackData(str){
+  const kind=str[0],bytes=b64uDec(str.slice(1));
+  let raw;
+  if(kind==='z')raw=await streamBytes(bytes,new DecompressionStream('deflate-raw'));
+  else if(kind==='j')raw=bytes;
+  else throw new Error();
+  return JSON.parse(new TextDecoder().decode(raw));
+}
+async function shareLink(){
+  closeAS();
+  const url=location.origin+location.pathname+'#d='+await packData(data);
+  const title=data.title||'旅程';
+  if(navigator.share){
+    try{await navigator.share({title,text:`${title}の予定`,url});return;}
+    catch(e){if(e&&e.name==='AbortError')return;}
+  }
+  try{await navigator.clipboard.writeText(url);alert('共有リンクをコピーしました。\nLINEなどに貼り付けて送ってください。');}
+  catch(e){prompt('このリンクをコピーして送ってください',url);}
+}
+async function importFromLinkText(text){
+  const m=String(text||'').match(/#d=([A-Za-z0-9_-]+)/);
+  if(!m){alert('共有リンクが見つかりませんでした。');return;}
+  let loaded=null;
+  try{loaded=await unpackData(m[1]);}catch(e){}
+  if(!applyImported(loaded))alert('共有リンクの読み込みに失敗しました。\nリンクが途中で切れていないか確認してください。');
+}
+function pasteLink(){
+  const t=prompt('受け取った共有リンクを貼り付けてください');
+  if(t)importFromLinkText(t);
+}
+async function checkSharedHash(){
+  if(!location.hash.startsWith('#d='))return;
+  const h=location.hash;
+  history.replaceState(null,'',location.pathname+location.search); // drop data from the address bar
+  await importFromLinkText(h);
 }
 
 function clearData(){
@@ -1154,6 +1215,7 @@ function updateTLZoom(){
 /* ─────────────── INIT ─────────────── */
 if(!loadData()){localStorage.setItem(STORE_KEY,JSON.stringify(data));}
 renderTitle();renderTL();initTLSort();updatePL();setTimeout(()=>{scrollToNow();initMarquees();updateTLZoom();updateNowBtn();},150);
+setTimeout(checkSharedHash,300);
 setInterval(()=>{if(!document.getElementById('v0').classList.contains('off')){updatePL();updateNowBtn();}},1000);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('isheet').classList.contains('open'))closeItemSheet();});
 document.getElementById('v0').addEventListener('scroll',()=>{schedTLZoom();updateNowBtn();},{passive:true});
