@@ -62,7 +62,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .ev{position:relative;padding:4px 0;cursor:pointer;}
 .ev-tl{display:flex;align-items:center;gap:8px;margin-bottom:2px;}
 .ev-tl-time{font-size:12px;color:var(--muted);letter-spacing:.5px;white-space:nowrap;}
-.ev-card{background:#fff;border:1px solid #b0bccf;border-radius:9px;padding:9px 11px;transition:border-color .15s;box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.ev-card{background:#fff;border:1px solid #b0bccf;border-left:5px solid var(--tc,var(--accent));border-radius:9px;padding:10px 12px;transition:border-color .15s;box-shadow:0 2px 10px rgba(26,35,51,.12);}
 .ev-card.past{opacity:.4;}
 .ev-card.now{border-color:var(--red);background:rgba(232,51,74,.06);box-shadow:0 0 0 1px rgba(255,61,80,.15),0 2px 14px rgba(255,61,80,.1);}
 .ev:active .ev-card{border-color:var(--accent);}
@@ -292,6 +292,10 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .is-time{display:flex;align-items:center;gap:6px;margin:12px 0 4px;padding:8px 10px;
   background:var(--s2);border-radius:8px;}
 .is-time .ed-calc-time{font-size:15px;}
+.is-time .ed-pin-btn{width:40px;height:40px;display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--border2);border-radius:8px;background:#fff;color:var(--muted);padding:0;}
+.is-time .ed-pin-btn svg{width:20px;height:20px;}
+.is-time .ed-pin-btn.on{background:var(--accent);border-color:var(--accent);color:#fff;}
 .is-time .ed-fixed-inp{width:80px;font-size:14px;}
 .is-end{font-size:13px;color:var(--muted);white-space:nowrap;}
 .is-dur-wrap{margin-left:auto;display:flex;align-items:center;gap:3px;}
@@ -500,7 +504,7 @@ function renderTL(){
         el.dataset.itemId=item.id;
         const hasLinks=(item.links||[]).some(lk=>lk.url);
         el.innerHTML=`
-          <div class="ev-card ${st==='p'?'past':st==='n'?'now':''}">
+          <div class="ev-card ${st==='p'?'past':st==='n'?'now':''}" style="--tc:${ty.c}">
             <div class="ev-tl"><span class="${tcls}">${mToT(s)} - ${mToT(e)}</span><span class="ev-dur">${e-s}分</span></div>
             <div class="ev-card-inner">
               <div class="ev-icon" style="color:${ty.c}">${ICONS[ty.e]||''}</div>
@@ -855,7 +859,7 @@ function renderItemSheet(){
     const r=calcTimes(day).find(x=>x.item.id===item.id);
     if(!r)return;
     const pinned=item.fixedStart!=null;
-    pinBtn.style.opacity=pinned?'1':'0.25';
+    pinBtn.classList.toggle('on',pinned);
     pinBtn.title=pinned?'固定を解除':'時刻を固定';
     calcEl.style.display=pinned?'none':'';
     fixedI.style.display=pinned?'':'none';
