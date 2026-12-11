@@ -308,6 +308,11 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .is-field span{width:56px;flex-shrink:0;}
 .is-hint{font-size:11px;color:var(--faint);margin-top:10px;text-align:center;}
 .is-sec{font-size:11px;color:var(--muted);margin:12px 0 2px;letter-spacing:.5px;}
+.tt-colors{flex:1;display:flex;flex-wrap:wrap;gap:8px;}
+.tt-sw{width:34px;height:34px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border2);cursor:pointer;padding:0;position:relative;}
+.tt-sw.on{box-shadow:0 0 0 3px var(--text);}
+.tt-custom{background:conic-gradient(#e8334a,#d4900a,#18a85a,#0e9e8a,#1a7fe8,#6d52d4,#d6338a,#e8334a);overflow:hidden;}
+.tt-custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:none;padding:0;}
 .is-actions{display:flex;gap:6px;margin-top:16px;}
 .is-btn{flex:1;padding:10px 6px;border-radius:8px;border:1px solid var(--border2);background:var(--bg);
   font-family:'Noto Sans JP',sans-serif;font-size:12px;color:var(--text);cursor:pointer;}
@@ -418,15 +423,39 @@ const safeId=s=>/^[a-z0-9]+$/.test(String(s||''))?String(s):'';
 /* ─────────────── DATA ─────────────── */
 const data={title:'',days:[{id:'d1',date:todayStr(),start:'06:00',items:[]}]};
 
+const TITLE_COLORS=['#1a7fe8','#1a2333','#e8334a','#d95f1a','#d4900a','#18a85a','#0e9e8a','#6d52d4','#d6338a','#8a5a3c'];
+const isColor=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
 function renderTitle(){
-  document.getElementById('hdrTitle').textContent=data.title||'TI';
+  const el=document.getElementById('hdrTitle');
+  el.textContent=data.title||'TI';
+  el.style.color=isColor(data.titleColor)?data.titleColor:'';
 }
 function editTitle(){
-  const v=prompt('タイトルを入力',data.title||'');
-  if(v===null)return;
-  data.title=v.trim();
-  renderTitle();
-  saveData();
+  _is=null;
+  const box=document.getElementById('isheetInner');
+  const cur=isColor(data.titleColor)?data.titleColor:TITLE_COLORS[0];
+  box.innerHTML=`
+    <div class="as-handle"></div>
+    <div class="as-title">題名の設定</div>
+    <label class="is-field"><span>題名</span><input type="text" class="tt-name" placeholder="題名を入力"></label>
+    <div class="is-field"><span>色</span><div class="tt-colors">
+      ${TITLE_COLORS.map(c=>`<button type="button" class="tt-sw" data-c="${c}" style="background:${c}"></button>`).join('')}
+      <label class="tt-sw tt-custom" title="ほかの色"><input type="color"></label>
+    </div></div>
+    <div class="is-actions"><button class="is-btn done" type="button">完了</button></div>`;
+  const nameI=box.querySelector('.tt-name'),picker=box.querySelector('.tt-custom input');
+  nameI.value=data.title||'';picker.value=cur;
+  const mark=()=>box.querySelectorAll('.tt-sw').forEach(b=>{
+    const c=b.dataset.c||picker.value;
+    b.classList.toggle('on',b.dataset.c?c.toLowerCase()===(data.titleColor||TITLE_COLORS[0]).toLowerCase():!TITLE_COLORS.includes((data.titleColor||TITLE_COLORS[0]).toLowerCase()));
+  });
+  const setColor=c=>{data.titleColor=c;renderTitle();saveData();mark();};
+  nameI.addEventListener('input',()=>{data.title=nameI.value.trim();renderTitle();saveData();});
+  box.querySelectorAll('.tt-sw[data-c]').forEach(b=>b.addEventListener('click',()=>setColor(b.dataset.c)));
+  picker.addEventListener('input',()=>setColor(picker.value.toLowerCase()));
+  box.querySelector('.is-btn.done').addEventListener('click',()=>document.getElementById('isheet').classList.remove('open'));
+  mark();
+  document.getElementById('isheet').classList.add('open');
 }
 
 /* ─────────────── HELPERS ─────────────── */
@@ -1004,6 +1033,7 @@ function loadData(){
     if(!loaded||!loaded.days||!loaded.days.length)return false;
     data.days=loaded.days;
     if(loaded.title!=null)data.title=loaded.title;
+    if(isColor(loaded.titleColor))data.titleColor=loaded.titleColor;
     // migrate: add start to days, convert s/e to dur for items
     data.days.forEach(d=>{
       if(!safeId(d.id))d.id=uid();
@@ -1096,6 +1126,7 @@ function applyImported(loaded){
   if(!confirm(`${ttl}${loaded.days.length}日分のデータを読み込みます。\n現在のデータは上書きされます。`))return true;
   data.days=loaded.days;
   data.title=loaded.title!=null?String(loaded.title):'';
+  if(isColor(loaded.titleColor))data.titleColor=loaded.titleColor;else delete data.titleColor;
   renderTitle();
   saveData();
   closeAS();
@@ -1155,7 +1186,7 @@ async function checkSharedHash(){
 function clearData(){
   if(!confirm('すべてのデータを削除しますか？'))return;
   data.days=[{id:uid(),date:todayStr(),start:'06:00',items:[]}];
-  data.title='';
+  data.title='';delete data.titleColor;
   renderTitle();
   localStorage.setItem(STORE_KEY,JSON.stringify(data));
   closeAS();
