@@ -597,7 +597,16 @@ function updatePL(){
   const wrap=document.getElementById('tlO');
   const allItems=[...wrap.querySelectorAll('[data-date][data-start]')];
   const todayItems=allItems.filter(el=>el.dataset.date===todayStr());
-  if(!todayItems.length){document.getElementById('pl').style.height='0';return;}
+  const PL_MIN=14; // keep the head dot fully inside the scroll area (not clipped at the top)
+  if(!todayItems.length){
+    // no items today: trip finished → park at the end, otherwise at the top
+    const today=todayStr();
+    const ended=allItems.length&&allItems.every(el=>el.dataset.date<today);
+    let y=PL_MIN;
+    if(ended){const last=allItems[allItems.length-1];y=Math.max(PL_MIN,last.offsetTop+last.offsetHeight);}
+    document.getElementById('pl').style.height=y+'px';
+    return;
+  }
 
   // build time→pixel map from DOM elements
   const points=todayItems.map(el=>({
@@ -625,7 +634,7 @@ function updatePL(){
     }
   }
 
-  document.getElementById('pl').style.height=(py||0)+'px';
+  document.getElementById('pl').style.height=Math.max(PL_MIN,py||0)+'px';
 
   // update past/now classes without re-rendering
   allItems.forEach(el=>{
