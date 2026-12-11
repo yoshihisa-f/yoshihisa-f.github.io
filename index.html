@@ -53,7 +53,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .day-sep-inner{display:inline-flex;align-items:center;gap:10px;background:var(--bg);padding-right:10px;position:relative;z-index:1;}
 .day-sep-label{font-family:'Noto Sans JP',sans-serif;font-synthesis:none;font-size:16px;font-weight:700;
   color:var(--accent);letter-spacing:1px;}
-.day-sep-date{font-size:13px;color:var(--muted);}
+.day-sep-date{font-size:13px;color:var(--text);}
 .day-sep::before{content:none;}
 .day-sep::after{content:'';position:absolute;right:-12px;top:50%;
   left:0;height:1px;background:var(--muted);z-index:-1;}
@@ -188,8 +188,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .day-sep{cursor:pointer;}
 /* iOS: long-press is used for drag, so suppress text selection / callout menu */
 .ev,.tr,.day-sep{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
-.day-sep-start{font-size:12px;color:var(--muted);}
-.day-sep-edit{font-size:11px;color:var(--faint);border:1px solid var(--border);border-radius:10px;padding:1px 8px;}
+.day-sep-start{font-size:12px;color:var(--text);}
 .ev-tl-time.warn{color:var(--red);font-weight:700;}
 
 /* storage stats */
@@ -280,7 +279,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   background:rgba(26,127,232,.08);color:var(--accent);font-size:12px;text-decoration:none;
   border:1px solid rgba(26,127,232,.25);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
 .is-head{display:flex;gap:10px;align-items:flex-start;}
-.is-head .ed-type{width:38px;height:38px;padding:6px;}
+.is-head .ed-type{width:52px;height:52px;padding:10px;flex-shrink:0;}
 .is-names{flex:1;min-width:0;}
 .is-name{width:100%;border:none;border-bottom:1px solid var(--border);outline:none;background:transparent;
   font-family:'Noto Sans JP',sans-serif;font-size:16px;font-weight:700;color:var(--text);padding:4px 0;}
@@ -301,6 +300,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .is-dur-wrap{margin-left:auto;display:flex;align-items:center;gap:3px;}
 .is-dur-wrap .ed-dur{width:56px;font-size:14px;}
 .is-warn{font-size:11px;color:var(--red);margin-bottom:4px;}
+.ds-clear{font-size:12px;color:var(--accent);background:#fff;border:1px solid var(--border2);border-radius:6px;padding:6px 10px;cursor:pointer;}
 .is-field{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:12px;color:var(--muted);}
 .is-field input{flex:1;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;
   font-family:'Noto Sans JP',sans-serif;font-size:16px;color:var(--text);outline:none;}
@@ -400,7 +400,7 @@ const p2=n=>String(n).padStart(2,'0');
 function todayStr(){const d=new Date();return`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;}
 function toMin(t){if(!t||!t.includes(':'))return 0;const[h,m]=t.split(':').map(Number);return h*60+m;}
 function nowMin(){const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60;}
-function mToT(m){return`${p2(Math.floor(m/60)%24)}:${p2(m%60)}`;}
+function mToT(m){m=((Math.round(m)%1440)+1440)%1440;return`${p2(Math.floor(m/60))}:${p2(m%60)}`;}
 function fmtDate(s){
   if(!s)return'日付未設定';
   const d=new Date(s+'T00:00:00');
@@ -451,7 +451,18 @@ const sortDays=()=>[...data.days].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0
 
 /* ─────────────── TIMELINE ─────────────── */
 function calcTimes(day){
-  let cur=toMin(day.start||'06:00');
+  // start time may be blank: then anchor on the first pinned item; with none, times are unknown
+  let base=null;
+  if(day.start)base=toMin(day.start);
+  else{
+    let acc=0;
+    for(const it of day.items){
+      if(it.fixedStart!=null){base=toMin(it.fixedStart)-acc;break;}
+      acc+=it.dur??60;
+    }
+  }
+  const unknown=base==null;
+  let cur=base??0;
   const results=day.items.map(item=>{
     let s=cur,conflict=false;
     if(item.fixedStart!=null){
@@ -460,7 +471,7 @@ function calcTimes(day){
       s=f;
     }
     const e=s+(item.dur??60);cur=e;
-    return {item,s,e,conflict,overrunsNext:false};
+    return {item,s,e,conflict,overrunsNext:false,unknown};
   });
   results.forEach((r,i)=>{if(i+1<results.length&&results[i+1].conflict)r.overrunsNext=true;});
   return results;
@@ -489,25 +500,27 @@ function renderTL(){
     // day separator
     const sep=document.createElement('div');sep.className='day-sep';
     sep.dataset.dayId=day.id;
-    sep.innerHTML=`<div class="day-sep-inner"><span class="day-sep-label">${di+1}日目</span><span class="day-sep-date">${fmtDate(day.date)}</span><span class="day-sep-start">${esc(day.start||'06:00')}〜</span><span class="day-sep-edit">編集</span></div>`;
+    sep.innerHTML=`<div class="day-sep-inner"><span class="day-sep-label">${di+1}日目</span><span class="day-sep-date">${fmtDate(day.date)}</span>${day.start?`<span class="day-sep-start">${esc(day.start)}〜</span>`:''}</div>`;
     sep.onclick=()=>openDaySheet(day.id);
     c.appendChild(sep);
     // items in array order, times calculated from day start
-    calcTimes(day).forEach(({item,s,e,conflict,overrunsNext})=>{
-      const st=stOf(s,e,day.date);
+    calcTimes(day).forEach(({item,s,e,conflict,overrunsNext,unknown})=>{
+      const st=unknown?(day.date<todayStr()?'p':'f'):stOf(s,e,day.date);
       const tcls=`ev-tl-time${conflict||overrunsNext?' warn':''}`;
       const ty=T[item.t]||T.event;
       const el=document.createElement('div');
       if(ty.card){
         el.className='ev';
-        el.dataset.date=day.date;
-        el.dataset.start=mToT(s);
-        el.dataset.end=mToT(e);
+        if(!unknown){
+          el.dataset.date=day.date;
+          el.dataset.start=mToT(s);
+          el.dataset.end=mToT(e);
+        }
         el.dataset.itemId=item.id;
         const hasLinks=(item.links||[]).some(lk=>lk.url);
         el.innerHTML=`
           <div class="ev-card ${st==='p'?'past':st==='n'?'now':''}" style="--tc:${ty.c}">
-            <div class="ev-tl"><span class="${tcls}">${mToT(s)} - ${mToT(e)}</span><span class="ev-dur">${e-s}分</span></div>
+            <div class="ev-tl"><span class="${tcls}">${unknown?'時刻未定':`${mToT(s)} - ${mToT(e)}`}</span><span class="ev-dur">${e-s}分</span></div>
             <div class="ev-card-inner">
               <div class="ev-icon" style="color:${ty.c}">${ICONS[ty.e]||''}</div>
               <div class="ev-content">
@@ -526,9 +539,11 @@ function renderTL(){
         el.onclick=()=>openItemSheet(day.id,item.id);
       } else {
         el.className='tr';
-        el.dataset.date=day.date;
-        el.dataset.start=mToT(s);
-        el.dataset.end=mToT(e);
+        if(!unknown){
+          el.dataset.date=day.date;
+          el.dataset.start=mToT(s);
+          el.dataset.end=mToT(e);
+        }
         el.dataset.itemId=item.id;
         const hasLinks=(item.links||[]).some(lk=>lk.url);
         el.innerHTML=`
@@ -536,7 +551,7 @@ function renderTL(){
           <div class="tr-ico" style="background:${ty.c}22;color:${ty.c};width:27px;height:27px;padding:4px;">${ICONS[ty.e]||ty.e}</div>
           <div class="tr-body">
             <div class="tr-lft">
-              <div class="ev-tl"><span class="${tcls}">${mToT(s)} - ${mToT(e)}</span><span class="ev-dur">${e-s}分</span></div>
+              <div class="ev-tl"><span class="${tcls}">${unknown?'時刻未定':`${mToT(s)} - ${mToT(e)}`}</span><span class="ev-dur">${e-s}分</span></div>
               <div class="tr-nm" style="color:${ty.c}"><span class="tr-nm-txt"><span class="mq-inner">${esc(item.n)||'（未入力）'}</span></span>${hasLinks?`<span class="tr-url-icon">${LINK_SVG}</span>`:''}</div>
               ${item.sub?`<div class="tr-sb">${esc(item.sub)}</div>`:''}
               ${(item.memos&&item.memos.length)?`
@@ -865,14 +880,17 @@ function renderItemSheet(){
     pinBtn.title=pinned?'固定を解除':'時刻を固定';
     calcEl.style.display=pinned?'none':'';
     fixedI.style.display=pinned?'':'none';
-    calcEl.textContent=mToT(r.s);
+    calcEl.textContent=r.unknown?'--:--':mToT(r.s);
+    endI.style.display=r.unknown?'none':'';
+    q('.is-end').style.display=r.unknown?'none':'';
     calcEl.style.color=r.overrunsNext?'var(--red)':'';
     if(pinned&&document.activeElement!==fixedI)fixedI.value=item.fixedStart||'';
     fixedI.classList.toggle('conflict',r.conflict);
     if(document.activeElement!==endI)endI.value=mToT(r.e);
     if(document.activeElement!==durI)durI.value=item.dur??60;
     endI.classList.toggle('conflict',r.overrunsNext);
-    warnEl.textContent=r.conflict?'前の予定が固定時刻までに終わりません':r.overrunsNext?'次の固定時刻に間に合いません':'';
+    warnEl.textContent=r.unknown?'開始時刻が未入力のため時刻は未定です（📌で固定すると決まります）':r.conflict?'前の予定が固定時刻までに終わりません':r.overrunsNext?'次の固定時刻に間に合いません':'';
+    warnEl.style.color=r.unknown?'var(--text)':'';
     warnEl.style.display=warnEl.textContent?'':'none';
   }
   const changed=()=>{saveData();refreshTL();};
@@ -927,15 +945,17 @@ function openDaySheet(dayId){
     <div class="as-handle"></div>
     <div class="as-title">${di+1}日目 の設定</div>
     <label class="is-field"><span>日付</span><input type="date" class="dd"></label>
-    <label class="is-field"><span>開始時刻</span><input type="time" class="ds"></label>
+    <div class="is-field"><span>開始時刻</span><input type="time" class="ds"><button class="ds-clear" type="button">未入力にする</button></div>
+    <div class="is-hint" style="text-align:left;margin:-4px 0 10px">未入力のときは、時刻を固定した最初の予定から逆算します</div>
     <div class="is-actions">
       ${data.days.length>1?`<button class="is-btn del" type="button">${TRASH_SVG} この日を削除</button>`:''}
       <button class="is-btn done" type="button">完了</button>
     </div>`;
   const dd=box.querySelector('.dd'),ds=box.querySelector('.ds');
-  dd.value=day.date;ds.value=day.start||'06:00';
+  dd.value=day.date;ds.value=day.start||'';
   dd.addEventListener('change',()=>{if(dd.value){day.date=dd.value;saveData();refreshTL();}});
-  ds.addEventListener('change',()=>{if(ds.value){day.start=ds.value;saveData();refreshTL();}});
+  ds.addEventListener('change',()=>{day.start=ds.value||'';saveData();refreshTL();});
+  box.querySelector('.ds-clear').addEventListener('click',()=>{ds.value='';day.start='';saveData();refreshTL();});
   const del=box.querySelector('.is-btn.del');
   if(del)del.addEventListener('click',()=>{
     if(!confirm(`この日程（${day.items.length}件の予定）を削除しますか？`))return;
@@ -987,7 +1007,7 @@ function loadData(){
     // migrate: add start to days, convert s/e to dur for items
     data.days.forEach(d=>{
       if(!safeId(d.id))d.id=uid();
-      if(!d.start)d.start='06:00';
+      if(d.start==null)d.start='06:00';
       d.items.forEach(i=>{
         if(!safeId(i.id))i.id=uid();
         if(i.dur==null){
