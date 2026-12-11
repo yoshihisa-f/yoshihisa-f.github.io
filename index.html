@@ -369,6 +369,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 /* SVG icons — black mono */
 const ICONS={
   event:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>`,
+  stroll: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg>`,
   train:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16"/><path d="M8 3v8M16 3v8"/><path d="M7 17l-2 3M17 17l2 3"/></svg>`,
   bus:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><rect x="3" y="6" width="5" height="6" rx="1"/><rect x="10" y="6" width="3" height="4" rx="0.5"/><rect x="15" y="6" width="3" height="4" rx="0.5"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg>`,
   car:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l2-5h10l2 5"/><rect x="2" y="11" width="20" height="7" rx="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>`,
@@ -379,7 +380,8 @@ const ICONS={
 };
 
 const T={
-  event:{e:'event', l:'スポット',    c:'#27c96a'},
+  event:{e:'event', l:'スポット',    c:'#27c96a',card:true},
+  stroll:{e:'stroll',l:'散策・自由時間',c:'#d95f1a',card:true},
   train:{e:'train', l:'電車',        c:'#1a7fe8'},
   bus:  {e:'bus',   l:'バス',        c:'#e8b800'},
   car:  {e:'car',   l:'車・タクシー',c:'#3aaa5c'},
@@ -496,7 +498,7 @@ function renderTL(){
       const tcls=`ev-tl-time${conflict||overrunsNext?' warn':''}`;
       const ty=T[item.t]||T.event;
       const el=document.createElement('div');
-      if(item.t==='event'){
+      if(ty.card){
         el.className='ev';
         el.dataset.date=day.date;
         el.dataset.start=mToT(s);
