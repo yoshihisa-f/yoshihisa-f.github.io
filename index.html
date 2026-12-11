@@ -425,6 +425,20 @@ const data={title:'',days:[{id:'d1',date:todayStr(),start:'06:00',items:[]}]};
 
 const TITLE_COLORS=['#1a7fe8','#1a2333','#e8334a','#d95f1a','#d4900a','#18a85a','#0e9e8a','#6d52d4','#d6338a','#8a5a3c'];
 const isColor=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
+// color swatch row: preset circles + a rainbow circle that opens the system color picker
+function swatchesHTML(){
+  return `<div class="tt-colors">${TITLE_COLORS.map(c=>`<button type="button" class="tt-sw" data-c="${c}" style="background:${c}"></button>`).join('')}<label class="tt-sw tt-custom" title="ほかの色"><input type="color"></label></div>`;
+}
+function bindSwatches(wrap,cur,onPick){
+  const picker=wrap.querySelector('.tt-custom input');
+  picker.value=cur;
+  const mark=c=>wrap.querySelectorAll('.tt-sw').forEach(b=>{
+    b.classList.toggle('on',b.dataset.c?b.dataset.c===c.toLowerCase():!TITLE_COLORS.includes(c.toLowerCase()));
+  });
+  wrap.querySelectorAll('.tt-sw[data-c]').forEach(b=>b.addEventListener('click',()=>{picker.value=b.dataset.c;mark(b.dataset.c);onPick(b.dataset.c);}));
+  picker.addEventListener('input',()=>{const c=picker.value.toLowerCase();mark(c);onPick(c);});
+  mark(cur);
+}
 function renderTitle(){
   const el=document.getElementById('hdrTitle');
   el.textContent=data.title||'TI';
@@ -438,23 +452,13 @@ function editTitle(){
     <div class="as-handle"></div>
     <div class="as-title">題名の設定</div>
     <label class="is-field"><span>題名</span><input type="text" class="tt-name" placeholder="題名を入力"></label>
-    <div class="is-field"><span>色</span><div class="tt-colors">
-      ${TITLE_COLORS.map(c=>`<button type="button" class="tt-sw" data-c="${c}" style="background:${c}"></button>`).join('')}
-      <label class="tt-sw tt-custom" title="ほかの色"><input type="color"></label>
-    </div></div>
+    <div class="is-field"><span>色</span>${swatchesHTML()}</div>
     <div class="is-actions"><button class="is-btn done" type="button">完了</button></div>`;
-  const nameI=box.querySelector('.tt-name'),picker=box.querySelector('.tt-custom input');
-  nameI.value=data.title||'';picker.value=cur;
-  const mark=()=>box.querySelectorAll('.tt-sw').forEach(b=>{
-    const c=b.dataset.c||picker.value;
-    b.classList.toggle('on',b.dataset.c?c.toLowerCase()===(data.titleColor||TITLE_COLORS[0]).toLowerCase():!TITLE_COLORS.includes((data.titleColor||TITLE_COLORS[0]).toLowerCase()));
-  });
-  const setColor=c=>{data.titleColor=c;renderTitle();saveData();mark();};
+  const nameI=box.querySelector('.tt-name');
+  nameI.value=data.title||'';
+  bindSwatches(box.querySelector('.tt-colors'),cur,c=>{data.titleColor=c;renderTitle();saveData();});
   nameI.addEventListener('input',()=>{data.title=nameI.value.trim();renderTitle();saveData();});
-  box.querySelectorAll('.tt-sw[data-c]').forEach(b=>b.addEventListener('click',()=>setColor(b.dataset.c)));
-  picker.addEventListener('input',()=>setColor(picker.value.toLowerCase()));
   box.querySelector('.is-btn.done').addEventListener('click',()=>document.getElementById('isheet').classList.remove('open'));
-  mark();
   document.getElementById('isheet').classList.add('open');
 }
 
@@ -529,7 +533,7 @@ function renderTL(){
     // day separator
     const sep=document.createElement('div');sep.className='day-sep';
     sep.dataset.dayId=day.id;
-    sep.innerHTML=`<div class="day-sep-inner"><span class="day-sep-label">${di+1}日目</span><span class="day-sep-date">${fmtDate(day.date)}</span>${day.start?`<span class="day-sep-start">${esc(day.start)}〜</span>`:''}</div>`;
+    sep.innerHTML=`<div class="day-sep-inner"><span class="day-sep-label"${isColor(day.color)?` style="color:${day.color}"`:''}>${di+1}日目</span><span class="day-sep-date">${fmtDate(day.date)}</span>${day.start?`<span class="day-sep-start">${esc(day.start)}〜</span>`:''}</div>`;
     sep.onclick=()=>openDaySheet(day.id);
     c.appendChild(sep);
     // items in array order, times calculated from day start
@@ -974,6 +978,7 @@ function openDaySheet(dayId){
     <div class="as-handle"></div>
     <div class="as-title">${di+1}日目 の設定</div>
     <label class="is-field"><span>日付</span><input type="date" class="dd"></label>
+    <div class="is-field"><span>色</span>${swatchesHTML()}</div>
     <div class="is-field"><span>開始時刻</span><input type="time" class="ds"><button class="ds-clear" type="button">未入力にする</button></div>
     <div class="is-hint" style="text-align:left;margin:-4px 0 10px">未入力のときは、時刻を固定した最初の予定から逆算します</div>
     <div class="is-actions">
@@ -982,6 +987,7 @@ function openDaySheet(dayId){
     </div>`;
   const dd=box.querySelector('.dd'),ds=box.querySelector('.ds');
   dd.value=day.date;ds.value=day.start||'';
+  bindSwatches(box.querySelector('.tt-colors'),isColor(day.color)?day.color:TITLE_COLORS[0],c=>{day.color=c;saveData();refreshTL();});
   dd.addEventListener('change',()=>{if(dd.value){day.date=dd.value;saveData();refreshTL();}});
   ds.addEventListener('change',()=>{day.start=ds.value||'';saveData();refreshTL();});
   box.querySelector('.ds-clear').addEventListener('click',()=>{ds.value='';day.start='';saveData();refreshTL();});
@@ -1037,6 +1043,7 @@ function loadData(){
     // migrate: add start to days, convert s/e to dur for items
     data.days.forEach(d=>{
       if(!safeId(d.id))d.id=uid();
+      if(d.color!=null&&!isColor(d.color))delete d.color;
       if(d.start==null)d.start='06:00';
       d.items.forEach(i=>{
         if(!safeId(i.id))i.id=uid();
@@ -1104,6 +1111,7 @@ function applyImported(loaded){
       if(typeof d.date!=='string'||typeof d.start!=='string')throw new Error();
       if(!Array.isArray(d.items))throw new Error();
       if(!safeId(d.id))d.id=uid();
+      if(d.color!=null&&!isColor(d.color))delete d.color;
       d.items.forEach(i=>{
         if(!i||typeof i!=='object')throw new Error();
         if(!safeId(i.id))i.id=uid();
