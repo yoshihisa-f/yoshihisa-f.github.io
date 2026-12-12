@@ -1432,7 +1432,9 @@ function updateTLZoom(){
     const scales=items.map(el=>{
       const er=el.getBoundingClientRect();
       const dist=Math.max(0,er.top-fy,fy-er.bottom); // 0 inside the item that holds "now"
-      const t=Math.max(0,1-dist/zone);
+      // upcoming items stay large further out than ones already behind us
+      const z=er.top>=fy?zone*1.8:zone*0.6;
+      const t=Math.max(0,1-dist/z);
       return 1+0.5*t*t;
     });
     // write: scale name and time elements; card height grows naturally
