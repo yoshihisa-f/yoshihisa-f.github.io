@@ -449,16 +449,25 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 function safeUrl(u){try{const r=new URL(String(u));return(r.protocol==='https:'||r.protocol==='http:')?u:'';}catch{return'';} }
 // accept "example.com/..." as well as full URLs
+// pasted text may contain other words: use the first address found in it
 function normUrl(u){
-  u=String(u||'').trim();
-  if(u&&!/^[a-z][a-z0-9+.-]*:/i.test(u)&&/^[^\s/]+\.[^\s]+/.test(u))u='https://'+u;
-  return safeUrl(u);
+  u=String(u||'');
+  // earliest match wins: either a full http(s) address or a bare domain like example.com/...
+  const re=/(https?:\/\/[^\s"'<>「」（）()、。]+)|((?:[a-z0-9-]+\.)+[a-z]{2,}(?:[\/?#][^\s"'<>「」（）()、。]*)?)/ig;
+  let m;
+  while((m=re.exec(u))){
+    if(m[1])return safeUrl(m[1]);
+    const prev=u[m.index-1];
+    if(m.index===0||/[^a-z0-9@.\-\/]/i.test(prev))return safeUrl('https://'+m[2]); // skip e-mail / mid-word hits
+  }
+  return'';
 }
+const CHAIN_SVG=`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`;
 // tappable link buttons shown on the timeline (tap opens the page, not the editor)
 function linkChips(item){
   const ls=(item.links||[]).map(lk=>({url:normUrl(lk.url),label:lk.label})).filter(l=>l.url);
   if(!ls.length)return'';
-  return `<div class="tl-links">${ls.map(l=>`<a class="is-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">🌐 ${esc(l.label||'URLを開く')}</a>`).join('')}</div>`;
+  return `<div class="tl-links">${ls.map(l=>`<a class="is-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${CHAIN_SVG}<span>${esc(l.label||'URLを開く')}</span></a>`).join('')}</div>`;
 }
 const safeId=s=>/^[a-z0-9]+$/.test(String(s||''))?String(s):'';
 
@@ -1031,7 +1040,8 @@ function renderItemSheet(){
       const url=normUrl(lk.url);if(!url)return;
       const a=document.createElement('a');a.className='is-link';
       a.href=url;a.target='_blank';a.rel='noopener noreferrer';
-      a.textContent='🌐 '+(lk.label||'URLを開く');
+      a.innerHTML=CHAIN_SVG;
+      const sp=document.createElement('span');sp.textContent=lk.label||'URLを開く';a.appendChild(sp);
       w.appendChild(a);
     });
   }
