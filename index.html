@@ -791,6 +791,7 @@ function updatePL(instant=false){
     const ended=allItems.length&&allItems.every(el=>el.dataset.date<today);
     let y=PL_MIN;
     if(ended){const last=allItems[allItems.length-1];y=Math.max(PL_MIN,last.offsetTop+last.offsetHeight);}
+    document.getElementById('pt').style.visibility=ended?'hidden':'';
     setPLHeight(y+'px',instant);
     return;
   }
@@ -802,6 +803,13 @@ function updatePL(instant=false){
   })).sort((a,b)=>a.min-b.min);
 
   // no end point for the last item: once "now" reaches the day's last item, the line stops there
+  // and after that item has ended, the clock label is hidden
+  {
+    const lastEl=todayItems[todayItems.length-1];
+    let ls=toMin(lastEl.dataset.start),le=toMin(lastEl.dataset.end);
+    if(le<ls)le+=1440;
+    document.getElementById('pt').style.visibility=now>=le?'hidden':'';
+  }
 
   // interpolate y for current time
   let py;
