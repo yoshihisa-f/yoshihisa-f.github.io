@@ -669,11 +669,11 @@ function renderTL(){
               <div class="ev-content">
                 <div class="ev-name"><span class="ev-name-txt"><span class="mq-inner">${esc(item.n)||'（未入力）'}</span></span></div>
                 ${item.sub?`<div class="ev-sub">${esc(item.sub)}</div>`:''}
-                ${linkChips(item)}
                 ${(item.memos||[]).some(m=>m.text&&m.text.trim())?`
                   <div class="memo-list" id="ml_${item.id}">
                     ${item.memos.filter(m=>m.text&&m.text.trim()).map(m=>`<div class="memo-item">${MEMO_SVG}<span class="memo-item-text">${esc(m.text)}</span></div>`).join('')}
                   </div>`:''}
+                ${linkChips(item)}
               </div>
             </div>
           </div>`;
@@ -695,11 +695,11 @@ function renderTL(){
               <div class="ev-tl"><span class="${tcls}">${unknown?'時刻未定':e===s?mToT(s):`${mToT(s)} - ${mToT(e)}`}</span>${e===s?'':`<span class="ev-dur">${e-s}分</span>`}<span class="ev-left"></span></div>
               <div class="tr-nm" style="color:${ty.c}"><span class="tr-nm-txt"><span class="mq-inner">${esc(item.n)||'（未入力）'}</span></span></div>
               ${item.sub?`<div class="tr-sb">${esc(item.sub)}</div>`:''}
-              ${linkChips(item)}
               ${(item.memos||[]).some(m=>m.text&&m.text.trim())?`
                 <div class="memo-list" id="ml_${item.id}">
                   ${item.memos.filter(m=>m.text&&m.text.trim()).map(m=>`<div class="memo-item">${MEMO_SVG}<span class="memo-item-text">${esc(m.text)}</span></div>`).join('')}
                 </div>`:''}
+              ${linkChips(item)}
             </div>
           </div>`;
         el.onclick=()=>openItemSheet(day.id,item.id);
