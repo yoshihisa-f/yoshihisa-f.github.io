@@ -934,7 +934,7 @@ function addItemInGap(dayId,index,gap){
   if(!day)return;
   const it=newItem();it.dur=gap;
   day.items.splice(index,0,it);
-  saveData();refreshTL();
+  saveData(true);refreshTL();
   openItemSheet(dayId,it.id,true,true);
 }
 function openItemSheet(dayId,itemId,focusName=false,isNew=false){
@@ -1077,7 +1077,7 @@ function renderItemSheet(){
     day.items=day.items.filter(i=>i.id!==item.id);
     _is=null;
     document.getElementById('isheet').classList.remove('open');
-    saveData();refreshTL();
+    saveData(true);refreshTL();
   });
   if(q('.is-btn.del'))q('.is-btn.del').addEventListener('click',()=>{
     if(!confirm('この予定を削除しますか？'))return;
@@ -1227,10 +1227,10 @@ function updateStorageStats(){
   if(bar){bar.style.width=pct+'%';bar.classList.toggle('warn',warn);}
 }
 
-function saveData(){
+function saveData(silent=false){
   try{
     localStorage.setItem(STORE_KEY,JSON.stringify(data));
-    showSaveToast();
+    if(!silent)showSaveToast();
     updateStorageStats();
   }catch(e){console.warn('save failed',e);}
 }
