@@ -1320,6 +1320,7 @@ function loadData(){
       if(d.color!=null&&!isColor(d.color))delete d.color;
       if(d.start==null)d.start='06:00';
       d.items.forEach(i=>{
+        if(i.t==='shinkansen')i.t='train'; // removed type
         if(!safeId(i.id))i.id=uid();
         if(i.dur==null){
           const durMin=toMin(i.e||'10:00')-toMin(i.s||'09:00');
@@ -1367,6 +1368,7 @@ function applyImported(loaded){
         if(!i||typeof i!=='object')throw new Error();
         if(!safeId(i.id))i.id=uid();
         if(typeof i.t!=='string')i.t='event';
+        if(i.t==='shinkansen')i.t='train'; // removed type
         if(typeof i.n!=='string')i.n='';
         if(typeof i.sub!=='string')i.sub='';
         if(typeof i.dur!=='number')i.dur=60;
