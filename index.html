@@ -879,10 +879,10 @@ function addItemInGap(dayId,index,gap){
   const it=newItem();it.dur=gap;
   day.items.splice(index,0,it);
   saveData();refreshTL();
-  openItemSheet(dayId,it.id,true);
+  openItemSheet(dayId,it.id,true,true);
 }
-function openItemSheet(dayId,itemId,focusName=false){
-  _is={dayId,itemId};
+function openItemSheet(dayId,itemId,focusName=false,isNew=false){
+  _is={dayId,itemId,isNew};
   renderItemSheet();
   document.getElementById('isheet').classList.add('open');
   if(focusName)setTimeout(()=>{const n=document.querySelector('#isheetInner .is-name');if(n)n.focus();},60);
@@ -925,9 +925,10 @@ function renderItemSheet(){
     <div class="is-warn"></div>
     <div class="is-sec">メモ・URL</div>
     <div class="is-detail"></div>
-    <div class="is-actions">
+    <div class="is-actions">${_is.isNew?`
+      <button class="is-btn cancel" type="button">キャンセル</button>`:`
       <button class="is-btn del" type="button">${TRASH_SVG}</button>
-      <button class="is-btn add" type="button">＋ この後に追加</button>
+      <button class="is-btn add" type="button">＋ この後に追加</button>`}
       <button class="is-btn done" type="button">完了</button>
     </div>
     <div class="is-hint">並べ替えはカードを長押ししてドラッグ</div>`;
@@ -1012,14 +1013,21 @@ function renderItemSheet(){
     item.dur=d;changed();renderTime();
   });
   typeBtn.addEventListener('click',()=>openTypePicker(item,typeBtn,refreshTL));
-  q('.is-btn.del').addEventListener('click',()=>{
+  // new item from a free-time row: cancel removes it again
+  if(q('.is-btn.cancel'))q('.is-btn.cancel').addEventListener('click',()=>{
+    day.items=day.items.filter(i=>i.id!==item.id);
+    _is=null;
+    document.getElementById('isheet').classList.remove('open');
+    saveData();refreshTL();
+  });
+  if(q('.is-btn.del'))q('.is-btn.del').addEventListener('click',()=>{
     if(!confirm('この予定を削除しますか？'))return;
     day.items=day.items.filter(i=>i.id!==item.id);
     _is=null;
     document.getElementById('isheet').classList.remove('open');
     saveData();refreshTL();
   });
-  q('.is-btn.add').addEventListener('click',()=>{
+  if(q('.is-btn.add'))q('.is-btn.add').addEventListener('click',()=>{
     addItemFromTL(day.id,day.items.indexOf(item)+1);
   });
   q('.is-btn.done').addEventListener('click',closeItemSheet);
