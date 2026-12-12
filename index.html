@@ -798,10 +798,11 @@ function openTypePicker(item,btn,onPick){
   const g=document.getElementById('tpGrid');g.innerHTML='';
   Object.entries(T).forEach(([k,v])=>{
     const b=document.createElement('button');b.className='tp-btn';
-    b.innerHTML=`<span class="tp-emoji" style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;">${ICONS[v.e]||v.e}</span><span class="tp-label">${v.l}</span>`;
+    b.innerHTML=`<span class="tp-emoji" style="color:${v.c};width:24px;height:24px;display:flex;align-items:center;justify-content:center;">${ICONS[v.e]||v.e}</span><span class="tp-label">${v.l}</span>`;
     b.onclick=()=>{
       _pickerItem.t=k;
       _pickerBtn.innerHTML=ICONS[v.e]||v.e;
+      _pickerBtn.style.color=v.c;
       document.getElementById('typePicker').classList.remove('open');
       saveData();
       if(_pickerCb)_pickerCb();
@@ -866,7 +867,7 @@ function renderItemSheet(){
     <div class="is-ctx">${di+1}日目 · ${fmtDate(day.date)}</div>
     <div class="is-links"></div>
     <div class="is-head">
-      <button class="ed-type" type="button">${ICONS[ty.e]||ty.e}</button>
+      <button class="ed-type" type="button" style="color:${ty.c}">${ICONS[ty.e]||ty.e}</button>
       <div class="is-names">
         <input class="is-name" type="text" placeholder="名前・区間を入力">
         <input class="is-sub" type="text" placeholder="補足（路線名、場所など）">
