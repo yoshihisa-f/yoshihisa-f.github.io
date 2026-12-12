@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; object-src 'none'; base-uri 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'none';">
 <link rel="apple-touch-icon" href="icon.png?v=2">
 <title>TI</title>
 <style>
@@ -57,14 +57,13 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .gap:active{border-color:var(--accent);}
 
 /* day separator */
-.day-sep{padding:22px 0 10px;position:relative;}
-.day-sep-inner{display:inline-flex;align-items:center;gap:10px;background:var(--bg);padding-right:10px;position:relative;z-index:1;}
+.day-sep{padding:22px 0 10px;position:relative;display:flex;align-items:center;}
+.day-sep-inner{display:inline-flex;align-items:center;gap:10px;padding-right:10px;position:relative;z-index:1;}
 .day-sep-label{font-family:'Noto Sans JP',sans-serif;font-synthesis:none;font-size:16px;font-weight:700;
   color:var(--accent);letter-spacing:1px;}
 .day-sep-date{font-size:13px;color:var(--text);}
 .day-sep::before{content:none;}
-.day-sep::after{content:'';position:absolute;right:-12px;top:50%;
-  left:0;height:1px;background:var(--muted);z-index:-1;}
+.day-sep::after{content:'';flex:1;height:1px;margin-right:-12px;background:var(--muted);}
 
 /* event block */
 .ev{position:relative;padding:4px 0;cursor:pointer;}
@@ -322,6 +321,9 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .is-field span{width:56px;flex-shrink:0;}
 .is-hint{font-size:11px;color:var(--faint);margin-top:10px;text-align:center;}
 .is-sec{font-size:11px;color:var(--muted);margin:12px 0 2px;letter-spacing:.5px;}
+.bg-photo-row{display:flex;gap:8px;flex:1;flex-wrap:wrap;}
+.bg-photo-btn{font-size:12px;color:var(--accent);background:#fff;border:1px solid var(--border2);border-radius:6px;padding:8px 12px;cursor:pointer;}
+.bg-photo-btn input{display:none;}
 .tt-colors{flex:1;display:flex;flex-wrap:wrap;gap:8px;}
 .tt-sw{width:34px;height:34px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border2);cursor:pointer;padding:0;position:relative;}
 .tt-sw.on{box-shadow:0 0 0 3px var(--text);}
@@ -1079,6 +1081,82 @@ function openDaySheet(dayId){
   document.getElementById('isheet').classList.add('open');
 }
 
+/* ─────────────── BACKGROUND (this device only) ─────────────── */
+// kept in its own key so it is never exported or shared
+const BG_KEY='trip_bg_v1';
+const BG_COLORS=['#f5f7fa','#fbf6ec','#fdf0f3','#eef8f1','#eaf4fd','#f2effb','#fff8e1','#e9eef3','#fde8dc','#e6f4f1'];
+function loadBg(){try{return JSON.parse(localStorage.getItem(BG_KEY)||'null')||{};}catch(e){return{};}}
+function applyBg(){
+  const bg=loadBg(),v=document.getElementById('v0');
+  const col=isColor(bg.color)?bg.color:'';
+  document.body.style.background=col;
+  if(bg.image&&/^data:image\/(jpeg|png|webp);base64,/.test(bg.image)){
+    // light veil over the photo keeps the timeline readable
+    v.style.background=`linear-gradient(rgba(245,247,250,.72),rgba(245,247,250,.72)),url("${bg.image}") center/cover no-repeat`;
+  } else v.style.background=col;
+}
+function saveBg(bg){
+  try{localStorage.setItem(BG_KEY,JSON.stringify(bg));return true;}
+  catch(e){alert('写真が大きすぎて保存できませんでした。別の写真を選んでください。');return false;}
+}
+function shrinkImage(file){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader();
+    fr.onerror=rej;
+    fr.onload=()=>{
+      const img=new Image();
+      img.onerror=rej;
+      img.onload=()=>{
+        const max=1280,k=Math.min(1,max/Math.max(img.width,img.height));
+        const cv=document.createElement('canvas');
+        cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);
+        cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+        res(cv.toDataURL('image/jpeg',0.8));
+      };
+      img.src=fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function openBgSheet(){
+  closeAS();_is=null;
+  const box=document.getElementById('isheetInner');
+  const bg=loadBg();
+  box.innerHTML=`
+    <div class="as-handle"></div>
+    <div class="as-title">背景の設定</div>
+    <div class="is-field"><span>色</span><div class="tt-colors">${BG_COLORS.map(c=>`<button type="button" class="tt-sw" data-c="${c}" style="background:${c}"></button>`).join('')}<label class="tt-sw tt-custom" title="ほかの色"><input type="color"></label></div></div>
+    <div class="is-field"><span>写真</span><div class="bg-photo-row">
+      <label class="bg-photo-btn">写真を選ぶ<input type="file" accept="image/*"></label>
+      <button type="button" class="bg-photo-btn bg-photo-del" style="${bg.image?'':'display:none'}">写真を外す</button>
+    </div></div>
+    <div class="is-hint" style="text-align:left;margin:-4px 0 10px">背景はこの端末だけの設定で、リンクの共有には含まれません</div>
+    <div class="is-actions">
+      <button class="is-btn bg-reset" type="button">元に戻す</button>
+      <button class="is-btn done" type="button">完了</button>
+    </div>`;
+  const wrap=box.querySelector('.tt-colors'),picker=wrap.querySelector('input'),delBtn=box.querySelector('.bg-photo-del');
+  const cur=()=>(isColor(loadBg().color)?loadBg().color:BG_COLORS[0]).toLowerCase();
+  const mark=()=>{const c=cur();wrap.querySelectorAll('.tt-sw').forEach(b=>b.classList.toggle('on',b.dataset.c?b.dataset.c===c:!BG_COLORS.includes(c)));};
+  const setColor=c=>{const b=loadBg();b.color=c;if(saveBg(b))applyBg();mark();};
+  picker.value=cur();
+  wrap.querySelectorAll('.tt-sw[data-c]').forEach(b=>b.addEventListener('click',()=>setColor(b.dataset.c)));
+  picker.addEventListener('input',()=>setColor(picker.value.toLowerCase()));
+  box.querySelector('.bg-photo-btn input').addEventListener('change',async e=>{
+    const f=e.target.files[0];if(!f)return;
+    try{
+      const url=await shrinkImage(f);
+      const b=loadBg();b.image=url;
+      if(saveBg(b)){applyBg();delBtn.style.display='';}
+    }catch(err){alert('写真を読み込めませんでした。');}
+  });
+  delBtn.addEventListener('click',()=>{const b=loadBg();delete b.image;saveBg(b);applyBg();delBtn.style.display='none';});
+  box.querySelector('.bg-reset').addEventListener('click',()=>{localStorage.removeItem(BG_KEY);applyBg();mark();delBtn.style.display='none';picker.value=BG_COLORS[0];});
+  box.querySelector('.is-btn.done').addEventListener('click',()=>document.getElementById('isheet').classList.remove('open'));
+  mark();
+  document.getElementById('isheet').classList.add('open');
+}
+
 /* ─────────────── STORAGE ─────────────── */
 const STORE_KEY='trip_timeline_v1';
 const STORE_LIMIT_KB=5120; // localStorage typical limit (5MB)
@@ -1144,6 +1222,7 @@ function openMenu(){
     <button class="as-btn" onclick="pasteLink()"><div style="width:100%"><div class="as-txt">共有リンクから読み込む</div><div class="as-sub">受け取ったリンクを貼り付けて取り込む</div></div></button>
     <button class="as-btn" onclick="exportData()"><div style="width:100%"><div class="as-txt">書き出す</div><div class="as-sub">JSONファイルとして保存・共有</div></div></button>
     <label class="as-btn" style="cursor:pointer;text-align:center"><div style="width:100%"><div class="as-txt">読み込む</div><div class="as-sub">JSONファイルからデータを復元</div></div><input type="file" accept=".json,application/json" style="display:none" onchange="importFile(this)"></label>
+    <button class="as-btn" onclick="openBgSheet()"><div style="width:100%"><div class="as-txt">背景を設定</div><div class="as-sub">色や写真を選ぶ（この端末だけ・共有されません）</div></div></button>
     <button class="as-btn" onclick="clearData()"><div style="width:100%"><div class="as-txt" style="color:var(--red)">すべて削除</div><div class="as-sub">データをリセット</div></div></button>
     <div id="storageStats" class="storage-stats"></div>
     <div class="storage-bar-wrap"><div id="storageBar" class="storage-bar"></div></div>
@@ -1328,6 +1407,7 @@ function updateTLZoom(){
 /* ─────────────── INIT ─────────────── */
 if(!loadData()){localStorage.setItem(STORE_KEY,JSON.stringify(data));}
 renderTitle();renderTL();initTLSort();updatePL();setTimeout(()=>{scrollToNow();initMarquees();updateTLZoom();updateNowBtn();},150);
+applyBg();
 setTimeout(checkSharedHash,300);
 setInterval(()=>{if(!document.getElementById('v0').classList.contains('off')){updatePL();updateNowBtn();}},1000);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('isheet').classList.contains('open'))closeItemSheet();});
