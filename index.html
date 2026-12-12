@@ -1032,7 +1032,6 @@ function renderItemSheet(){
   box.innerHTML=`
     <div class="as-handle"></div>
     <div class="is-ctx">${di+1}日目 · ${fmtDate(day.date)}</div>
-    <div class="is-links"></div>
     <div class="is-head">
       <button class="ed-type" type="button" style="color:${ty.c}">${ICONS[ty.e]||ty.e}</button>
       <div class="is-names">
@@ -1065,17 +1064,7 @@ function renderItemSheet(){
   const endI=q('.ed-end-inp'),durI=q('.ed-dur'),warnEl=q('.is-warn'),pinEnd=q('.ed-pin-end');
   nameI.value=item.n||'';subI.value=item.sub||'';durI.value=item.dur??60;
 
-  function renderLinks(){
-    const w=q('.is-links');w.innerHTML='';
-    item.links.forEach(lk=>{
-      const url=normUrl(lk.url);if(!url)return;
-      const a=document.createElement('a');a.className='is-link';
-      a.href=url;a.target='_blank';a.rel='noopener noreferrer';
-      a.innerHTML=CHAIN_SVG;
-      const sp=document.createElement('span');sp.textContent=lk.label||'URLを開く';a.appendChild(sp);
-      w.appendChild(a);
-    });
-  }
+  function renderLinks(){} // link buttons live on the timeline, not in the editor
   function renderTime(){
     const r=calcTimes(day).find(x=>x.item.id===item.id);
     if(!r)return;
