@@ -274,6 +274,8 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:12px;
   cursor:pointer;width:100%;margin-bottom:6px;text-decoration:none;transition:border-color .15s;}
 .as-btn:active{border-color:var(--accent);}
+.as-btn:disabled{opacity:.4;cursor:default;}
+.as-btn:disabled:active{border-color:var(--border);}
 .as-ico{font-size:17px;width:26px;text-align:center;}
 .as-txt{}
 .as-sub{font-size:10px;color:var(--muted);}
@@ -1363,8 +1365,10 @@ function loadData(){
 function openMenu(){
   document.getElementById('asTitle').textContent='データ管理';
   document.getElementById('asBody').innerHTML=`
-    <button class="as-btn" onclick="shareLink()"><div style="width:100%"><div class="as-txt">リンクで共有</div><div class="as-sub">予定を入れたリンクをLINEなどで送る</div></div></button>
+    <button class="as-btn" id="shareLinkBtn" onclick="shareLink()"><div style="width:100%"><div class="as-txt">リンクで共有</div><div class="as-sub">予定を入れたリンクをLINEなどで送る</div></div></button>
     <button class="as-btn" onclick="pasteLink()"><div style="width:100%"><div class="as-txt">共有リンクから読み込む</div><div class="as-sub">受け取ったリンクを貼り付けて取り込む</div></div></button>
+    <button class="as-btn" onclick="exportData()"><div style="width:100%"><div class="as-txt">JSONで保存</div><div class="as-sub">ファイルとして保存・送る（日程が多くてもOK）</div></div></button>
+    <label class="as-btn" style="cursor:pointer;text-align:center"><div style="width:100%"><div class="as-txt">JSONから読み込む</div><div class="as-sub">保存したファイルからデータを復元</div></div><input type="file" accept=".json,application/json" style="display:none" onchange="importFile(this)"></label>
     <button class="as-btn" onclick="openBgSheet()"><div style="width:100%"><div class="as-txt">背景を設定</div><div class="as-sub">色や写真を選ぶ（この端末だけ・共有されません）</div></div></button>
     <button class="as-btn" onclick="clearData()"><div style="width:100%"><div class="as-txt" style="color:var(--red)">すべて削除</div><div class="as-sub">データをリセット</div></div></button>
     <div id="storageStats" class="storage-stats"></div>
@@ -1372,6 +1376,43 @@ function openMenu(){
   `;
   updateStorageStats();
   document.getElementById('as').classList.add('open');
+  // too much data for a link → grey out the share button
+  shareUrl().then(url=>{
+    if(url.length<=SHARE_URL_MAX)return;
+    const b=document.getElementById('shareLinkBtn');if(!b)return;
+    b.disabled=true;
+    b.querySelector('.as-sub').textContent='日程が多すぎてリンクにできません（JSONで保存してください）';
+  });
+}
+
+function exportData(){
+  closeAS();
+  const json=JSON.stringify(data,null,2);
+  const name=`${(data.title||'trip').replace(/[\\/:*?"<>|\s]+/g,'_')}_${todayStr()}.json`;
+  const file=new File([json],name,{type:'application/json'});
+  // iPhone (home-screen app): hand the file to the share sheet → 「ファイルに保存」 / LINE etc.
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:name}).catch(()=>{});
+    return;
+  }
+  const url=URL.createObjectURL(file);
+  const a=document.createElement('a');
+  a.href=url;a.download=name;
+  document.body.appendChild(a);a.click();
+  document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function importFile(input){
+  const file=input.files[0];if(!file)return;
+  closeAS();
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    let loaded;
+    try{loaded=JSON.parse(ev.target.result);}catch(e){loaded=null;}
+    if(!applyImported(loaded))alert('読み込みに失敗しました。\n正しいJSONファイルか確認してください。');
+  };
+  reader.readAsText(file);
+  input.value='';
 }
 
 // validate shared/imported data and, after confirmation, replace the current data.
@@ -1437,9 +1478,13 @@ async function unpackData(str){
   else throw new Error();
   return JSON.parse(new TextDecoder().decode(raw));
 }
+// links longer than this may be cut off by chat apps or browsers
+const SHARE_URL_MAX=6000;
+async function shareUrl(){return location.origin+location.pathname+'#d='+await packData(data);}
 async function shareLink(){
+  const url=await shareUrl();
+  if(url.length>SHARE_URL_MAX){alert('日程が多すぎてリンクにできません。\nJSONで保存して送ってください。');return;}
   closeAS();
-  const url=location.origin+location.pathname+'#d='+await packData(data);
   const title=data.title||'旅程';
   if(navigator.share){
     try{await navigator.share({title,text:`${title}の予定`,url});return;}
