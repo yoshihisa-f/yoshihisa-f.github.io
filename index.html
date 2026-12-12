@@ -143,9 +143,10 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 }
 .ed-memo-inp:focus{border-bottom-color:var(--border2);}
 .ed-memo-inp::placeholder{color:var(--faint);}
-.ed-move{display:inline-flex;gap:2px;flex-shrink:0;}
-.ed-move-btn{width:28px;height:28px;border:1px solid var(--border2);border-radius:6px;background:#fff;color:var(--text);font-size:11px;padding:0;cursor:pointer;}
-.ed-move-btn:disabled{opacity:.3;}
+.ed-grip{display:inline-flex;align-items:center;justify-content:center;width:28px;height:30px;flex-shrink:0;
+  color:var(--muted);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;}
+.ed-grip svg{width:18px;height:18px;}
+.sortable-ghost.ed-memo-row,.sortable-ghost.ed-link{opacity:.35;}
 .ed-memo-del{background:none;border:none;color:var(--faint);font-size:13px;cursor:pointer;padding:0 2px;flex-shrink:0;}
 .ed-memo-del:active{color:var(--red);}
 .ed-memo-add{
@@ -168,6 +169,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .ed-link .ed-memo-row{margin-bottom:0;}
 .ed-link-url{display:flex;align-items:center;gap:6px;padding-left:14px;}
 .ed-link-url svg{width:12px;height:12px;flex-shrink:0;color:var(--accent);}
+.ed-link:has(.ed-grip) .ed-link-url{padding-left:34px;}
 .ed-link-url .ed-map-inp{flex:1;min-width:0;margin-top:2px;}
 .ed-map-inp::placeholder{color:var(--faint);}
 
@@ -898,17 +900,21 @@ function renderMemoLinkArea(det,item,onChange){
   const rerender=()=>renderMemoLinkArea(det,item,onChange);
   det.innerHTML='';
   if(!item.links)item.links=[];
-  // ▲▼ buttons to reorder a memo/link row
-  const moveBtns=(arr,i)=>{
-    const w=document.createElement('span');w.className='ed-move';
-    [['▲',-1],['▼',1]].forEach(([t,d])=>{
-      const b=document.createElement('button');b.type='button';b.className='ed-move-btn';b.textContent=t;
-      const j=i+d;
-      if(j<0||j>=arr.length)b.disabled=true;
-      b.addEventListener('click',()=>{[arr[i],arr[j]]=[arr[j],arr[i]];rerender();changed();});
-      w.appendChild(b);
-    });
-    return w;
+  // drag grip to reorder a memo/link row
+  const moveBtns=()=>{
+    const g=document.createElement('span');g.className='ed-grip';g.setAttribute('aria-label','ドラッグで並べ替え');
+    g.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>';
+    return g;
+  };
+  const makeSortable=(wrap,arr,sel)=>{
+    if(arr.length<2||typeof Sortable==='undefined')return;
+    Sortable.create(wrap,{handle:'.ed-grip',draggable:sel,animation:150,
+      onEnd(e){
+        const a=e.oldDraggableIndex,b=e.newDraggableIndex;
+        if(a==null||b==null||a===b)return;
+        arr.splice(b,0,arr.splice(a,1)[0]);
+        rerender();changed();
+      }});
   };
   // memo rows
   const memoWrap=document.createElement('div');memoWrap.className='ed-memo-area';
@@ -921,7 +927,7 @@ function renderMemoLinkArea(det,item,onChange){
     mr.querySelector('.ed-memo-inp').value=memo.text;
     mr.querySelector('.ed-memo-inp').addEventListener('input',e=>{memo.text=e.target.value;changed();});
     mr.querySelector('.ed-memo-del').addEventListener('click',()=>{item.memos.splice(mi,1);rerender();changed();});
-    if(item.memos.length>1)mr.insertBefore(moveBtns(item.memos,mi),mr.querySelector('.ed-memo-del'));
+    if(item.memos.length>1)mr.insertBefore(moveBtns(),mr.firstChild);
     memoWrap.appendChild(mr);
   });
   const addM=document.createElement('button');addM.className='ed-memo-add';
@@ -932,6 +938,7 @@ function renderMemoLinkArea(det,item,onChange){
     setTimeout(()=>{const ins=memoWrap.querySelectorAll('.ed-memo-inp');if(ins.length)ins[ins.length-1].focus();},30);
   });
   memoWrap.appendChild(addM);
+  makeSortable(memoWrap,item.memos,'.ed-memo-row');
   det.appendChild(memoWrap);
 
   // URL links
@@ -946,8 +953,8 @@ function renderMemoLinkArea(det,item,onChange){
     labelI.addEventListener('input',()=>{lk.label=labelI.value;changed();});
     const delBtn=document.createElement('button');delBtn.className='ed-memo-del';delBtn.textContent='✕';
     delBtn.addEventListener('click',()=>{item.links.splice(li,1);rerender();changed();});
+    if(item.links.length>1)top.appendChild(moveBtns());
     top.appendChild(labelI);
-    if(item.links.length>1)top.appendChild(moveBtns(item.links,li));
     top.appendChild(delBtn);
     const urlI=document.createElement('input');
     urlI.className='ed-map-inp';urlI.type='url';urlI.placeholder='https://...';
@@ -967,6 +974,7 @@ function renderMemoLinkArea(det,item,onChange){
     setTimeout(()=>{const ins=linkWrap.querySelectorAll('.ed-memo-inp');if(ins.length)ins[ins.length-1].focus();},30);
   });
   linkWrap.appendChild(addL);
+  makeSortable(linkWrap,item.links,'.ed-link');
   det.appendChild(linkWrap);
 }
 
