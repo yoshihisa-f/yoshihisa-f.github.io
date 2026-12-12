@@ -787,14 +787,18 @@ function updatePL(instant=false){
   const allItems=[...wrap.querySelectorAll('[data-date][data-start]')];
   const todayItems=allItems.filter(el=>el.dataset.date===todayStr());
   const PL_MIN=14; // keep the head dot fully inside the scroll area (not clipped at the top)
+  const plEl=document.getElementById('pl');
+  plEl.style.visibility='';
   if(!todayItems.length){
-    // no items today: trip finished → park at the end, otherwise at the top
+    // no items today: trip finished → hide the line and dot; before departure → wait at the top
     const today=todayStr();
     const ended=allItems.length&&allItems.every(el=>el.dataset.date<today);
-    let y=PL_MIN;
-    if(ended){const last=allItems[allItems.length-1];y=Math.max(PL_MIN,last.offsetTop+last.offsetHeight);}
-    document.getElementById('pt').style.visibility=ended?'hidden':'';
-    setPLHeight(y+'px',instant);
+    const before=allItems.length&&allItems.every(el=>el.dataset.date>today);
+    if(ended){plEl.style.visibility='hidden';return;}
+    const pt=document.getElementById('pt');
+    if(before)pt.textContent='出発前';
+    pt.style.visibility='';
+    setPLHeight(PL_MIN+'px',instant);
     return;
   }
 
