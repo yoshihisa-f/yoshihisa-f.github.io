@@ -985,6 +985,9 @@ function renderItemSheet(){
     item.dur=Math.max(0,parseInt(durI.value)||0);changed();renderTime();
   });
   durI.addEventListener('change',()=>{durI.value=item.dur??60;});
+  // select the whole number on tap so it can be overwritten directly
+  durI.addEventListener('focus',()=>setTimeout(()=>{try{durI.select();}catch(e){}},0));
+  durI.addEventListener('mouseup',e=>e.preventDefault());
   pinBtn.addEventListener('click',()=>{
     if(item.fixedStart!=null)delete item.fixedStart;
     else{const r=calcTimes(day).find(x=>x.item.id===item.id);item.fixedStart=mToT(r?r.s:0);}
