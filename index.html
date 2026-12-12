@@ -49,10 +49,12 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   background:transparent;padding:0 3px;border-radius:3px;}
 
 /* free time between items */
-.gap{position:relative;display:flex;align-items:center;gap:8px;margin:4px 0 4px 27px;padding:6px 10px;
+.gap{position:relative;display:flex;width:fit-content;cursor:pointer;align-items:center;gap:8px;margin:4px 0 4px 27px;padding:6px 10px;
   border:1px dashed var(--border2);border-radius:8px;font-size:12px;color:var(--text);background:rgba(255,255,255,.5);}
 .gap-lbl{font-weight:700;}
 .gap-t{color:var(--muted);font-size:11px;}
+.gap-add{color:var(--accent);font-weight:700;font-size:14px;line-height:1;margin-left:2px;}
+.gap:active{border-color:var(--accent);}
 
 /* day separator */
 .day-sep{padding:22px 0 10px;position:relative;}
@@ -294,19 +296,22 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   font-family:'Noto Sans JP',sans-serif;font-size:16px;color:var(--text);padding:4px 0;margin-top:4px;}
 .is-sub:focus{border-bottom-color:var(--border2);}
 .is-name::placeholder,.is-sub::placeholder{color:var(--faint);}
-.is-time{display:flex;align-items:center;gap:6px;margin:12px 0 4px;padding:8px 10px;
+.is-time{display:flex;align-items:center;gap:4px;margin:12px 0 4px;padding:8px 8px;
   background:var(--s2);border-radius:8px;}
 .is-time .ed-calc-time{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
-  width:80px;height:34px;font-size:14px;color:var(--text);background:transparent;border:1px dashed var(--border2);border-radius:6px;}
-.is-time .ed-pin-btn{width:40px;height:40px;display:flex;align-items:center;justify-content:center;
+  width:76px;height:34px;font-size:14px;color:var(--text);background:transparent;border:1px dashed var(--border2);border-radius:6px;flex-shrink:0;}
+.is-time .ed-pin-btn{width:36px;height:36px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
   border:1px solid var(--border2);border-radius:8px;background:#fff;color:var(--muted);padding:0;}
 .is-time .ed-pin-btn svg{width:20px;height:20px;transform:rotate(90deg);transition:transform .2s;}
 .is-time .ed-pin-btn.on svg{transform:none;}
 .is-time .ed-pin-btn.on{background:var(--accent);border-color:var(--accent);color:#fff;}
-.is-time .ed-fixed-inp{box-sizing:border-box;width:80px;height:34px;font-size:14px;}
+.is-time .ed-fixed-inp{box-sizing:border-box;width:76px;height:34px;font-size:14px;flex-shrink:0;}
+.is-time .ed-fixed-inp.auto{border:1px dashed var(--border2);background:transparent;}
+.is-time .ed-dur:disabled{opacity:.6;}
+.is-time .ed-fixed-inp.conflict{border-color:var(--red);}
 .is-end{font-size:13px;color:var(--muted);white-space:nowrap;}
 .is-dur-wrap{margin-left:auto;display:flex;align-items:center;gap:3px;}
-.is-dur-wrap .ed-dur{width:56px;font-size:14px;}
+.is-dur-wrap .ed-dur{width:48px;font-size:14px;}
 .is-warn{font-size:11px;color:var(--red);margin-bottom:4px;}
 .ds-clear{font-size:12px;color:var(--accent);background:#fff;border:1px solid var(--border2);border-radius:6px;padding:6px 10px;cursor:pointer;}
 .is-field{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:12px;color:var(--muted);}
@@ -499,6 +504,7 @@ function calcTimes(day){
     let acc=0;
     for(const it of day.items){
       if(it.fixedStart!=null){base=toMin(it.fixedStart)-acc;break;}
+      if(it.fixedEnd!=null){base=toMin(it.fixedEnd)-(it.dur??60)-acc;break;}
       acc+=it.dur??60;
     }
   }
@@ -512,8 +518,16 @@ function calcTimes(day){
       gap=Math.max(0,f-cur); // free time before a pinned item
       s=f;
     }
-    const e=s+(item.dur??60);cur=e;
-    return {item,s,e,gap,conflict,overrunsNext:false,unknown};
+    let e=s+(item.dur??60),endConflict=false;
+    if(item.fixedEnd!=null){
+      // fixed end: duration follows from it (an end more than 12h before the start means the next day)
+      let fe=toMin(item.fixedEnd);
+      while(fe+720<s)fe+=1440;
+      endConflict=fe<s;
+      e=Math.max(s,fe);
+    }
+    cur=e;
+    return {item,s,e,gap,conflict,endConflict,overrunsNext:false,unknown};
   });
   results.forEach((r,i)=>{if(i+1<results.length&&results[i+1].conflict)r.overrunsNext=true;});
   return results;
@@ -546,16 +560,17 @@ function renderTL(){
     sep.onclick=()=>openDaySheet(day.id);
     c.appendChild(sep);
     // items in array order, times calculated from day start
-    calcTimes(day).forEach(({item,s,e,gap,conflict,overrunsNext,unknown})=>{
+    calcTimes(day).forEach(({item,s,e,gap,conflict,endConflict,overrunsNext,unknown},idx)=>{
       if(gap>0&&!unknown){
         const g=document.createElement('div');
         g.className='gap';
         g.dataset.date=day.date;g.dataset.start=mToT(s-gap);g.dataset.end=mToT(s);
-        g.innerHTML=`<span class="gap-lbl">空き時間 ${gap}分</span><span class="gap-t">${mToT(s-gap)} - ${mToT(s)}</span>`;
+        g.innerHTML=`<span class="gap-lbl">空き時間 ${gap}分</span><span class="gap-t">${mToT(s-gap)} - ${mToT(s)}</span><span class="gap-add">＋</span>`;
+        g.onclick=()=>addItemInGap(day.id,idx,gap);
         c.appendChild(g);
       }
       const st=unknown?(day.date<todayStr()?'p':'f'):stOf(s,e,day.date);
-      const tcls=`ev-tl-time${conflict||overrunsNext?' warn':''}`;
+      const tcls=`ev-tl-time${conflict||endConflict||overrunsNext?' warn':''}`;
       const ty=T[item.t]||T.event;
       const el=document.createElement('div');
       if(ty.card){
@@ -857,6 +872,15 @@ function addItemFromTL(dayId,index){
   if(el)el.scrollIntoView({block:'start',behavior:'smooth'});
   openItemSheet(dayId,it.id,true);
 }
+// tap on a free-time row: insert an item that fills the gap
+function addItemInGap(dayId,index,gap){
+  const day=data.days.find(d=>d.id===dayId);
+  if(!day)return;
+  const it=newItem();it.dur=gap;
+  day.items.splice(index,0,it);
+  saveData();refreshTL();
+  openItemSheet(dayId,it.id,true);
+}
 function openItemSheet(dayId,itemId,focusName=false){
   _is={dayId,itemId};
   renderItemSheet();
@@ -895,6 +919,7 @@ function renderItemSheet(){
       <input class="ed-fixed-inp" type="time">
       <span class="is-end">-</span>
       <input class="ed-fixed-inp ed-end-inp" type="time">
+      <button class="ed-pin-btn ed-pin-end" type="button">${PIN_SVG}</button>
       <div class="is-dur-wrap"><input class="ed-dur" type="number" min="0" step="5"><span class="ed-dur-unit">分</span></div>
     </div>
     <div class="is-warn"></div>
@@ -908,8 +933,8 @@ function renderItemSheet(){
     <div class="is-hint">並べ替えはカードを長押ししてドラッグ</div>`;
   const q=sel=>box.querySelector(sel);
   const typeBtn=q('.ed-type'),nameI=q('.is-name'),subI=q('.is-sub');
-  const pinBtn=q('.ed-pin-btn'),calcEl=q('.ed-calc-time'),fixedI=q('.ed-fixed-inp');
-  const endI=q('.ed-end-inp'),durI=q('.ed-dur'),warnEl=q('.is-warn');
+  const pinBtn=q('.ed-pin-btn:not(.ed-pin-end)'),calcEl=q('.ed-calc-time'),fixedI=q('.ed-fixed-inp');
+  const endI=q('.ed-end-inp'),durI=q('.ed-dur'),warnEl=q('.is-warn'),pinEnd=q('.ed-pin-end');
   nameI.value=item.n||'';subI.value=item.sub||'';durI.value=item.dur??60;
 
   function renderLinks(){
@@ -931,15 +956,21 @@ function renderItemSheet(){
     calcEl.style.display=pinned?'none':'';
     fixedI.style.display=pinned?'':'none';
     calcEl.textContent=r.unknown?'--:--':mToT(r.s);
+    const endPinned=item.fixedEnd!=null;
+    pinEnd.classList.toggle('on',endPinned);
+    pinEnd.title=endPinned?'終了時刻の固定を解除':'終了時刻を固定';
+    endI.classList.toggle('auto',!endPinned);
+    durI.disabled=endPinned;
     endI.style.display=r.unknown?'none':'';
+    pinEnd.style.display=r.unknown?'none':'';
     q('.is-end').style.display=r.unknown?'none':'';
     calcEl.style.color=r.overrunsNext?'var(--red)':'';
     if(pinned&&document.activeElement!==fixedI)fixedI.value=item.fixedStart||'';
     fixedI.classList.toggle('conflict',r.conflict);
     if(document.activeElement!==endI)endI.value=mToT(r.e);
-    if(document.activeElement!==durI)durI.value=item.dur??60;
-    endI.classList.toggle('conflict',r.overrunsNext);
-    warnEl.textContent=r.unknown?'開始時刻が未入力のため時刻は未定です（📌で固定すると決まります）':r.conflict?'前の予定が固定時刻までに終わりません':r.overrunsNext?'次の固定時刻に間に合いません':'';
+    if(document.activeElement!==durI)durI.value=r.e-r.s;
+    endI.classList.toggle('conflict',r.overrunsNext||r.endConflict);
+    warnEl.textContent=r.unknown?'開始時刻が未入力のため時刻は未定です（📌で固定すると決まります）':r.conflict?'前の予定が固定時刻までに終わりません':r.endConflict?'固定した終了時刻が開始時刻より前です':r.overrunsNext?'次の固定時刻に間に合いません':'';
     warnEl.style.color=r.unknown?'var(--text)':'';
     warnEl.style.display=warnEl.textContent?'':'none';
   }
@@ -958,11 +989,23 @@ function renderItemSheet(){
     changed();renderTime();
   });
   fixedI.addEventListener('change',()=>{if(fixedI.value){item.fixedStart=fixedI.value;changed();renderTime();}});
-  // end time input: duration = end - start (an earlier end means past midnight)
+  pinEnd.addEventListener('click',()=>{
+    const r=calcTimes(day).find(x=>x.item.id===item.id);
+    if(item.fixedEnd!=null){delete item.fixedEnd;if(r)item.dur=r.e-r.s;}
+    else item.fixedEnd=mToT(r?r.e:0);
+    changed();renderTime();
+  });
+  // end time input: fixed end, or duration = end - start (an earlier end means past midnight)
   endI.addEventListener('change',()=>{
     if(!endI.value)return;
     const r=calcTimes(day).find(x=>x.item.id===item.id);
     if(!r)return;
+    if(item.fixedEnd!=null){
+      item.fixedEnd=endI.value;
+      const r2=calcTimes(day).find(x=>x.item.id===item.id);
+      if(r2)item.dur=r2.e-r2.s;
+      changed();renderTime();return;
+    }
     let d=toMin(endI.value)-(r.s%1440);
     if(d<0)d+=1440;
     item.dur=d;changed();renderTime();
@@ -1137,6 +1180,7 @@ function applyImported(loaded){
         if(typeof i.sub!=='string')i.sub='';
         if(typeof i.dur!=='number')i.dur=60;
         if(i.fixedStart!=null&&typeof i.fixedStart!=='string')delete i.fixedStart;
+        if(i.fixedEnd!=null&&typeof i.fixedEnd!=='string')delete i.fixedEnd;
         if(!Array.isArray(i.memos))i.memos=[];
         if(!Array.isArray(i.links))i.links=[];
         i.memos.forEach(m=>{if(typeof m.text!=='string')m.text='';});
