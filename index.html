@@ -604,7 +604,7 @@ function renderTL(){
         const hasLinks=(item.links||[]).some(lk=>lk.url);
         el.innerHTML=`
           <div class="ev-card ${st==='p'?'past':st==='n'?'now':''}" style="--tc:${ty.c}">
-            <div class="ev-tl"><span class="${tcls}">${unknown?'時刻未定':`${mToT(s)} - ${mToT(e)}`}</span><span class="ev-dur">${e-s}分</span><span class="ev-left"></span></div>
+            <div class="ev-tl"><span class="${tcls}">${unknown?'時刻未定':e===s?mToT(s):`${mToT(s)} - ${mToT(e)}`}</span>${e===s?'':`<span class="ev-dur">${e-s}分</span>`}<span class="ev-left"></span></div>
             <div class="ev-card-inner">
               <div class="ev-icon" style="color:${ty.c}">${ICONS[ty.e]||''}</div>
               <div class="ev-content">
@@ -635,7 +635,7 @@ function renderTL(){
           <div class="tr-ico" style="background:${ty.c}22;color:${ty.c};width:27px;height:27px;padding:4px;">${ICONS[ty.e]||ty.e}</div>
           <div class="tr-body">
             <div class="tr-lft">
-              <div class="ev-tl"><span class="${tcls}">${unknown?'時刻未定':`${mToT(s)} - ${mToT(e)}`}</span><span class="ev-dur">${e-s}分</span><span class="ev-left"></span></div>
+              <div class="ev-tl"><span class="${tcls}">${unknown?'時刻未定':e===s?mToT(s):`${mToT(s)} - ${mToT(e)}`}</span>${e===s?'':`<span class="ev-dur">${e-s}分</span>`}<span class="ev-left"></span></div>
               <div class="tr-nm" style="color:${ty.c}"><span class="tr-nm-txt"><span class="mq-inner">${esc(item.n)||'（未入力）'}</span></span>${hasLinks?`<span class="tr-url-icon">${LINK_SVG}</span>`:''}</div>
               ${item.sub?`<div class="tr-sb">${esc(item.sub)}</div>`:''}
               ${(item.memos&&item.memos.length)?`
