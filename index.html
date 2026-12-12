@@ -362,6 +362,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .is-btn{flex:1;padding:10px 6px;border-radius:8px;border:1px solid var(--border2);background:var(--bg);
   font-family:'Noto Sans JP',sans-serif;font-size:12px;color:var(--text);cursor:pointer;}
 .is-btn.del{flex:0 0 auto;color:var(--red);}
+.is-btn.del.del-wide{flex:0 0 72px;}
 .is-btn.done{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;}
 .isheet .ed-memo-inp,.isheet .ed-map-inp{font-size:13px;}
 
@@ -1082,7 +1083,7 @@ function renderItemSheet(){
     <div class="is-detail"></div>
     <div class="is-actions">${_is.isNew?`
       <button class="is-btn cancel" type="button">キャンセル</button>`:`
-      <button class="is-btn del" type="button">${TRASH_SVG}</button>
+      <button class="is-btn del del-wide" type="button">${TRASH_SVG}</button>
       <button class="is-btn add" type="button">＋ この後に追加</button>`}
       <button class="is-btn done" type="button">完了</button>
     </div>
