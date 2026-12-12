@@ -117,16 +117,16 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .memo-toggle{display:flex;align-items:center;gap:4px;margin-top:5px;cursor:pointer;
   font-size:9px;color:var(--muted);background:none;border:none;padding:0;font-family:'Noto Sans JP',sans-serif;}
 .memo-toggle:active{color:var(--accent);}
-.memo-list{margin-top:5px;display:none;}
+.memo-list{margin-top:5px;display:block;}
 .memo-list.open{display:block;}
 .memo-item{
   display:flex;align-items:baseline;gap:5px;
   padding:3px 6px;margin-bottom:2px;
   border-left:2px solid var(--border2);
-  font-size:10px;color:var(--muted);line-height:1.4;
+  font-size:12px;color:var(--muted);line-height:1.45;
 }
 .memo-item-label{font-size:8px;color:var(--faint);white-space:nowrap;flex-shrink:0;}
-.memo-item-text{color:var(--muted);}
+.memo-item-text{color:var(--text);}
 
 /* edit memo area */
 .ed-memo-area{grid-column:1/-1;padding:4px 0 4px;}
@@ -648,12 +648,9 @@ function renderTL(){
                 <div class="ev-name"><span class="ev-name-txt"><span class="mq-inner">${esc(item.n)||'（未入力）'}</span></span></div>
                 ${item.sub?`<div class="ev-sub">${esc(item.sub)}</div>`:''}
                 ${linkChips(item)}
-                ${(item.memos&&item.memos.length)?`
-                  <button class="memo-toggle" onclick="toggleMemo(event,'ml_${item.id}')" data-count="${item.memos.length}">
-                    ${MEMO_SVG} メモ ${item.memos.length}件 ▾
-                  </button>
+                ${(item.memos||[]).some(m=>m.text&&m.text.trim())?`
                   <div class="memo-list" id="ml_${item.id}">
-                    ${item.memos.map(m=>`<div class="memo-item"><span class="memo-item-text">${esc(m.text)}</span></div>`).join('')}
+                    ${item.memos.filter(m=>m.text&&m.text.trim()).map(m=>`<div class="memo-item">${MEMO_SVG}<span class="memo-item-text">${esc(m.text)}</span></div>`).join('')}
                   </div>`:''}
               </div>
             </div>
@@ -677,12 +674,9 @@ function renderTL(){
               <div class="tr-nm" style="color:${ty.c}"><span class="tr-nm-txt"><span class="mq-inner">${esc(item.n)||'（未入力）'}</span></span></div>
               ${item.sub?`<div class="tr-sb">${esc(item.sub)}</div>`:''}
               ${linkChips(item)}
-              ${(item.memos&&item.memos.length)?`
-                <button class="memo-toggle" onclick="toggleMemo(event,'ml_${item.id}')" data-count="${item.memos.length}">
-                  ${MEMO_SVG} メモ ${item.memos.length}件 ▾
-                </button>
+              ${(item.memos||[]).some(m=>m.text&&m.text.trim())?`
                 <div class="memo-list" id="ml_${item.id}">
-                  ${item.memos.map(m=>`<div class="memo-item"><span class="memo-item-text">${esc(m.text)}</span></div>`).join('')}
+                  ${item.memos.filter(m=>m.text&&m.text.trim()).map(m=>`<div class="memo-item">${MEMO_SVG}<span class="memo-item-text">${esc(m.text)}</span></div>`).join('')}
                 </div>`:''}
             </div>
           </div>`;
