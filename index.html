@@ -801,9 +801,7 @@ function updatePL(instant=false){
     y: el.offsetTop
   })).sort((a,b)=>a.min-b.min);
 
-  // also include end time of last item
-  const lastEl=todayItems[todayItems.length-1];
-  points.push({min:toMin(lastEl.dataset.end), y:lastEl.offsetTop+lastEl.offsetHeight});
+  // no end point for the last item: once "now" reaches the day's last item, the line stops there
 
   // interpolate y for current time
   let py;
