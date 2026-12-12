@@ -162,6 +162,13 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   margin-top:6px;
 }
 .ed-map-inp:focus{border-bottom-color:var(--border2);}
+/* one link = one box: name on top, address indented below it */
+.ed-link{border:1px solid var(--border2);border-left:3px solid var(--accent);border-radius:8px;
+  background:#fff;padding:4px 8px 6px;margin-bottom:6px;}
+.ed-link .ed-memo-row{margin-bottom:0;}
+.ed-link-url{display:flex;align-items:center;gap:6px;padding-left:14px;}
+.ed-link-url svg{width:12px;height:12px;flex-shrink:0;color:var(--accent);}
+.ed-link-url .ed-map-inp{flex:1;min-width:0;margin-top:2px;}
 .ed-map-inp::placeholder{color:var(--faint);}
 
 /* transport — line 54px right of content origin */
@@ -931,7 +938,7 @@ function renderMemoLinkArea(det,item,onChange){
   const linkWrap=document.createElement('div');
   linkWrap.style.cssText='margin-top:2px;padding-top:0;';
   item.links.forEach((lk,li)=>{
-    const lrow=document.createElement('div');lrow.style.marginBottom='6px';
+    const lrow=document.createElement('div');lrow.className='ed-link';
     const top=document.createElement('div');top.className='ed-memo-row';
     const labelI=document.createElement('input');
     labelI.className='ed-memo-inp';labelI.type='text';labelI.placeholder='ボタンの名前（例：公式サイト）';
@@ -944,10 +951,12 @@ function renderMemoLinkArea(det,item,onChange){
     top.appendChild(delBtn);
     const urlI=document.createElement('input');
     urlI.className='ed-map-inp';urlI.type='url';urlI.placeholder='https://...';
-    urlI.value=lk.url||'';urlI.style.marginTop='2px';
+    urlI.value=lk.url||'';
     urlI.addEventListener('input',()=>{lk.url=urlI.value;changed();});
     urlI.addEventListener('blur',()=>{const n=normUrl(urlI.value);if(n&&n!==urlI.value){urlI.value=lk.url=n;changed();}});
-    lrow.appendChild(top);lrow.appendChild(urlI);
+    const urlRow=document.createElement('div');urlRow.className='ed-link-url';
+    urlRow.innerHTML=CHAIN_SVG;urlRow.appendChild(urlI);
+    lrow.appendChild(top);lrow.appendChild(urlRow);
     linkWrap.appendChild(lrow);
   });
   const addL=document.createElement('button');addL.className='ed-memo-add';
