@@ -140,6 +140,9 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 }
 .ed-memo-inp:focus{border-bottom-color:var(--border2);}
 .ed-memo-inp::placeholder{color:var(--faint);}
+.ed-move{display:inline-flex;gap:2px;flex-shrink:0;}
+.ed-move-btn{width:28px;height:28px;border:1px solid var(--border2);border-radius:6px;background:#fff;color:var(--text);font-size:11px;padding:0;cursor:pointer;}
+.ed-move-btn:disabled{opacity:.3;}
 .ed-memo-del{background:none;border:none;color:var(--faint);font-size:13px;cursor:pointer;padding:0 2px;flex-shrink:0;}
 .ed-memo-del:active{color:var(--red);}
 .ed-memo-add{
@@ -863,6 +866,18 @@ function renderMemoLinkArea(det,item,onChange){
   const rerender=()=>renderMemoLinkArea(det,item,onChange);
   det.innerHTML='';
   if(!item.links)item.links=[];
+  // ▲▼ buttons to reorder a memo/link row
+  const moveBtns=(arr,i)=>{
+    const w=document.createElement('span');w.className='ed-move';
+    [['▲',-1],['▼',1]].forEach(([t,d])=>{
+      const b=document.createElement('button');b.type='button';b.className='ed-move-btn';b.textContent=t;
+      const j=i+d;
+      if(j<0||j>=arr.length)b.disabled=true;
+      b.addEventListener('click',()=>{[arr[i],arr[j]]=[arr[j],arr[i]];rerender();changed();});
+      w.appendChild(b);
+    });
+    return w;
+  };
   // memo rows
   const memoWrap=document.createElement('div');memoWrap.className='ed-memo-area';
   item.memos.forEach((memo,mi)=>{
@@ -874,6 +889,7 @@ function renderMemoLinkArea(det,item,onChange){
     mr.querySelector('.ed-memo-inp').value=memo.text;
     mr.querySelector('.ed-memo-inp').addEventListener('input',e=>{memo.text=e.target.value;changed();});
     mr.querySelector('.ed-memo-del').addEventListener('click',()=>{item.memos.splice(mi,1);rerender();changed();});
+    if(item.memos.length>1)mr.insertBefore(moveBtns(item.memos,mi),mr.querySelector('.ed-memo-del'));
     memoWrap.appendChild(mr);
   });
   const addM=document.createElement('button');addM.className='ed-memo-add';
@@ -898,7 +914,9 @@ function renderMemoLinkArea(det,item,onChange){
     labelI.addEventListener('input',()=>{lk.label=labelI.value;changed();});
     const delBtn=document.createElement('button');delBtn.className='ed-memo-del';delBtn.textContent='✕';
     delBtn.addEventListener('click',()=>{item.links.splice(li,1);rerender();changed();});
-    top.appendChild(labelI);top.appendChild(delBtn);
+    top.appendChild(labelI);
+    if(item.links.length>1)top.appendChild(moveBtns(item.links,li));
+    top.appendChild(delBtn);
     const urlI=document.createElement('input');
     urlI.className='ed-map-inp';urlI.type='url';urlI.placeholder='https://...';
     urlI.value=lk.url||'';urlI.style.marginTop='2px';
