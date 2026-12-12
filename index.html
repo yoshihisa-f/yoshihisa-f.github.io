@@ -907,7 +907,7 @@ function addDay(){
   const nd=last&&last.date?nextDate(last.date):todayStr();
   const day={id:uid(),date:nd,start:'06:00',items:[]};
   data.days.push(day);
-  saveData();refreshTL();
+  saveData(true);refreshTL();
   const sep=document.querySelector(`#tlC .day-sep[data-day-id="${day.id}"]`);
   if(sep)sep.scrollIntoView({block:'start',behavior:'smooth'});
 }
@@ -923,7 +923,7 @@ function addItemFromTL(dayId,index){
   if(!day)return;
   const it=newItem();
   day.items.splice(index,0,it);
-  saveData();refreshTL();
+  saveData(true);refreshTL();
   const el=document.querySelector(`#tlC [data-item-id="${it.id}"]`);
   if(el)el.scrollIntoView({block:'start',behavior:'smooth'});
   openItemSheet(dayId,it.id,true,true);
