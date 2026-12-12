@@ -290,6 +290,8 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   width:100%;max-height:85vh;max-height:85dvh;overflow-y:auto;animation:su .22s ease;
   padding-bottom:calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain;}
 .is-ctx{font-size:11px;color:var(--muted);margin-bottom:8px;letter-spacing:.5px;}
+.tl-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.tl-links .is-link{padding:4px 10px;font-size:12px;}
 .is-links{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
 .is-links:empty{display:none;}
 .is-link{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:16px;
@@ -444,6 +446,18 @@ function nextDate(s){
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 function safeUrl(u){try{const r=new URL(String(u));return(r.protocol==='https:'||r.protocol==='http:')?u:'';}catch{return'';} }
+// accept "example.com/..." as well as full URLs
+function normUrl(u){
+  u=String(u||'').trim();
+  if(u&&!/^[a-z][a-z0-9+.-]*:/i.test(u)&&/^[^\s/]+\.[^\s]+/.test(u))u='https://'+u;
+  return safeUrl(u);
+}
+// tappable link buttons shown on the timeline (tap opens the page, not the editor)
+function linkChips(item){
+  const ls=(item.links||[]).map(lk=>({url:normUrl(lk.url),label:lk.label})).filter(l=>l.url);
+  if(!ls.length)return'';
+  return `<div class="tl-links">${ls.map(l=>`<a class="is-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">🌐 ${esc(l.label||'URLを開く')}</a>`).join('')}</div>`;
+}
 const safeId=s=>/^[a-z0-9]+$/.test(String(s||''))?String(s):'';
 
 /* ─────────────── DATA ─────────────── */
@@ -608,8 +622,9 @@ function renderTL(){
             <div class="ev-card-inner">
               <div class="ev-icon" style="color:${ty.c}">${ICONS[ty.e]||''}</div>
               <div class="ev-content">
-                <div class="ev-name"><span class="ev-name-txt"><span class="mq-inner">${esc(item.n)||'（未入力）'}</span></span>${hasLinks?`<span class="url-icon">${LINK_SVG}</span>`:''}</div>
+                <div class="ev-name"><span class="ev-name-txt"><span class="mq-inner">${esc(item.n)||'（未入力）'}</span></span></div>
                 ${item.sub?`<div class="ev-sub">${esc(item.sub)}</div>`:''}
+                ${linkChips(item)}
                 ${(item.memos&&item.memos.length)?`
                   <button class="memo-toggle" onclick="toggleMemo(event,'ml_${item.id}')" data-count="${item.memos.length}">
                     ${MEMO_SVG} メモ ${item.memos.length}件 ▾
@@ -636,8 +651,9 @@ function renderTL(){
           <div class="tr-body">
             <div class="tr-lft">
               <div class="ev-tl"><span class="${tcls}">${unknown?'時刻未定':e===s?mToT(s):`${mToT(s)} - ${mToT(e)}`}</span>${e===s?'':`<span class="ev-dur">${e-s}分</span>`}<span class="ev-left"></span></div>
-              <div class="tr-nm" style="color:${ty.c}"><span class="tr-nm-txt"><span class="mq-inner">${esc(item.n)||'（未入力）'}</span></span>${hasLinks?`<span class="tr-url-icon">${LINK_SVG}</span>`:''}</div>
+              <div class="tr-nm" style="color:${ty.c}"><span class="tr-nm-txt"><span class="mq-inner">${esc(item.n)||'（未入力）'}</span></span></div>
               ${item.sub?`<div class="tr-sb">${esc(item.sub)}</div>`:''}
+              ${linkChips(item)}
               ${(item.memos&&item.memos.length)?`
                 <button class="memo-toggle" onclick="toggleMemo(event,'ml_${item.id}')" data-count="${item.memos.length}">
                   ${MEMO_SVG} メモ ${item.memos.length}件 ▾
@@ -861,7 +877,7 @@ function renderMemoLinkArea(det,item,onChange){
     const lrow=document.createElement('div');lrow.style.marginBottom='6px';
     const top=document.createElement('div');top.className='ed-memo-row';
     const labelI=document.createElement('input');
-    labelI.className='ed-memo-inp';labelI.type='text';labelI.placeholder='ボタンの文字';
+    labelI.className='ed-memo-inp';labelI.type='text';labelI.placeholder='ボタンの名前（例：公式サイト）';
     labelI.value=lk.label||'';
     labelI.addEventListener('input',()=>{lk.label=labelI.value;changed();});
     const delBtn=document.createElement('button');delBtn.className='ed-memo-del';delBtn.textContent='✕';
@@ -871,6 +887,7 @@ function renderMemoLinkArea(det,item,onChange){
     urlI.className='ed-map-inp';urlI.type='url';urlI.placeholder='https://...';
     urlI.value=lk.url||'';urlI.style.marginTop='2px';
     urlI.addEventListener('input',()=>{lk.url=urlI.value;changed();});
+    urlI.addEventListener('blur',()=>{const n=normUrl(urlI.value);if(n&&n!==urlI.value){urlI.value=lk.url=n;changed();}});
     lrow.appendChild(top);lrow.appendChild(urlI);
     linkWrap.appendChild(lrow);
   });
@@ -1004,7 +1021,7 @@ function renderItemSheet(){
   function renderLinks(){
     const w=q('.is-links');w.innerHTML='';
     item.links.forEach(lk=>{
-      const url=safeUrl(lk.url);if(!url)return;
+      const url=normUrl(lk.url);if(!url)return;
       const a=document.createElement('a');a.className='is-link';
       a.href=url;a.target='_blank';a.rel='noopener noreferrer';
       a.textContent='🌐 '+(lk.label||'URLを開く');
