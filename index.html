@@ -72,7 +72,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 
 /* event block */
 .ev{position:relative;padding:4px 0;cursor:pointer;}
-.ev-tl{display:flex;align-items:center;gap:8px;margin-bottom:2px;}
+.ev-tl{display:flex;align-items:center;flex-wrap:wrap;column-gap:8px;row-gap:0;margin-bottom:2px;}
 .ev-tl-time{font-size:12px;color:var(--text);font-weight:500;letter-spacing:.5px;white-space:nowrap;}
 .ev-card{background:#fff;border:1px solid #b0bccf;border-left:5px solid var(--tc,var(--accent));border-radius:9px;padding:10px 12px;transition:border-color .15s;box-shadow:0 2px 10px rgba(26,35,51,.12);}
 .ev-card.past{opacity:.4;}
@@ -89,7 +89,9 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .ev-name-txt{min-width:0;overflow:hidden;}
 .ev-sub{font-size:11px;color:var(--text);margin-top:2px;}
 .ev-note{font-size:10px;color:var(--faint);margin-top:1px;}
-.ev-dur{font-size:12px;color:var(--text);font-weight:500;}
+.ev-left{font-size:13px;font-weight:700;color:var(--red);white-space:nowrap;}
+.ev-left:empty{display:none;}
+.ev-dur{white-space:nowrap;font-size:12px;color:var(--text);font-weight:500;}
 .chip{font-size:8px;padding:1px 5px;border-radius:8px;font-weight:700;flex-shrink:0;}
 .chip-p{background:rgba(78,106,133,.12);color:var(--muted);}
 .chip-n{background:rgba(255,61,80,.12);color:var(--red);}
@@ -581,7 +583,7 @@ function renderTL(){
         const g=document.createElement('div');
         g.className='gap'+(stOf(s-gap,s,day.date)==='p'?' past':'');
         g.dataset.date=day.date;g.dataset.start=mToT(s-gap);g.dataset.end=mToT(s);
-        g.innerHTML=`<span class="gap-lbl">空き時間 ${gap}分</span><span class="gap-t">${mToT(s-gap)} - ${mToT(s)}</span><span class="gap-add">＋</span>`;
+        g.innerHTML=`<span class="gap-lbl">空き時間 ${gap}分</span><span class="gap-t">${mToT(s-gap)} - ${mToT(s)}</span><span class="ev-left"></span><span class="gap-add">＋</span>`;
         g.onclick=()=>addItemInGap(day.id,idx,gap);
         c.appendChild(g);
       }
@@ -600,7 +602,7 @@ function renderTL(){
         const hasLinks=(item.links||[]).some(lk=>lk.url);
         el.innerHTML=`
           <div class="ev-card ${st==='p'?'past':st==='n'?'now':''}" style="--tc:${ty.c}">
-            <div class="ev-tl"><span class="${tcls}">${unknown?'時刻未定':`${mToT(s)} - ${mToT(e)}`}</span><span class="ev-dur">${e-s}分</span></div>
+            <div class="ev-tl"><span class="${tcls}">${unknown?'時刻未定':`${mToT(s)} - ${mToT(e)}`}</span><span class="ev-dur">${e-s}分</span><span class="ev-left"></span></div>
             <div class="ev-card-inner">
               <div class="ev-icon" style="color:${ty.c}">${ICONS[ty.e]||''}</div>
               <div class="ev-content">
@@ -631,7 +633,7 @@ function renderTL(){
           <div class="tr-ico" style="background:${ty.c}22;color:${ty.c};width:27px;height:27px;padding:4px;">${ICONS[ty.e]||ty.e}</div>
           <div class="tr-body">
             <div class="tr-lft">
-              <div class="ev-tl"><span class="${tcls}">${unknown?'時刻未定':`${mToT(s)} - ${mToT(e)}`}</span><span class="ev-dur">${e-s}分</span></div>
+              <div class="ev-tl"><span class="${tcls}">${unknown?'時刻未定':`${mToT(s)} - ${mToT(e)}`}</span><span class="ev-dur">${e-s}分</span><span class="ev-left"></span></div>
               <div class="tr-nm" style="color:${ty.c}"><span class="tr-nm-txt"><span class="mq-inner">${esc(item.n)||'（未入力）'}</span></span>${hasLinks?`<span class="tr-url-icon">${LINK_SVG}</span>`:''}</div>
               ${item.sub?`<div class="tr-sb">${esc(item.sub)}</div>`:''}
               ${(item.memos&&item.memos.length)?`
@@ -776,10 +778,13 @@ function updatePL(instant=false){
     const s=toMin(el.dataset.start),e=toMin(el.dataset.end);
     const st=stOf(s,e,el.dataset.date);
     // how far through the current item we are, shown as a fill from the left
+    const left=el.querySelector('.ev-left');
     if(st==='n'){
       const len=e>s?e-s:e+1440-s;
-      el.style.setProperty('--prog',(Math.min(1,Math.max(0,(nowMin()-s)/(len||1)))*100).toFixed(2)+'%');
-    }
+      const done=Math.min(len,Math.max(0,nowMin()-s));
+      el.style.setProperty('--prog',(done/(len||1)*100).toFixed(2)+'%');
+      if(left)left.textContent=`残${Math.max(0,Math.ceil(len-done))}分`;
+    } else if(left&&left.textContent)left.textContent='';
     if(el.classList.contains('ev')){
       const card=el.querySelector('.ev-card');
       if(card){card.classList.toggle('past',st==='p');card.classList.toggle('now',st==='n');}
