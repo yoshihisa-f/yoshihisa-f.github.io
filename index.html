@@ -198,6 +198,8 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .sortable-drag{opacity:.9;}
 
 /* add day */
+.tl-add-row{display:flex;gap:6px;margin:4px 0 0 -45px;}
+.tl-add-row>.tl-add,.tl-add-row>.tl-add-day{flex:1;margin:0;min-width:0;}
 .tl-add-day{margin:8px 0 0;padding:5px;border:1px dashed var(--border2);border-radius:9px;
   background:none;color:var(--muted);font-family:'Noto Sans JP',sans-serif;
   font-size:12px;cursor:pointer;width:100%;}
@@ -673,9 +675,14 @@ function renderTL(){
     c.appendChild(add);
   });
   const ad=document.createElement('button');ad.className='tl-add-day';
-  ad.textContent='＋ 日程を追加（2日目・3日目…）';
+  ad.textContent='＋ 日程を追加';
   ad.onclick=addDay;
-  c.appendChild(ad);
+  // last day's "add item" and "add day" side by side, reaching into the left time column
+  const row=document.createElement('div');row.className='tl-add-row';
+  const lastAdd=[...c.querySelectorAll('.tl-add')].pop();
+  if(lastAdd)row.appendChild(lastAdd);
+  row.appendChild(ad);
+  c.appendChild(row);
 }
 // long-press drag to reorder (also across days); order is read back from the DOM
 function initTLSort(){
