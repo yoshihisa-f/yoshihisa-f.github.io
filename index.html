@@ -1220,8 +1220,6 @@ function openMenu(){
   document.getElementById('asBody').innerHTML=`
     <button class="as-btn" onclick="shareLink()"><div style="width:100%"><div class="as-txt">リンクで共有</div><div class="as-sub">予定を入れたリンクをLINEなどで送る</div></div></button>
     <button class="as-btn" onclick="pasteLink()"><div style="width:100%"><div class="as-txt">共有リンクから読み込む</div><div class="as-sub">受け取ったリンクを貼り付けて取り込む</div></div></button>
-    <button class="as-btn" onclick="exportData()"><div style="width:100%"><div class="as-txt">書き出す</div><div class="as-sub">JSONファイルとして保存・共有</div></div></button>
-    <label class="as-btn" style="cursor:pointer;text-align:center"><div style="width:100%"><div class="as-txt">読み込む</div><div class="as-sub">JSONファイルからデータを復元</div></div><input type="file" accept=".json,application/json" style="display:none" onchange="importFile(this)"></label>
     <button class="as-btn" onclick="openBgSheet()"><div style="width:100%"><div class="as-txt">背景を設定</div><div class="as-sub">色や写真を選ぶ（この端末だけ・共有されません）</div></div></button>
     <button class="as-btn" onclick="clearData()"><div style="width:100%"><div class="as-txt" style="color:var(--red)">すべて削除</div><div class="as-sub">データをリセット</div></div></button>
     <div id="storageStats" class="storage-stats"></div>
@@ -1229,28 +1227,6 @@ function openMenu(){
   `;
   updateStorageStats();
   document.getElementById('as').classList.add('open');
-}
-
-function exportData(){
-  closeAS();
-  const json=JSON.stringify(data,null,2);
-  const blob=new Blob([json],{type:'application/json'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url;a.download=`trip_${todayStr()}.json`;
-  document.body.appendChild(a);a.click();
-  document.body.removeChild(a);URL.revokeObjectURL(url);
-}
-
-function importFile(input){
-  const file=input.files[0];if(!file)return;
-  const reader=new FileReader();
-  reader.onload=ev=>{
-    let loaded;
-    try{loaded=JSON.parse(ev.target.result);}catch(e){loaded=null;}
-    if(!applyImported(loaded))alert('読み込みに失敗しました。\n正しいJSONファイルか確認してください。');
-  };
-  reader.readAsText(file);
 }
 
 // validate shared/imported data and, after confirmation, replace the current data.
