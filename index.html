@@ -48,6 +48,12 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   white-space:nowrap;font-size:9px;color:var(--red);font-weight:700;
   background:transparent;padding:0 3px;border-radius:3px;}
 
+/* free time between items */
+.gap{position:relative;display:flex;align-items:center;gap:8px;margin:4px 0 4px 27px;padding:6px 10px;
+  border:1px dashed var(--border2);border-radius:8px;font-size:12px;color:var(--text);background:rgba(255,255,255,.5);}
+.gap-lbl{font-weight:700;}
+.gap-t{color:var(--muted);font-size:11px;}
+
 /* day separator */
 .day-sep{padding:22px 0 10px;position:relative;}
 .day-sep-inner{display:inline-flex;align-items:center;gap:10px;background:var(--bg);padding-right:10px;position:relative;z-index:1;}
@@ -497,14 +503,15 @@ function calcTimes(day){
   const unknown=base==null;
   let cur=base??0;
   const results=day.items.map(item=>{
-    let s=cur,conflict=false;
+    let s=cur,conflict=false,gap=0;
     if(item.fixedStart!=null){
       const f=toMin(item.fixedStart);
       conflict=cur>f;
+      gap=Math.max(0,f-cur); // free time before a pinned item
       s=f;
     }
     const e=s+(item.dur??60);cur=e;
-    return {item,s,e,conflict,overrunsNext:false,unknown};
+    return {item,s,e,gap,conflict,overrunsNext:false,unknown};
   });
   results.forEach((r,i)=>{if(i+1<results.length&&results[i+1].conflict)r.overrunsNext=true;});
   return results;
@@ -537,7 +544,14 @@ function renderTL(){
     sep.onclick=()=>openDaySheet(day.id);
     c.appendChild(sep);
     // items in array order, times calculated from day start
-    calcTimes(day).forEach(({item,s,e,conflict,overrunsNext,unknown})=>{
+    calcTimes(day).forEach(({item,s,e,gap,conflict,overrunsNext,unknown})=>{
+      if(gap>0&&!unknown){
+        const g=document.createElement('div');
+        g.className='gap';
+        g.dataset.date=day.date;g.dataset.start=mToT(s-gap);g.dataset.end=mToT(s);
+        g.innerHTML=`<span class="gap-lbl">空き時間 ${gap}分</span><span class="gap-t">${mToT(s-gap)} - ${mToT(s)}</span>`;
+        c.appendChild(g);
+      }
       const st=unknown?(day.date<todayStr()?'p':'f'):stOf(s,e,day.date);
       const tcls=`ev-tl-time${conflict||overrunsNext?' warn':''}`;
       const ty=T[item.t]||T.event;
