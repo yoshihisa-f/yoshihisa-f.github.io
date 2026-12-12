@@ -307,7 +307,8 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .is-time .ed-pin-btn.on{background:var(--accent);border-color:var(--accent);color:#fff;}
 .is-time .ed-fixed-inp{box-sizing:border-box;width:76px;height:34px;font-size:14px;flex-shrink:0;}
 .is-time .ed-fixed-inp.auto{border:1px dashed var(--border2);background:transparent;}
-.is-time .ed-dur:disabled{opacity:.6;}
+.is-time .ed-dur{box-sizing:border-box;height:34px;background:var(--s2);border:1px solid var(--accent);}
+.is-time .ed-dur:disabled{background:transparent;border:1px dashed var(--border2);color:var(--text);-webkit-text-fill-color:var(--text);opacity:1;}
 .is-time .ed-fixed-inp.conflict{border-color:var(--red);}
 .is-end{font-size:13px;color:var(--muted);white-space:nowrap;}
 .is-dur-wrap{margin-left:auto;display:flex;align-items:center;gap:3px;}
