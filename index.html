@@ -677,10 +677,38 @@ function refreshTL(){
   updatePL();initMarquees();updateTLZoom();updateNowBtn();
 }
 
+let _plIntro=false; // while the opening animation runs, other updates leave the line alone
 function setPLHeight(h,instant){
   const pl=document.getElementById('pl');
+  if(_plIntro){pl.dataset.target=h;return;}
   if(instant){pl.style.transition='none';pl.style.height=h;void pl.offsetHeight;pl.style.transition='';}
   else pl.style.height=h;
+}
+// opening animation: start a little behind the current time and glide forward to it
+function playPLIntro(){
+  if(_plIntro)return;
+  updatePL(true);
+  const pl=document.getElementById('pl');
+  const first=parseFloat(pl.style.height)||0;
+  const from=Math.max(14,first-90);
+  if(first-from<10)return;
+  _plIntro=true;
+  pl.style.transition='none';pl.style.height=from+'px';void pl.offsetHeight;
+  pl.dataset.target=first+'px';
+  // wait for scroll/zoom to settle, then glide to wherever "now" ended up
+  setTimeout(()=>{
+    updatePL(true); // only records the settled target while _plIntro is set
+    pl.style.transition='height 1.3s cubic-bezier(.2,.7,.2,1)';
+    pl.style.height=pl.dataset.target;
+    let ended=false;
+    const done=()=>{
+      if(ended)return;ended=true;
+      pl.removeEventListener('transitionend',done);
+      _plIntro=false;pl.style.transition='';updatePL(true);
+    };
+    pl.addEventListener('transitionend',done);
+    setTimeout(done,1500); // in case transitionend never fires (no distance to travel)
+  },120);
 }
 // instant: jump without the per-second slide (used when the layout moved, not the clock)
 function updatePL(instant=false){
@@ -1393,7 +1421,10 @@ if(!loadData()){localStorage.setItem(STORE_KEY,JSON.stringify(data));}
 renderTitle();renderTL();initTLSort();
 // lay out (zoom + scroll to now) before the first paint so the now-line does not visibly shift
 updatePL(true);updateTLZoom();scrollToNow(true);updateTLZoom();
+playPLIntro();
 requestAnimationFrame(()=>{initMarquees();updateNowBtn();});
+// returning to the home-screen app counts as a launch too
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')playPLIntro();});
 // web fonts change text heights: re-place once they are in
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{updateTLZoom();});
 applyBg();
