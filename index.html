@@ -296,12 +296,14 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .is-name::placeholder,.is-sub::placeholder{color:var(--faint);}
 .is-time{display:flex;align-items:center;gap:6px;margin:12px 0 4px;padding:8px 10px;
   background:var(--s2);border-radius:8px;}
-.is-time .ed-calc-time{font-size:15px;}
+.is-time .ed-calc-time{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  width:80px;height:34px;font-size:14px;color:var(--text);background:transparent;border:1px dashed var(--border2);border-radius:6px;}
 .is-time .ed-pin-btn{width:40px;height:40px;display:flex;align-items:center;justify-content:center;
   border:1px solid var(--border2);border-radius:8px;background:#fff;color:var(--muted);padding:0;}
-.is-time .ed-pin-btn svg{width:20px;height:20px;}
+.is-time .ed-pin-btn svg{width:20px;height:20px;transform:rotate(90deg);transition:transform .2s;}
+.is-time .ed-pin-btn.on svg{transform:none;}
 .is-time .ed-pin-btn.on{background:var(--accent);border-color:var(--accent);color:#fff;}
-.is-time .ed-fixed-inp{width:80px;font-size:14px;}
+.is-time .ed-fixed-inp{box-sizing:border-box;width:80px;height:34px;font-size:14px;}
 .is-end{font-size:13px;color:var(--muted);white-space:nowrap;}
 .is-dur-wrap{margin-left:auto;display:flex;align-items:center;gap:3px;}
 .is-dur-wrap .ed-dur{width:56px;font-size:14px;}
