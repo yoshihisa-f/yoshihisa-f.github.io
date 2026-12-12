@@ -52,6 +52,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .gap{position:relative;display:flex;width:fit-content;cursor:pointer;align-items:center;gap:8px;margin:4px 0 4px 27px;padding:6px 10px;
   border:1px dashed var(--border2);border-radius:8px;font-size:12px;color:var(--text);background:rgba(255,255,255,.5);}
 .gap-lbl{font-weight:700;}
+.gap.past{opacity:.4;}
 .gap-t{color:var(--muted);font-size:11px;}
 .gap-add{color:var(--accent);font-weight:700;font-size:14px;line-height:1;margin-left:2px;}
 .gap:active{border-color:var(--accent);}
@@ -566,7 +567,7 @@ function renderTL(){
     calcTimes(day).forEach(({item,s,e,gap,conflict,endConflict,overrunsNext,unknown},idx)=>{
       if(gap>0&&!unknown){
         const g=document.createElement('div');
-        g.className='gap';
+        g.className='gap'+(stOf(s-gap,s,day.date)==='p'?' past':'');
         g.dataset.date=day.date;g.dataset.start=mToT(s-gap);g.dataset.end=mToT(s);
         g.innerHTML=`<span class="gap-lbl">空き時間 ${gap}分</span><span class="gap-t">${mToT(s-gap)} - ${mToT(s)}</span><span class="gap-add">＋</span>`;
         g.onclick=()=>addItemInGap(day.id,idx,gap);
@@ -676,7 +677,13 @@ function refreshTL(){
   updatePL();initMarquees();updateTLZoom();updateNowBtn();
 }
 
-function updatePL(){
+function setPLHeight(h,instant){
+  const pl=document.getElementById('pl');
+  if(instant){pl.style.transition='none';pl.style.height=h;void pl.offsetHeight;pl.style.transition='';}
+  else pl.style.height=h;
+}
+// instant: jump without the per-second slide (used when the layout moved, not the clock)
+function updatePL(instant=false){
   const now=nowMin();
   const nd=new Date();
   document.getElementById('pt').textContent=`${p2(nd.getHours())}:${p2(nd.getMinutes())}`;
@@ -692,7 +699,7 @@ function updatePL(){
     const ended=allItems.length&&allItems.every(el=>el.dataset.date<today);
     let y=PL_MIN;
     if(ended){const last=allItems[allItems.length-1];y=Math.max(PL_MIN,last.offsetTop+last.offsetHeight);}
-    document.getElementById('pl').style.height=y+'px';
+    setPLHeight(y+'px',instant);
     return;
   }
 
@@ -722,7 +729,7 @@ function updatePL(){
     }
   }
 
-  document.getElementById('pl').style.height=Math.max(PL_MIN,py||0)+'px';
+  setPLHeight(Math.max(PL_MIN,py||0)+'px',instant);
 
   // update past/now classes without re-rendering
   allItems.forEach(el=>{
@@ -731,7 +738,7 @@ function updatePL(){
     if(el.classList.contains('ev')){
       const card=el.querySelector('.ev-card');
       if(card){card.classList.toggle('past',st==='p');card.classList.toggle('now',st==='n');}
-    } else if(el.classList.contains('tr')){
+    } else if(el.classList.contains('tr')||el.classList.contains('gap')){
       el.classList.toggle('past',st==='p');
     }
   });
@@ -752,14 +759,14 @@ function initMarquees(){
   });
 }
 
-function scrollToNow(){
+function scrollToNow(instant=false){
   const pl=document.getElementById('pl');
   const view=document.getElementById('v0');
   const lineH=parseInt(pl.style.height)||0;
   if(!lineH)return;
   // scroll so the progress head is ~30% from top of viewport
   const target=lineH-view.clientHeight*0.3;
-  view.scrollTo({top:Math.max(0,target),behavior:'smooth'});
+  view.scrollTo({top:Math.max(0,target),behavior:instant?'auto':'smooth'});
 }
 
 
@@ -1378,11 +1385,17 @@ function updateTLZoom(){
     const dur=el.querySelector('.ev-dur');
     if(dur)dur.style.fontSize=(12*sc).toFixed(1)+'px';
   });
+  updatePL(true);
 }
 
 /* ─────────────── INIT ─────────────── */
 if(!loadData()){localStorage.setItem(STORE_KEY,JSON.stringify(data));}
-renderTitle();renderTL();initTLSort();updatePL();setTimeout(()=>{scrollToNow();initMarquees();updateTLZoom();updateNowBtn();},150);
+renderTitle();renderTL();initTLSort();
+// lay out (zoom + scroll to now) before the first paint so the now-line does not visibly shift
+updatePL(true);updateTLZoom();scrollToNow(true);updateTLZoom();
+requestAnimationFrame(()=>{initMarquees();updateNowBtn();});
+// web fonts change text heights: re-place once they are in
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{updateTLZoom();});
 applyBg();
 setTimeout(checkSharedHash,300);
 setInterval(()=>{if(!document.getElementById('v0').classList.contains('off')){updatePL();updateNowBtn();}},1000);
