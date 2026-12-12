@@ -1498,6 +1498,16 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{fitTitle();updateTLZoom();});
 window.addEventListener('resize',fitTitle);
 applyBg();
+// In the home-screen app, iOS opens links in an in-app browser sheet that comes back blank
+// after switching apps. Hand links to the Safari app instead (x-safari-https scheme).
+document.addEventListener('click',e=>{
+  const a=e.target.closest&&e.target.closest('a.is-link');
+  if(!a||!navigator.standalone)return;
+  const url=a.href;
+  if(!/^https?:\/\//.test(url))return;
+  e.preventDefault();e.stopPropagation();
+  location.href='x-safari-'+url;
+},true);
 setTimeout(checkSharedHash,300);
 setInterval(()=>{if(!document.getElementById('v0').classList.contains('off')){updatePL();updateTLZoom();updateNowBtn();}},1000);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('isheet').classList.contains('open'))closeItemSheet();});
