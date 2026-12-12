@@ -54,8 +54,8 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   border:1px dashed var(--border2);border-radius:8px;font-size:12px;color:var(--text);background:rgba(255,255,255,.5);}
 .gap-lbl{font-weight:700;}
 .gap.past{opacity:.4;}
-.gap.now{border:1px solid var(--red);background:rgba(232,51,74,.06);box-shadow:0 0 0 1px rgba(255,61,80,.15),0 2px 10px rgba(255,61,80,.12);}
-.tr.now .tr-body{opacity:1;background:rgba(232,51,74,.06);border:1px solid var(--red);border-radius:9px;
+.gap.now{border:1px solid var(--red);background:var(--prog-bg);box-shadow:0 0 0 1px rgba(255,61,80,.15),0 2px 10px rgba(255,61,80,.12);}
+.tr.now .tr-body{opacity:1;background:var(--prog-bg);border:1px solid var(--red);border-radius:9px;
   box-shadow:0 0 0 1px rgba(255,61,80,.15),0 2px 10px rgba(255,61,80,.12);padding:9px 10px;margin-right:0;}
 .gap-t{color:var(--muted);font-size:11px;}
 .gap-add{color:var(--accent);font-weight:700;font-size:14px;line-height:1;margin-left:2px;}
@@ -76,7 +76,8 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .ev-tl-time{font-size:12px;color:var(--text);font-weight:500;letter-spacing:.5px;white-space:nowrap;}
 .ev-card{background:#fff;border:1px solid #b0bccf;border-left:5px solid var(--tc,var(--accent));border-radius:9px;padding:10px 12px;transition:border-color .15s;box-shadow:0 2px 10px rgba(26,35,51,.12);}
 .ev-card.past{opacity:.4;}
-.ev-card.now{border-color:var(--red);background:rgba(232,51,74,.06);box-shadow:0 0 0 1px rgba(255,61,80,.15),0 2px 14px rgba(255,61,80,.1);}
+.ev-card.now,.tr.now .tr-body,.gap.now{--prog-bg:linear-gradient(to right,rgba(232,51,74,.16) 0,rgba(232,51,74,.16) calc(var(--prog,0%) - 2px),var(--red) calc(var(--prog,0%) - 2px),var(--red) var(--prog,0%),rgba(232,51,74,.03) var(--prog,0%));}
+.ev-card.now{border-color:var(--red);background:var(--prog-bg);box-shadow:0 0 0 1px rgba(255,61,80,.15),0 2px 14px rgba(255,61,80,.1);}
 .ev:active .ev-card{border-color:var(--accent);}
 .ev-card-inner{display:flex;align-items:flex-start;gap:8px;}
 .ev-icon{flex-shrink:0;width:22px;height:22px;
@@ -774,6 +775,11 @@ function updatePL(instant=false){
   allItems.forEach(el=>{
     const s=toMin(el.dataset.start),e=toMin(el.dataset.end);
     const st=stOf(s,e,el.dataset.date);
+    // how far through the current item we are, shown as a fill from the left
+    if(st==='n'){
+      const len=e>s?e-s:e+1440-s;
+      el.style.setProperty('--prog',(Math.min(1,Math.max(0,(nowMin()-s)/(len||1)))*100).toFixed(2)+'%');
+    }
     if(el.classList.contains('ev')){
       const card=el.querySelector('.ev-card');
       if(card){card.classList.toggle('past',st==='p');card.classList.toggle('now',st==='n');}
