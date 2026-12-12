@@ -916,9 +916,9 @@ function renderItemSheet(){
     <div class="is-time">
       <button class="ed-pin-btn" type="button">${PIN_SVG}</button>
       <span class="ed-calc-time"></span>
-      <input class="ed-fixed-inp" type="time">
+      <input class="ed-fixed-inp" type="time" required>
       <span class="is-end">-</span>
-      <input class="ed-fixed-inp ed-end-inp" type="time">
+      <input class="ed-fixed-inp ed-end-inp" type="time" required>
       <button class="ed-pin-btn ed-pin-end" type="button">${PIN_SVG}</button>
       <div class="is-dur-wrap"><input class="ed-dur" type="number" min="0" step="5"><span class="ed-dur-unit">分</span></div>
     </div>
@@ -988,7 +988,8 @@ function renderItemSheet(){
     else{const r=calcTimes(day).find(x=>x.item.id===item.id);item.fixedStart=mToT(r?r.s:0);}
     changed();renderTime();
   });
-  fixedI.addEventListener('change',()=>{if(fixedI.value){item.fixedStart=fixedI.value;changed();renderTime();}});
+  // a cleared time (picker reset) just restores the current value
+  fixedI.addEventListener('change',()=>{if(!fixedI.value){fixedI.value=item.fixedStart||'';return;}item.fixedStart=fixedI.value;changed();renderTime();});
   pinEnd.addEventListener('click',()=>{
     const r=calcTimes(day).find(x=>x.item.id===item.id);
     if(item.fixedEnd!=null){delete item.fixedEnd;if(r)item.dur=r.e-r.s;}
@@ -997,8 +998,8 @@ function renderItemSheet(){
   });
   // end time input: fixed end, or duration = end - start (an earlier end means past midnight)
   endI.addEventListener('change',()=>{
-    if(!endI.value)return;
     const r=calcTimes(day).find(x=>x.item.id===item.id);
+    if(!endI.value){if(r)endI.value=mToT(r.e);return;}
     if(!r)return;
     if(item.fixedEnd!=null){
       item.fixedEnd=endI.value;
