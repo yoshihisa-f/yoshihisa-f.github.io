@@ -870,7 +870,7 @@ function addItemFromTL(dayId,index){
   saveData();refreshTL();
   const el=document.querySelector(`#tlC [data-item-id="${it.id}"]`);
   if(el)el.scrollIntoView({block:'start',behavior:'smooth'});
-  openItemSheet(dayId,it.id,true);
+  openItemSheet(dayId,it.id,true,true);
 }
 // tap on a free-time row: insert an item that fills the gap
 function addItemInGap(dayId,index,gap){
