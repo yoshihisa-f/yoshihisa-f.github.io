@@ -376,7 +376,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 <body>
 
 <div class="hdr">
-  <div class="hdr-title" id="hdrTitle" onclick="editTitle()" style="cursor:pointer;">TI</div>
+  <div class="hdr-title" id="hdrTitle" onclick="editTitle()" style="cursor:pointer;">題名</div>
   <div class="hdr-right">
     <button onclick="openMenu()" style="background:none;border:1px solid currentColor;border-radius:6px;color:inherit;font-size:16px;padding:1px 9px;cursor:pointer;line-height:1.6;">⋮</button>
   </div>
@@ -528,7 +528,7 @@ function fitTitle(){
 }
 function renderTitle(){
   const el=document.getElementById('hdrTitle');
-  el.textContent=data.title||'TI';
+  el.textContent=data.title||'題名';
   // the title color now fills the header; text turns dark on very light colors
   const c=isColor(data.titleColor)?data.titleColor:'#1a7fe8';
   const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
