@@ -108,6 +108,19 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   padding:14px 18px;font-size:13px;text-align:center;line-height:1.6;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s;}
 #rot.show{opacity:1;}
 #rot svg{width:34px;height:34px;display:block;margin:0 auto 4px;}
+/* numeric keypad (touch devices) */
+#kp{display:none;flex-shrink:0;grid-template-columns:repeat(4,1fr);gap:5px;padding:5px 6px;background:var(--s2);border-top:1px solid var(--border);}
+#kp.open{display:grid;}
+#kp button{height:38px;border:1px solid var(--border2);border-radius:8px;background:#fff;font:inherit;font-size:18px;font-weight:500;color:var(--text);
+  touch-action:manipulation;cursor:pointer;}
+#kp button:active{background:#dfe8f5;}
+#kp .fn{font-size:13px;background:#eef1f6;}
+#kp .ok{grid-column:span 2;background:var(--accent);border-color:var(--accent);color:#fff;font-size:15px;font-weight:700;}
+@media (orientation:landscape) and (max-height:560px){
+  #kp{position:fixed;z-index:10;right:calc(6px + env(safe-area-inset-right));bottom:calc(44px + env(safe-area-inset-bottom)*.5);width:236px;
+    gap:4px;padding:6px;border:1px solid var(--border2);border-radius:12px;box-shadow:0 4px 16px rgba(26,35,51,.2);}
+  #kp button{height:33px;font-size:16px;}
+}
 </style>
 </head>
 <body>
@@ -128,12 +141,19 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 <div class="cmd">
   <div id="prompt"></div>
   <div class="cmd-row">
-    <input id="cin" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="数値入力">
-    <div id="la" hidden><label>長さ<input id="lenIn" type="text" inputmode="decimal" autocomplete="off"></label><label>角度<input id="angIn" type="text" inputmode="text" autocomplete="off" placeholder="°"></label></div>
+    <input id="cin" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="数値入力">
+    <div id="la" hidden><label>長さ<input id="lenIn" type="text" inputmode="none" autocomplete="off"></label><label>角度<input id="angIn" type="text" inputmode="none" autocomplete="off" placeholder="°"></label></div>
     <button class="cb" id="dimK" hidden>平行</button>
     <button class="cb pri" id="okB" hidden>確定</button>
     <button class="cb" id="escB">取消</button>
   </div>
+</div>
+<div id="kp">
+  <button>7</button><button>8</button><button>9</button><button class="fn" data-k="bs">⌫</button>
+  <button>4</button><button>5</button><button>6</button><button>,</button>
+  <button>1</button><button>2</button><button>3</button><button>@</button>
+  <button>0</button><button>.</button><button data-k="-">−</button><button>&lt;</button>
+  <button class="fn" data-k="abc">ABC</button><button class="fn" data-k="close">閉じる</button><button class="ok" data-k="ok">確定</button>
 </div>
 <div class="tools" id="tools"></div>
 <div class="mask" id="mask"><div class="sheet">
@@ -859,9 +879,41 @@ $('fitb').onclick=fit;
 $('escB').onclick=cancel;
 $('okB').onclick=lineLA;
 ['lenIn','angIn'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lineLA();}}));
-['lenIn','angIn','cin'].forEach(id=>$(id).addEventListener('focus',e=>setTimeout(()=>e.target.select(),0)));
+['lenIn','angIn','cin'].forEach(id=>$(id).addEventListener('focus',e=>setTimeout(()=>{if(e.target._noSel){e.target._noSel=false;return;}e.target.select();},0)));
 $('dimK').onclick=()=>{dimKind={a:'h',h:'v',v:'a'}[dimKind];updPrompt();draw();};
-$('cin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const v=e.target.value;e.target.value='';typed(v);}});
+function cinEnter(){const el=$('cin'),v=el.value;el.value='';typed(v);}
+$('cin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();cinEnter();}});
+/* on-screen numeric keypad: opens every time an input is tapped (touch devices) */
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+const NUMIN=['cin','lenIn','angIn'];
+let kpAct=null;
+if(!TOUCH)NUMIN.forEach(id=>$(id).inputMode=id==='lenIn'?'decimal':'text');
+NUMIN.forEach(id=>{
+  const el=$(id);
+  el.addEventListener('focus',()=>{kpAct=el;if(TOUCH&&el.inputMode==='none')$('kp').classList.add('open');});
+  el.addEventListener('pointerdown',()=>{kpAct=el;if(TOUCH&&el.inputMode==='none')$('kp').classList.add('open');});
+  el.addEventListener('blur',()=>{if(TOUCH&&el.inputMode!=='none')el.inputMode='none';});
+});
+function kpTarget(){
+  const vis=el=>el&&!el.hidden&&el.offsetParent!==null;
+  if(vis(kpAct))return kpAct;
+  kpAct=vis($('lenIn'))?$('lenIn'):$('cin');return kpAct;
+}
+$('kp').querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  const k=b.dataset.k||b.textContent,el=kpTarget();
+  if(k==='close'){$('kp').classList.remove('open');el.blur();return;}
+  if(k==='abc'){$('kp').classList.remove('open');el.inputMode='text';el.blur();el.focus();return;}
+  if(document.activeElement!==el){el._noSel=true;el.focus({preventScroll:true});}
+  if(k==='ok'){
+    if(el.id==='cin')cinEnter();else lineLA();
+    const t=kpTarget();if(t!==el){t._noSel=true;t.focus({preventScroll:true});}
+    return;
+  }
+  const a=el.selectionStart??el.value.length,z=el.selectionEnd??a;
+  if(k==='bs'){const s=a===z?Math.max(0,a-1):a;el.value=el.value.slice(0,s)+el.value.slice(z);el.setSelectionRange(s,s);return;}
+  el.value=el.value.slice(0,a)+k+el.value.slice(z);el.setSelectionRange(a+k.length,a+k.length);
+}));
 $('menuB').onclick=()=>$('mask').classList.add('open');
 $('mask').addEventListener('click',e=>{if(e.target===$('mask'))$('mask').classList.remove('open');});
 document.querySelectorAll('.mi[data-a]').forEach(b=>b.onclick=()=>{
@@ -880,6 +932,7 @@ $('dxfIn').addEventListener('change',e=>{
   };r.readAsText(f);e.target.value='';
 });
 window.addEventListener('resize',resize);
+if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe($('wrap'));
 window.addEventListener('orientationchange',()=>setTimeout(resize,250));
 // start in landscape where the browser allows it (iPhone Safari does not); otherwise hint once
 try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
