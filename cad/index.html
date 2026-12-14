@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src 'self'; object-src 'none'; base-uri 'none';">
 <link rel="apple-touch-icon" href="icon.png?v=1">
 <title>2D CAD</title>
 <style>
@@ -95,6 +95,12 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   .tools{grid-template-columns:repeat(11,1fr);}
   .tb{font-size:7.6px;letter-spacing:-.7px;}
 }
+/* press calculator opened over the drawing */
+#pressOv{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;background:var(--accent);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);}
+#pressOv.open{display:flex;}
+#pressWrap{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#f5f7fa;}
+#pressFr{display:block;width:100%;height:100%;border:0;background:#f5f7fa;}
 /* menu */
 .mask{position:fixed;inset:0;background:rgba(26,35,51,.35);display:none;z-index:20;}
 .mask.open{display:block;}
@@ -196,6 +202,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   <button class="fn" data-k="abc">ABC</button><button class="fn" data-k="close">閉じる</button><button class="ok" data-k="ok">確定</button>
 </div>
 <div class="tools" id="tools"></div>
+<div id="pressOv"><div id="pressWrap"><iframe id="pressFr" title="プレス計算"></iframe></div></div>
 <div class="mask" id="stMask"><div class="sheet" id="stSheet"></div></div>
 <div class="mask" id="mask"><div class="sheet">
   <h3>メニュー</h3>
@@ -205,6 +212,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   <button class="mi" data-a="all">すべて選択</button>
   <button class="mi" data-a="grid">グリッド表示 切替</button>
   <button class="mi" data-a="hand" id="handB">タッチのずらし</button>
+  <button class="mi" data-a="pressc">プレス計算<small>せん断荷重・クリアランス・歩留まり</small></button>
   <button class="mi" data-a="dimset">寸法の設定<small>寸法の文字の大きさ・小数点以下の桁数</small></button>
   <button class="mi" data-a="close">閉じる</button>
 </div></div>
@@ -1363,7 +1371,7 @@ function updSel(){
     (list.length===1&&list[0].t==='circle'?'<button data-a="dia">直径変更</button>':'')+
     (list.length===1&&list[0].t==='text'?'<button data-a="edit">文字変更</button>':'')+
     (list.length===1&&isDim(list[0])?'<button data-a="dimpos">寸法位置</button><button data-a="dimtxt">寸法文字</button>':'')+
-    `<button data-a="col">線色</button><button data-a="lt">線種</button><button data-a="del" class="del">削除</button>`+(m.geo?'<button data-a="press" class="go">プレス計算へ</button>':'')+`</div>`;
+    `<button data-a="col">線色</button><button data-a="lt">線種</button><button data-a="del" class="del">削除</button>`+(m.geo?'<button data-a="press" class="go">プレス計算</button>':'')+`</div>`;
   el.innerHTML=h;
   $('selX').onclick=()=>{sel.clear();refresh();};
   el.querySelectorAll('.acts button[data-a]').forEach(b=>b.onclick=()=>selAction(b.dataset.a));
@@ -1383,6 +1391,9 @@ function selAction(a){
   if(a==='press'){toPress(list);return;}
   setTool(a);
 }
+// the press calculator (press/) runs inside the CAD; its back button calls closePress()
+function openPress(tab){$('pressFr').src='../press/?embed=1&t='+Date.now()+(tab?'#'+tab:'');$('pressOv').classList.add('open');}
+window.closePress=()=>{$('pressOv').classList.remove('open');$('pressFr').src='about:blank';};
 function toPress(list){
   const m=metrics(list);
   let S={};try{S=JSON.parse(localStorage.getItem('press_calc_v1')||'{}')||{};}catch(e){}
@@ -1390,7 +1401,7 @@ function toPress(list){
   if(m.b){S.y={...(S.y||{}),w:+(m.b.x2-m.b.x1).toFixed(3),l:+(m.b.y2-m.b.y1).toFixed(3),area:m.area!=null?+m.area.toFixed(2):''};}
   S.tab='shear';
   try{localStorage.setItem('press_calc_v1',JSON.stringify(S));}catch(e){}
-  location.href='../press/#shear';
+  openPress('shear');
 }
 
 /* ═════════ pointer input ═════════ */
@@ -1618,6 +1629,7 @@ document.querySelectorAll('.mi[data-a]').forEach(b=>b.onclick=()=>{
   if(a==='all'){setTool('select');ents.forEach(e=>sel.add(e.id));refresh();}
   if(a==='grid'){opt.grid=!opt.grid;save();draw();}
   if(a==='dimset')openDimSet();
+  if(a==='pressc')openPress();
   if(a==='hand'){opt.hand=opt.hand==='l'?'r':'l';save();updHand();flash(opt.hand==='l'?'左手用：点は指の右上に出ます':'右手用：点は指の左上に出ます');}
 });
 $('dxfIn').addEventListener('change',e=>{

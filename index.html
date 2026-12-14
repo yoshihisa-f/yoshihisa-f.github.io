@@ -40,15 +40,6 @@ main{padding:16px 14px calc(30px + env(safe-area-inset-bottom));max-width:640px;
 .app-sub{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .chev{flex-shrink:0;color:var(--faint);}
 .chev svg{width:18px;height:18px;display:block;}
-.app-group{background:var(--s1);border:1px solid var(--border);border-radius:14px;box-shadow:0 1px 4px rgba(26,35,51,.06);overflow:hidden;}
-.app-group .app{border:none;box-shadow:none;border-radius:0;}
-.app-group .app:active{transform:none;background:#1a7fe80a;}
-.subs{display:flex;flex-direction:column;border-top:1px solid var(--border);}
-.sub{display:flex;align-items:center;gap:10px;padding:11px 14px 11px 80px;color:inherit;text-decoration:none;font-size:14px;border-top:1px solid var(--border);}
-.sub:first-child{border-top:none;}
-.sub:active{background:#1a7fe80a;}
-.sub span{flex:1;min-width:0;}
-.sub small{display:block;font-size:11px;color:var(--muted);margin-top:1px;}
 </style>
 </head>
 <body>
@@ -69,25 +60,10 @@ main{padding:16px 14px calc(30px + env(safe-area-inset-bottom));max-width:640px;
       <div class="app-ico"><img src="cad/icon.png?v=1" alt=""></div>
       <div class="app-body">
         <div class="app-name">2D CAD</div>
-        <div class="app-sub">作図・寸法・DXF／プレス計算へ連携</div>
+        <div class="app-sub">作図・寸法・DXF・プレス計算</div>
       </div>
       <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
     </a>
-    <div class="app-group">
-      <a class="app wide" href="press/">
-        <div class="app-ico"><img src="press/icon.png?v=2" alt=""></div>
-        <div class="app-body">
-          <div class="app-name">プレス計算</div>
-          <div class="app-sub">金型・プレス加工の計算ツール</div>
-        </div>
-        <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
-      </a>
-      <div class="subs">
-        <a class="sub" href="press/#shear"><span>せん断荷重・必要トン数<small>板厚 × せん断長 × せん断抵抗</small></span><div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div></a>
-        <a class="sub" href="press/#clear"><span>推奨クリアランス<small>材料と板厚から</small></span><div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div></a>
-        <a class="sub" href="press/#yield"><span>材料歩留まり・取り数<small>コイル（順送）・定尺板</small></span><div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div></a>
-      </div>
-    </div>
     <a class="app wide" href="loan/">
       <div class="app-ico"><img src="loan/icon.png?v=1" alt=""></div>
       <div class="app-body">
