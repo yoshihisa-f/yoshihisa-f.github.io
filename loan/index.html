@@ -148,7 +148,7 @@ input[type=date]{text-align:left;min-height:38px;}
   </div>
 
   <div class="card">
-    <div class="tbl-head"><h2 style="margin:0">返済予定表</h2><div class="seg" id="tview"><button data-v="y">年ごと</button><button data-v="m">月ごと</button></div></div>
+    <div class="tbl-head"><h2 style="margin:0">返済予定表</h2><div class="seg" id="tview"><button data-v="m">月ごと</button><button data-v="y">年ごと</button></div></div>
     <div class="tbl"><table id="tbl"></table></div>
   </div>
   <div class="hint">利息は「利息の計算・返済日」の設定で計算し、円未満は切り捨てています。元利均等の毎月返済額は円未満を四捨五入し、最終回で端数を調整します。実際の端数処理や日割り計算は金融機関によって異なるので、目安としてお使いください。</div>
@@ -157,9 +157,9 @@ input[type=date]{text-align:left;min-height:38px;}
 <script>
 const KEY='loan_sim_v1';
 const $=id=>document.getElementById(id);
-const DEF={amt:1000,rate:1.5,yrs:10,mos:0,grace:0,m:'pr',v:'y',by:'term',fixEq:100000,fixPr:100000,rt:'fixed',vk:'once',vY:5,vR:2.5,sK:5,sD:0.25,sMax:'',rules:false,ip:'pre',id:'day',d0:'',d1:'',dday:'end',wknd:true,r1000:false};
+const DEF={amt:1000,rate:1.5,yrs:10,mos:0,grace:0,m:'pr',v:'m',by:'term',fixEq:100000,fixPr:100000,rt:'fixed',vk:'once',vY:5,vR:2.5,sK:5,sD:0.25,sMax:'',rules:false,ip:'pre',id:'day',d0:'',d1:'',dday:'end',wknd:true,r1000:false};
 let S;try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch(e){S={...DEF};}
-S.m='pr'; // 開いたときは毎回 元金均等 から
+S.m='pr';S.v='m'; // 開いたときは毎回 元金均等・月ごと から
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
 const yen=v=>isFinite(v)?Math.round(v).toLocaleString('ja-JP')+'円':'–';
 const man=v=>{ // 1,234,567円 → 123.5万円
