@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#151a26">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'none';">
 <link rel="apple-touch-icon" href="icon.png?v=3">
 <title>ポータル</title>
@@ -16,50 +17,50 @@ if(/^#d=/.test(location.hash))location.replace('shiori/'+location.hash);
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Syne:wght@800&display=swap');
 :root{
-  --bg:#0d0f12;--s1:#181b20;--border:#2a2f37;--border2:#3a414c;
-  --text:#eef1f5;--muted:#8d98a8;--faint:#5a6472;
-  --accent:#4da3ff;--red:#ff5a6e;--green:#3ccf7f;
+  --bg:#12151c;--card:rgba(255,255,255,.055);--card2:rgba(255,255,255,.09);--line:rgba(255,255,255,.08);
+  --text:#f1f3f8;--muted:#9aa3b5;--faint:#5d6678;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-html,body{min-height:100%;background:var(--bg);color-scheme:dark;}
-body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;}
-.hdr{padding:calc(30px + env(safe-area-inset-top)) 16px 12px;background:#000;color:#fff;
-  border-bottom:1px solid var(--border);}
-.hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:22px;font-weight:800;letter-spacing:1px;
-  font-synthesis:none;-webkit-font-smoothing:antialiased;line-height:1.3;}
-main{padding:18px 14px calc(30px + env(safe-area-inset-bottom));}
-.sec{font-size:12px;font-weight:700;color:var(--muted);margin:0 2px 8px;}
-.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;}
-.app{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:var(--s1);
-  border:1px solid var(--border);color:inherit;text-decoration:none;
-  transition:transform .12s,border-color .12s;}
-.app:active{transform:scale(.97);border-color:var(--accent);}
-.app.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;}
-.app-ico{flex-shrink:0;width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;
-  background:#4da3ff1f;color:var(--accent);overflow:hidden;}
+html{background:var(--bg);color-scheme:dark;}
+body{min-height:100vh;color:var(--text);font-family:'Noto Sans JP',sans-serif;-webkit-font-smoothing:antialiased;position:relative;}
+/* soft colour glow behind everything (fixed so it stays put while scrolling) */
+body::before{content:'';position:fixed;inset:0;z-index:-1;
+  background:
+    radial-gradient(120% 60% at 0% 0%,#2b3a67 0%,transparent 60%),
+    radial-gradient(90% 50% at 100% 15%,#4a2a5e 0%,transparent 55%),
+    radial-gradient(80% 50% at 50% 110%,#123f4a 0%,transparent 60%),
+    linear-gradient(180deg,#151a26 0%,#0f1218 100%);}
+.hdr{padding:calc(34px + env(safe-area-inset-top)) 20px 6px;}
+.hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:30px;font-weight:800;letter-spacing:1.5px;
+  font-synthesis:none;line-height:1.25;
+  background:linear-gradient(90deg,#ffffff 0%,#c9d6ff 55%,#e3c8ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}
+main{padding:14px 16px calc(30px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;}
+.sec{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--muted);margin:6px 4px 10px;text-transform:uppercase;}
+.apps{display:grid;grid-template-columns:1fr;gap:12px;}
+.app,.app-group{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.06);}
+.app{display:flex;align-items:center;gap:14px;padding:14px;color:inherit;text-decoration:none;transition:transform .12s,background .12s;}
+.app:active{transform:scale(.98);}
+.app-ico{flex-shrink:0;width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  box-shadow:0 4px 12px rgba(0,0,0,.3);}
 .app-ico img{width:100%;height:100%;display:block;}
-.app-ico svg{width:30px;height:30px;}
+.app-ico svg{width:28px;height:28px;}
 .app-body{flex:1;min-width:0;}
-.app-name{font-size:16px;font-weight:700;}
-.app-sub{font-size:12px;color:var(--text);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.app-meta{font-size:11px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums;}
-.badge{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;
-  background:#4da3ff24;color:var(--accent);}
-.badge.on{background:#ff5a6e24;color:var(--red);}
-.badge.done{background:#8d98a824;color:var(--muted);}
+.app-name{font-size:16px;font-weight:700;letter-spacing:.3px;}
+.app-sub{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .chev{flex-shrink:0;color:var(--faint);}
 .chev svg{width:18px;height:18px;display:block;}
-.app-group{grid-column:1/-1;background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
-.app-group .app{border:none;box-shadow:none;border-radius:0;}
-.app-group .app:active{transform:none;background:#ffffff0d;}
-.subs{display:flex;flex-direction:column;border-top:1px solid var(--border);}
-.sub{display:flex;align-items:center;gap:10px;padding:11px 14px 11px 80px;color:inherit;text-decoration:none;font-size:14px;border-top:1px solid var(--border);}
+.app-group{overflow:hidden;}
+.app-group .app{background:none;border:none;box-shadow:none;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;}
+.app-group .app:active{transform:none;background:rgba(255,255,255,.05);}
+.subs{display:flex;flex-direction:column;border-top:1px solid var(--line);}
+.sub{display:flex;align-items:center;gap:10px;padding:11px 14px 11px 80px;color:inherit;text-decoration:none;font-size:14px;border-top:1px solid var(--line);}
 .sub:first-child{border-top:none;}
-.sub:active{background:#ffffff0d;}
+.sub:active{background:rgba(255,255,255,.05);}
 .sub span{flex:1;min-width:0;}
 .sub small{display:block;font-size:11px;color:var(--muted);margin-top:1px;}
-.ico-press{background:#ff8a4c1f;color:#ff8a4c;}
-.ico-loan{background:#3ccf7f1f;color:#3ccf7f;}
+.ico-press{background:linear-gradient(135deg,#ff9a5a,#e0533a);color:#fff;}
+.ico-loan{background:linear-gradient(135deg,#4fe0a0,#1a9e8a);color:#fff;}
 </style>
 </head>
 <body>
@@ -74,8 +75,6 @@ main{padding:18px 14px calc(30px + env(safe-area-inset-bottom));}
       <div class="app-body">
         <div class="app-name">旅のしおり</div>
         <div class="app-sub" id="tripTitle">旅程をタイムラインで管理</div>
-        <div class="app-meta" id="tripMeta"></div>
-        <div id="tripBadge"></div>
       </div>
       <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
     </a>
@@ -105,37 +104,14 @@ main{padding:18px 14px calc(30px + env(safe-area-inset-bottom));}
   </div>
 </main>
 <script>
-const p2=n=>String(n).padStart(2,'0');
-const W='日月火水木金土';
-const ymd=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
-const md=s=>{const d=new Date(s+'T00:00');return `${d.getMonth()+1}/${d.getDate()}(${W[d.getDay()]})`;};
-// summary of the trip saved by 旅のしおり (same site → same storage)
+// show the trip title saved by 旅のしおり (same site → same storage)
 function showTrip(){
   let data=null;
   try{data=JSON.parse(localStorage.getItem('trip_timeline_v1')||'null');}catch(e){}
-  const tEl=document.getElementById('tripTitle'),mEl=document.getElementById('tripMeta'),bEl=document.getElementById('tripBadge');
-  bEl.innerHTML='';mEl.textContent='';
-  if(!data||!Array.isArray(data.days))return;
-  if(data.title)tEl.textContent=data.title;
-  const dates=data.days.map(d=>d&&d.date).filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')).sort();
-  if(!dates.length)return;
-  const first=dates[0],last=dates[dates.length-1];
-  mEl.textContent=first===last?md(first):`${md(first)} 〜 ${md(last)}（${data.days.length}日間）`;
-  const today=ymd(new Date());
-  const b=document.createElement('span');b.className='badge';
-  if(today<first){
-    const days=Math.round((new Date(first+'T00:00')-new Date(today+'T00:00'))/864e5);
-    b.textContent=`出発まであと${days}日`;
-  }else if(today<=last){
-    const i=dates.indexOf(today);
-    b.className='badge on';b.textContent=i>=0?`旅行中・${i+1}日目`:'旅行中';
-  }else{
-    b.className='badge done';b.textContent='旅行は終了しました';
-  }
-  bEl.appendChild(b);
+  const el=document.getElementById('tripTitle');
+  el.textContent=data&&data.title?data.title:'旅程をタイムラインで管理';
 }
 showTrip();
-// coming back from 旅のしおり (or from the background) → refresh the summary
 window.addEventListener('pageshow',showTrip);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)showTrip();});
 </script>
