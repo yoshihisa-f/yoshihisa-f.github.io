@@ -599,7 +599,6 @@ const TOOLS=[
   ['|'],
   ['T:osnap','スナップ','<rect x="9" y="9" width="6" height="6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'],
   ['T:gsnap','グリッド','<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>'],
-  ['P:press','プレス計算','<rect x="8" y="3" width="8" height="6" rx="1"/><path d="M12 9v4"/><path d="M4 17h16v3H4z"/><path d="M9 13h6v4H9z"/>'],
 ];
 let T={name:'select',pts:[]};
 let hoverE=null; // shape under the mouse (select / erase)
@@ -611,7 +610,6 @@ function buildTools(){
     `<button class="tb${t[0].startsWith('T:')?' tog':''}" data-t="${t[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg>${t[1]}</button>`).join('');
   const act=b=>{const t=b.dataset.t;
     if(t.startsWith('T:')){const k=t.slice(2);opt[k]=!opt[k];save();updTools();draw();return;}
-    if(t==='P:press'){const l=selEnts();if(T.name==='select'&&l.length&&metrics(l).geo)toPress(l);else{clearPressSrc();openPress();}return;}
     setTool(t);
     if(t==='cross')centerCross();
   };
@@ -1485,7 +1483,6 @@ function pressShape(geo,b){
   return out;
 }
 function pressState(){let S={};try{S=JSON.parse(localStorage.getItem('press_calc_v1')||'{}')||{};}catch(e){}return S;}
-function clearPressSrc(){const S=pressState();if(S.cad){delete S.cad;try{localStorage.setItem('press_calc_v1',JSON.stringify(S));}catch(e){}}}
 function toPress(list){
   const m=metrics(list),geo=list.filter(e=>['line','poly','circle','arc'].includes(e.t));
   const S=pressState();
