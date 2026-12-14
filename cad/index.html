@@ -630,10 +630,12 @@ function draw(){
     else if(k==='int'){ctx.beginPath();ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+6,s.y+6);ctx.moveTo(s.x+6,s.y-6);ctx.lineTo(s.x-6,s.y+6);ctx.stroke();}
     else{ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(s.x-10,s.y);ctx.lineTo(s.x+10,s.y);ctx.moveTo(s.x,s.y-10);ctx.lineTo(s.x,s.y+10);ctx.stroke();}
     // label above the finger
+    if(touchActive&&fingerS){ctx.strokeStyle='rgba(240,138,36,.55)';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();
+      ctx.moveTo(fingerS.x,fingerS.y);ctx.lineTo(s.x,s.y);ctx.stroke();ctx.setLineDash([]);}
     if(touchActive){
       const t=`${fmt(cursor.x,2)}, ${fmt(cursor.y,2)}`+(lastPt?`  L=${fmt(dist(lastPt,cursor),2)}`:'');
       ctx.font='12px "Noto Sans JP",sans-serif';const w=ctx.measureText(t).width+12;
-      const lx=Math.min(Math.max(s.x-w/2,4),W-w-4),ly=Math.max(s.y-70,4);
+      const lx=Math.min(Math.max(s.x-w/2,4),W-w-4),ly=Math.max(s.y-36,4);
       ctx.fillStyle='rgba(26,35,51,.82)';ctx.fillRect(lx,ly,w,20);ctx.fillStyle='#fff';ctx.fillText(t,lx+6,ly+14);
     }
   }
@@ -738,6 +740,9 @@ function toPress(list){
 /* ═════════ pointer input ═════════ */
 const ptrs=new Map();
 let gest=null,pinch=null,box=null,touchActive=false,panDrag=null;
+// with a finger, the point lands 50px left and 50px up from the touch so it stays visible
+const TOUCH_OFF=50;let fingerS=null;
+function snapAt(p,touch){const q=touch?P(p.x-TOUCH_OFF,p.y-TOUCH_OFF):p;return snap(toW(q.x,q.y),touch);}
 function evPt(e){const r=cv.getBoundingClientRect();return P(e.clientX-r.left,e.clientY-r.top);}
 cv.addEventListener('pointerdown',e=>{
   cv.setPointerCapture(e.pointerId);
@@ -750,7 +755,8 @@ cv.addEventListener('pointerdown',e=>{
   if(ptrs.size>2)return;
   touchActive=e.pointerType!=='mouse';
   gest={p0:p,moved:false,touch:touchActive};
-  cursor=T.name==='select'?null:snap(toW(p.x,p.y),touchActive);
+  fingerS=touchActive?p:null;
+  cursor=T.name==='select'?null:snapAt(p,touchActive);
   draw();
 });
 cv.addEventListener('pointermove',e=>{
@@ -767,7 +773,7 @@ cv.addEventListener('pointermove',e=>{
     if(dist(p,gest.p0)>6)gest.moved=true;
     if(T.name==='select'){if(gest.moved){box={x0:gest.p0.x,y0:gest.p0.y,x1:p.x,y1:p.y,cross:p.x<gest.p0.x};}draw();return;}
   }
-  if(T.name!=='select'&&(gest||e.pointerType==='mouse')){cursor=snap(toW(p.x,p.y),!!(gest&&gest.touch));draw();}
+  if(T.name!=='select'&&(gest||e.pointerType==='mouse')){if(gest&&gest.touch)fingerS=p;cursor=snapAt(p,!!(gest&&gest.touch));draw();}
 });
 function endPtr(e,cancelled){
   const wasPinch=!!pinch;
@@ -782,7 +788,7 @@ function endPtr(e,cancelled){
     refresh();return;
   }
   const p=evPt(e);
-  cursor=snap(toW(p.x,p.y),g.touch);
+  cursor=snapAt(p,g.touch);fingerS=null;
   touchActive=false;
   point(P(cursor.x,cursor.y));
   if(g.touch)cursor=null;
