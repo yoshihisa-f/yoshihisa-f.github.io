@@ -184,6 +184,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   <button class="mi" data-a="save">DXFで保存<small>ほかのCADで開ける形式で書き出す</small></button>
   <button class="mi" data-a="all">すべて選択</button>
   <button class="mi" data-a="grid">グリッド表示 切替</button>
+  <button class="mi" data-a="hand" id="handB">タッチのずらし</button>
   <button class="mi" data-a="close">閉じる</button>
 </div></div>
 
@@ -197,7 +198,7 @@ let W=0,H=0,DPR=1;
 let ents=[];            // drawing
 let sel=new Set();      // selected ids
 let V={x:0,y:0,s:4};    // view: world centre & px per mm
-let opt={osnap:true,gsnap:false,ortho:false,grid:true};
+let opt={osnap:true,gsnap:false,ortho:false,grid:true,hand:'r'}; // hand: r = point shows up-left of the finger, l = up-right
 let undoS=[],redoS=[];
 let uid=1;
 const fmt=(v,d=2)=>{if(!isFinite(v))return '–';const r=Math.round(v*10**d)/10**d;return (Object.is(r,-0)?0:r).toLocaleString('ja-JP',{maximumFractionDigits:d});};
@@ -281,8 +282,26 @@ function dimdGeom(e,px){ // px: world length of one screen pixel (labels are siz
   const a=P(e.cx+e.r*Math.cos(e.ang),e.cy+e.r*Math.sin(e.ang)),b=P(e.cx-e.r*Math.cos(e.ang),e.cy-e.r*Math.sin(e.ang));
   return {a,b,c:null,d:null,text:'φ'+fmt(e.r*2,2),lab:P((a.x*3+e.cx)/4,(a.y*3+e.cy)/4),ang:e.ang,arrows:[[a,e.ang],[b,e.ang+Math.PI]]};
 }
+// angle dimension between two lines: rays from the crossing X, arc radius r between angles a0→a1 (CCW)
+function makeDima(s1,s2,q){
+  const r1=P(s1.b.x-s1.a.x,s1.b.y-s1.a.y),r2=P(s2.b.x-s2.a.x,s2.b.y-s2.a.y),den=r1.x*r2.y-r1.y*r2.x;
+  if(Math.abs(den)<1e-9*Math.hypot(r1.x,r1.y)*Math.hypot(r2.x,r2.y))return null;
+  const t=((s2.a.x-s1.a.x)*r2.y-(s2.a.y-s1.a.y)*r2.x)/den,X=P(s1.a.x+t*r1.x,s1.a.y+t*r1.y);
+  const r=dist(q,X);if(r<1e-9)return null;const aq=Math.atan2(q.y-X.y,q.x-X.x);
+  const A1=Math.atan2(r1.y,r1.x),A2=Math.atan2(r2.y,r2.x);
+  for(const a of [A1,A1+Math.PI])for(const b of [A2,A2+Math.PI]){
+    for(const [x,y,sa,sb] of [[a,b,s1,s2],[b,a,s2,s1]]){const sw=normA(y-x);
+      if(sw<Math.PI&&normA(aq-x)<=sw){
+        const reach=(sg,an)=>Math.max(...[sg.a,sg.b].map(p=>(p.x-X.x)*Math.cos(an)+(p.y-X.y)*Math.sin(an)),0);
+        return {t:'dima',cx:X.x,cy:X.y,r,a0:normA(x),a1:normA(y),L0:reach(sa,x),L1:reach(sb,y)};}}}
+  return null;
+}
+const dimaVal=e=>normA(e.a1-e.a0)*180/Math.PI;
 function entDist(p,e){
   if(e.t==='dim'){const g=dimGeom(e);return segDist(p,g.d1,g.d2);}
+  if(e.t==='dima'){const a=normA(Math.atan2(p.y-e.cy,p.x-e.cx)-e.a0);
+    if(a<=normA(e.a1-e.a0))return Math.abs(dist(p,P(e.cx,e.cy))-e.r);
+    return Math.min(...[e.a0,e.a1].map(t=>dist(p,P(e.cx+e.r*Math.cos(t),e.cy+e.r*Math.sin(t)))));}
   if(e.t==='dimd'){const g=dimdGeom(e,1/V.s);return Math.min(segDist(p,g.a,g.b),g.c?segDist(p,g.c,g.d):Infinity);}
   if(e.t==='text'){const s=toS(e.x,e.y),q=toS(p.x,p.y);const w=textW(e.s);
     return (q.x>=s.x-4&&q.x<=s.x+w+4&&q.y<=s.y+4&&q.y>=s.y-18)?0:Infinity;}
@@ -297,6 +316,7 @@ function bboxOf(list){
     else if(e.t==='arc'){const s=arcSweep(e);ext(e.cx+e.r*Math.cos(e.a0),e.cy+e.r*Math.sin(e.a0));ext(e.cx+e.r*Math.cos(e.a1),e.cy+e.r*Math.sin(e.a1));
       for(let k=0;k<4;k++){const a=k*Math.PI/2;if(normA(a-e.a0)<=s)ext(e.cx+e.r*Math.cos(a),e.cy+e.r*Math.sin(a));}}
     else if(e.t==='dim'){const g=dimGeom(e);[g.p1,g.p2,g.d1,g.d2].forEach(p=>ext(p.x,p.y));}
+    else if(e.t==='dima'){const m=e.a0+normA(e.a1-e.a0)/2;[e.a0,e.a1,m].forEach(t=>ext(e.cx+e.r*Math.cos(t),e.cy+e.r*Math.sin(t)));ext(e.cx,e.cy);}
     else if(e.t==='dimd'){const g=dimdGeom(e);[g.a,g.b].concat(g.c?[g.c,g.d]:[]).forEach(p=>ext(p.x,p.y));}
     else if(e.t==='text')ext(e.x,e.y);
   });
@@ -350,11 +370,11 @@ function snapCands(e){
 let lastPt=null;      // reference for relative input / ortho
 function gridStep(){const raw=24/V.s;const p=10**Math.floor(Math.log10(raw));const m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
 function snap(w,touch){
-  if(['corner','fillet','chamfer','trimdel','trimkeep'].includes(T.name))return {x:w.x,y:w.y,k:''};
+  if(['corner','fillet','chamfer','trimdel','trimkeep','dima'].includes(T.name))return {x:w.x,y:w.y,k:''};
   const tol=(touch?22:12)/V.s;
   let best=null,bd=tol;
   if(opt.osnap){
-    const near=ents.filter(e=>e.t!=='dim'&&e.t!=='dimd'&&entDist(w,e)<tol*3);
+    const near=ents.filter(e=>e.t!=='dim'&&e.t!=='dimd'&&e.t!=='dima'&&entDist(w,e)<tol*3);
     near.forEach(e=>snapCands(e).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best=c;}}));
     const ps=near.flatMap(prims);
     for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)inter(ps[i],ps[j]).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best={...c,k:'int'};}});
@@ -419,6 +439,9 @@ function xform(e,f,flip){ // f: point→point (rigid)
       if(n.k!=='a'){ // keep horizontal/vertical meaning only when axis-aligned move
         const tst=f(P(0,0)),tx=f(P(1,0));if(Math.abs(tx.y-tst.y)>1e-9)n.k='a';}
       break;
+    case 'dima':{const c=f(P(e.cx,e.cy)),s0=f(P(e.cx+Math.cos(e.a0),e.cy+Math.sin(e.a0))),s1=f(P(e.cx+Math.cos(e.a1),e.cy+Math.sin(e.a1)));
+      n.cx=c.x;n.cy=c.y;let a0=normA(Math.atan2(s0.y-c.y,s0.x-c.x)),a1=normA(Math.atan2(s1.y-c.y,s1.x-c.x));
+      if(flip){[a0,a1]=[a1,a0];[n.L0,n.L1]=[e.L1,e.L0];}n.a0=a0;n.a1=a1;break;}
     case 'dimd':{if(e.k==='c'){[n.x1,n.y1]=tp(e.x1,e.y1);[n.x2,n.y2]=tp(e.x2,e.y2);const o=f(P(0,0)),q=f(P(Math.cos(e.ang),Math.sin(e.ang)));n.ang=Math.atan2(q.y-o.y,q.x-o.x);break;}
       const c=f(P(e.cx,e.cy)),q=f(P(e.cx+Math.cos(e.ang),e.cy+Math.sin(e.ang)));n.cx=c.x;n.cy=c.y;n.ang=Math.atan2(q.y-c.y,q.x-c.x);break;}
     case 'text':[n.x,n.y]=tp(e.x,e.y);break;
@@ -478,6 +501,7 @@ const TOOLS=[
   ['|'],
   ['dim','寸法','<path d="M4 8v10M20 8v10M4 14h16M4 14l3-2M4 14l3 2M20 14l-3-2M20 14l-3 2"/>'],
   ['dimd','φ R C','<circle cx="12" cy="12" r="8"/><path d="M6 18L18 6"/>'],
+  ['dima','角度','<path d="M4 20h16M4 20L16 6"/><path d="M12 20a8 8 0 0 0-2.6-5.9"/>'],
   ['measure','測定','<rect x="3" y="9" width="18" height="7" rx="1"/><path d="M7 9v3M11 9v4M15 9v3M19 9v4"/>'],
   ['|'],
   ['T:osnap','スナップ','<rect x="9" y="9" width="6" height="6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'],
@@ -520,6 +544,7 @@ function updPrompt(){
     cross:`タップで十字を追加（大きさ${fmt(crossSize,3)}）`,
     dim:['1点目をタップ','2点目をタップ','寸法線の位置をタップ'][n],
     dimd:'円(φ)・円弧(R)・面取り線(C)',
+    dima:T.s2?'角度を書く側をタップ':T.s1?'2本目の線をタップ':'1本目の線をタップ',
     measure:n?'2点目をタップ':(measureRes?`距離<b>${fmt(measureRes.d,3)}</b> X${fmt(measureRes.dx,2)} Y${fmt(measureRes.dy,2)} ${fmt(measureRes.a,1)}°`:'1点目をタップ'),
     corner:T.ent?'2本目の線をタップ':'角の近く／1本目の線をタップ',
     fillet:T.ent?'2つ目の線・円をタップ':`R${fmt(filletR,3)}：角の近く／1つ目の線・円`,
@@ -571,6 +596,11 @@ function point(p){ // a point was entered (tap or typed)
       T.pts.push(p);
       if(T.pts.length===3){const [a,b,q]=T.pts;const d={t:'dim',k:dimKind,x1:a.x,y1:a.y,x2:b.x,y2:b.y,qx:q.x,qy:q.y};if(dimGeom(d).val>1e-9){snapshot();add(d);save();}else flash('寸法が0です（水平/垂直を確認）');T.pts=[];}
       break;
+    case 'dima':{
+      if(!T.s2){const e=pick(p,e=>e.t==='line'||e.t==='poly');if(!e){flash('線をタップしてください');return;}
+        const sg=prims(e).reduce((m,q)=>{const d=dist(projSeg(p,q.a,q.b),p);return !m||d<m.d?{a:q.a,b:q.b,d}:m;},null);
+        if(T.s1){if(!makeDima(T.s1,sg,p)&&!makeDima(T.s1,sg,P(p.x+1e-3,p.y+1e-3))){flash('平行な線には角度を付けられません');return;}T.s2=sg;}else T.s1=sg;break;}
+      const d=makeDima(T.s1,T.s2,p);if(d){snapshot();add(d);save();}T.s1=T.s2=null;break;}
     case 'dimd':{
       const c=pick(p,e=>e.t==='circle'||e.t==='arc'||e.t==='line');if(!c){flash('円・円弧・面取りの線をタップ');return;}
       if(c.t==='line'){const ch=chamferOf(c);if(!ch){flash('45°の面取り線をタップしてください');return;}
@@ -928,7 +958,7 @@ function pick(p,filter){
   return best;
 }
 function cancel(){
-  if(T.pts.length||T.ent){T.pts=[];T.ent=null;T.tan=null;T.per=null;T.atan=null;lastPt=null;updPrompt();refresh();return;}
+  if(T.pts.length||T.ent||T.s1){T.pts=[];T.ent=null;T.tan=null;T.per=null;T.atan=null;T.s1=T.s2=null;lastPt=null;updPrompt();refresh();return;}
   if(T.name!=='select'){setTool('select');return;}
   sel.clear();refresh();
 }
@@ -986,7 +1016,7 @@ function draw(){
     const o=toS(0,0);ctx.strokeStyle='#f3b5bd';ctx.beginPath();ctx.moveTo(o.x,0);ctx.lineTo(o.x,H);ctx.stroke();
     ctx.strokeStyle='#b5d3f3';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
   }
-  ents.forEach(e=>drawEnt(e,sel.has(e.id)?'#1a7fe8':(e.t==='dim'||e.t==='dimd')?'#0e9e8a':'#1a2333',sel.has(e.id)?2.4:1.6));
+  ents.forEach(e=>drawEnt(e,sel.has(e.id)?'#1a7fe8':(e.t==='dim'||e.t==='dimd'||e.t==='dima')?'#0e9e8a':'#1a2333',sel.has(e.id)?2.4:1.6));
   if(['offset','corner','fillet','chamfer'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
   // preview
   if(cursor){
@@ -1004,6 +1034,8 @@ function draw(){
     else if(T.name==='arc'&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if(T.name==='dim'&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if(T.name==='dim'&&pts.length===2){ctx.setLineDash([]);drawEnt({t:'dim',k:dimKind,x1:pts[0].x,y1:pts[0].y,x2:pts[1].x,y2:pts[1].y,qx:c.x,qy:c.y},col,1.4);}
+    if(T.name==='dima'&&T.s2){const d=makeDima(T.s1,T.s2,c);if(d){ctx.setLineDash([]);drawEnt(d,col,1.4);ctx.setLineDash([5,4]);}}
+    if(T.name==='dima'&&T.s1){[T.s1,T.s2].forEach(q=>q&&drawEnt({t:'line',x1:q.a.x,y1:q.a.y,x2:q.b.x,y2:q.b.y},'#f08a24',2.2));}
     if(T.name==='cross'){const h=crossSize/2;pv({t:'line',x1:c.x-h,y1:c.y,x2:c.x+h,y2:c.y});pv({t:'line',x1:c.x,y1:c.y-h,x2:c.x,y2:c.y+h});}
     if(T.name==='measure'&&pts.length)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if((T.name==='move'||T.name==='copy')&&pts.length){const f=fMove(c.x-pts[0].x,c.y-pts[0].y);ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f)));}
@@ -1073,6 +1105,14 @@ function drawEnt(e,col,lw){
     const ang=Math.atan2(d2.y-d1.y,d2.x-d1.x);if(Math.hypot(d2.x-d1.x,d2.y-d1.y)>4){arrow(d2,ang,col);arrow(d1,ang+Math.PI,col);}
     label(fmt(g.val,2),P((d1.x+d2.x)/2,(d1.y+d2.y)/2),ang,col);
   }
+  else if(e.t==='dima'){
+    const c=toS(e.cx,e.cy),R=e.r*V.s,sw=normA(e.a1-e.a0);ctx.lineWidth=1;ctx.beginPath();
+    ctx.arc(c.x,c.y,R,-e.a0,-e.a0-sw,true);
+    [[e.a0,e.L0],[e.a1,e.L1]].forEach(([a,L])=>{if(e.r>L+1e-9){const u=P(Math.cos(a),-Math.sin(a)),g0=(L*V.s)+(L>0?3:0);ctx.moveTo(c.x+u.x*g0,c.y+u.y*g0);ctx.lineTo(c.x+u.x*(R+5),c.y+u.y*(R+5));}});
+    ctx.stroke();
+    if(R*sw>22){arrow(P(c.x+R*Math.cos(-e.a0),c.y+R*Math.sin(-e.a0)),-e.a0+Math.PI/2,col);arrow(P(c.x+R*Math.cos(-e.a1),c.y+R*Math.sin(-e.a1)),-e.a1-Math.PI/2,col);}
+    const m=e.a0+sw/2;label(fmt(dimaVal(e),2)+'°',P(c.x+R*Math.cos(-m),c.y+R*Math.sin(-m)),-m+Math.PI/2,col);
+  }
   else if(e.t==='dimd'){
     const g=dimdGeom(e,1/V.s),S=q=>toS(q.x,q.y);
     ctx.lineWidth=1;ctx.beginPath();const a=S(g.a),b=S(g.b);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
@@ -1131,7 +1171,7 @@ function metrics(list){
   const b=bboxOf(geo);
   return {L,area,b,geo:geo.length,closed:loops.length};
 }
-const TN={line:'線',poly:'連続線',circle:'円',arc:'円弧',text:'文字',dim:'寸法',dimd:'径・C寸法'};
+const TN={line:'線',poly:'連続線',circle:'円',arc:'円弧',text:'文字',dim:'寸法',dimd:'径・C寸法',dima:'角度寸法'};
 function updSel(){
   const el=$('selp');const list=selEnts();
   if(!list.length||!['select'].includes(T.name)){el.style.display='none';return;}
@@ -1146,6 +1186,7 @@ function updSel(){
     if(e.t==='poly')h+=kv('周長',fmt(entLen(e),3))+(isClosed(e)?kv('面積',fmt(entArea(e),2)):'');
     if(e.t==='dim')h+=kv('寸法',fmt(dimGeom(e).val,3));
     if(e.t==='dimd')h+=kv('寸法',dimdGeom(e).text);
+    if(e.t==='dima')h+=kv('角度',fmt(dimaVal(e),2)+'°');
     if(e.t==='text')h+=kv('文字',e.s.replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;'));
   }
   const m=metrics(list);
@@ -1187,7 +1228,7 @@ let gest=null,pinch=null,box=null,touchActive=false,panDrag=null;
 // quick tap: the point goes where the finger is. Press-and-hold or drag (fine positioning):
 // the point moves 50px left and up so the finger does not hide it.
 const TOUCH_OFF=50,HOLD_MS=300;let fingerS=null;
-function snapAt(p,touch,off){const q=off?P(p.x-TOUCH_OFF,p.y-TOUCH_OFF):p;return constrainLine(snap(toW(q.x,q.y),touch));}
+function snapAt(p,touch,off){const q=off?P(p.x+(opt.hand==='l'?TOUCH_OFF:-TOUCH_OFF),p.y-TOUCH_OFF):p;return constrainLine(snap(toW(q.x,q.y),touch));}
 function evPt(e){const r=cv.getBoundingClientRect();return P(e.clientX-r.left,e.clientY-r.top);}
 cv.addEventListener('pointerdown',e=>{
   cv.setPointerCapture(e.pointerId);
@@ -1287,6 +1328,12 @@ function toDXF(){
       let ra=ang*180/Math.PI;if(ra>90||ra<-90)ra+=180;const s=fmt(d.val,2).replace(/,/g,'');
       const mx=(d.d1.x+d.d2.x)/2,my=(d.d1.y+d.d2.y)/2,tw=s.length*h*0.7,rr=ra*Math.PI/180;
       text(P(mx-Math.cos(rr)*tw/2-Math.sin(rr)*1,my-Math.sin(rr)*tw/2+Math.cos(rr)*1),h,s,ra,'DIM');}
+    else if(e.t==='dima'){const sw=normA(e.a1-e.a0),R=e.r,X=P(e.cx,e.cy),at=a=>P(e.cx+R*Math.cos(a),e.cy+R*Math.sin(a));
+      g(0,'ARC');g(8,'DIM');g(10,f(e.cx));g(20,f(e.cy));g(30,0);g(40,f(R));g(50,f(e.a0*180/Math.PI));g(51,f(e.a1*180/Math.PI));
+      [[e.a0,e.L0],[e.a1,e.L1]].forEach(([a,L])=>{if(R>L+1e-9)line(P(X.x+Math.cos(a)*(L>0?L+1:0),X.y+Math.sin(a)*(L>0?L+1:0)),P(X.x+Math.cos(a)*(R+1.5),X.y+Math.sin(a)*(R+1.5)),'DIM');});
+      arrowL(at(e.a0),e.a0-Math.PI/2,2.5,'DIM');arrowL(at(e.a1),e.a1+Math.PI/2,2.5,'DIM');
+      const m=e.a0+sw/2,s=fmt(dimaVal(e),2).replace(/,/g,'')+'%%d';let ra=m*180/Math.PI-90;ra=((ra%360)+360)%360;if(ra>90&&ra<270)ra-=180;
+      const rr=ra*Math.PI/180,tw=(s.length-2)*2.5*0.7,M=at(m);text(P(M.x-Math.cos(rr)*tw/2-Math.sin(rr)*1,M.y-Math.sin(rr)*tw/2+Math.cos(rr)*1),2.5,s,ra,'DIM');}
     else if(e.t==='dimd'){const g=dimdGeom(e);
       line(g.a,g.b,'DIM');if(g.c)line(g.c,g.d,'DIM');g.arrows.forEach(([q,an])=>arrowL(q,an,2.5,'DIM'));
       let ra=g.ang*180/Math.PI;if(ra>90||ra<-90)ra+=180;const s=g.text.replace(/^φ/,'%%c').replace(/,/g,''),rr=ra*Math.PI/180,tw=(s.length-(s.startsWith('%%c')?2:0))*2.5*0.7;
@@ -1369,6 +1416,8 @@ $('kp').querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e
   if(k==='bs'){const s=a===z?Math.max(0,a-1):a;el.value=el.value.slice(0,s)+el.value.slice(z);el.setSelectionRange(s,s);updPrompt();return;}
   el.value=el.value.slice(0,a)+k+el.value.slice(z);el.setSelectionRange(a+k.length,a+k.length);updPrompt();
 }));
+function updHand(){$('handB').innerHTML='タッチのずらし：'+(opt.hand==='l'?'左手用':'右手用')+'<small>長押し・ドラッグ時、点を指の'+(opt.hand==='l'?'右上':'左上')+'50pxに出す（タップで切替）</small>';}
+updHand();
 $('menuB').onclick=()=>$('mask').classList.add('open');
 $('mask').addEventListener('click',e=>{if(e.target===$('mask'))$('mask').classList.remove('open');});
 document.querySelectorAll('.mi[data-a]').forEach(b=>b.onclick=()=>{
@@ -1377,6 +1426,7 @@ document.querySelectorAll('.mi[data-a]').forEach(b=>b.onclick=()=>{
   if(a==='save')saveDXF();
   if(a==='all'){setTool('select');ents.forEach(e=>sel.add(e.id));refresh();}
   if(a==='grid'){opt.grid=!opt.grid;save();draw();}
+  if(a==='hand'){opt.hand=opt.hand==='l'?'r':'l';save();updHand();flash(opt.hand==='l'?'左手用：点は指の右上に出ます':'右手用：点は指の左上に出ます');}
 });
 $('dxfIn').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;$('mask').classList.remove('open');
