@@ -1119,7 +1119,8 @@ function saveDXF(){
 $('undoB').onclick=undo;$('redoB').onclick=redo;
 $('fitb').onclick=fit;
 $('escB').onclick=cancel;
-$('okB').onclick=lineLA;
+function kpClose(){$('kp').classList.remove('open');const a=document.activeElement;if(a&&a.tagName==='INPUT')a.blur();}
+$('okB').onclick=()=>{lineLA();if(TOUCH)kpClose();};
 ['lenIn','angIn'].forEach(id=>$(id).addEventListener('input',()=>updPrompt()));
 ['lenIn','angIn'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lineLA();}}));
 ['lenIn','angIn','cin'].forEach(id=>$(id).addEventListener('focus',e=>setTimeout(()=>{if(e.target._noSel){e.target._noSel=false;return;}e.target.select();},0)));
@@ -1150,8 +1151,7 @@ $('kp').querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e
   if(document.activeElement!==el){el._noSel=true;el.focus({preventScroll:true});}
   if(k==='ok'){
     if(el.id==='cin')cinEnter();else lineLA();
-    const t=kpTarget();if(t!==el){t._noSel=true;t.focus({preventScroll:true});}
-    return;
+    kpClose();return;
   }
   const a=el.selectionStart??el.value.length,z=el.selectionEnd??a;
   if(k==='bs'){const s=a===z?Math.max(0,a-1):a;el.value=el.value.slice(0,s)+el.value.slice(z);el.setSelectionRange(s,s);updPrompt();return;}
