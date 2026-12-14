@@ -22,6 +22,8 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .hdr{position:sticky;top:0;z-index:10;padding:calc(30px + env(safe-area-inset-top)) 14px 10px;background:var(--accent);color:#fff;
   box-shadow:0 2px 8px rgba(26,35,51,.15);display:flex;align-items:center;}
 .hdr-back{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:30px;height:34px;margin:0 4px 0 -8px;color:inherit;text-decoration:none;}
+.hdr-clear{margin-left:auto;flex-shrink:0;background:none;border:1px solid rgba(255,255,255,.85);color:#fff;border-radius:8px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+.hdr-clear:active{background:rgba(255,255,255,.15);}
 .hdr-back svg{width:22px;height:22px;}
 .hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:22px;font-weight:800;letter-spacing:1px;
   font-synthesis:none;-webkit-font-smoothing:antialiased;line-height:1.3;}
@@ -82,6 +84,7 @@ input[type=date]{text-align:left;min-height:38px;}
 <div class="hdr">
   <a class="hdr-back" href="../" aria-label="ポータルへ戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
   <div class="hdr-title">融資シミュレーター</div>
+  <button class="hdr-clear" id="clearBtn" type="button">クリア</button>
 </div>
 <main>
   <div class="card">
@@ -120,8 +123,8 @@ input[type=date]{text-align:left;min-height:38px;}
   </div>
   <div class="card">
     <h2>利息の計算・返済日</h2>
-    <div class="f"><label>利息の支払い</label><div class="in"><div class="seg" id="ipay" style="flex:1"><button data-p="post">後払い</button><button data-p="pre">前払い</button></div></div></div>
-    <div class="f"><label>利息の計算</label><div class="in"><div class="seg" id="iday" style="flex:1"><button data-d="month">月割り</button><button data-d="day">日割り</button></div></div></div>
+    <div class="f"><label>利息の支払い</label><div class="in"><div class="seg" id="ipay" style="flex:1"><button data-p="pre">前払い</button><button data-p="post">後払い</button></div></div></div>
+    <div class="f"><label>利息の計算</label><div class="in"><div class="seg" id="iday" style="flex:1"><button data-d="day">日割り</button><button data-d="month">月割り</button></div></div></div>
     <div id="dateBox">
       <div class="f"><label>借入日</label><div class="in"><input id="d0" type="date"></div></div>
       <div class="f"><label>初回返済日</label><div class="in"><input id="d1" type="date"></div></div>
@@ -162,7 +165,7 @@ input[type=date]{text-align:left;min-height:38px;}
 <script>
 const KEY='loan_sim_v1';
 const $=id=>document.getElementById(id);
-const DEF={amt:1000,rate:1.5,yrs:10,mos:0,grace:0,m:'eq',v:'y',by:'term',fixEq:100000,fixPr:100000,rt:'fixed',vk:'once',vY:5,vR:2.5,sK:5,sD:0.25,sMax:'',rules:false,ip:'post',id:'month',d0:'',d1:'',dday:'end',wknd:true,r1000:false};
+const DEF={amt:1000,rate:1.5,yrs:10,mos:0,grace:0,m:'eq',v:'y',by:'term',fixEq:100000,fixPr:100000,rt:'fixed',vk:'once',vY:5,vR:2.5,sK:5,sD:0.25,sMax:'',rules:false,ip:'pre',id:'day',d0:'',d1:'',dday:'end',wknd:true,r1000:false};
 let S;try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch(e){S={...DEF};}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
 const yen=v=>isFinite(v)?Math.round(v).toLocaleString('ja-JP')+'円':'–';
@@ -460,6 +463,12 @@ function drawTable(rows,years,isVar){
       rows.map(r=>`<tr><td>${r.i===0?'借入時':r.i}${r.date?`<small class="dt">${String(r.date.getFullYear()).slice(2)}/${r.date.getMonth()+1}/${r.date.getDate()}</small>`:''}</td>${rc(r.rate)}<td class="p">${c(r.pr)}</td><td class="i">${c(r.it)}</td><td>${c(r.pay)}</td><td>${c(r.bal)}</td></tr>`).join('');
   }
 }
+// clear: back to the default settings
+$('clearBtn').addEventListener('click',()=>{
+  if(!confirm('入力した内容をすべてクリアして、初期の設定に戻しますか？'))return;
+  try{localStorage.removeItem(KEY);}catch(e){}
+  location.reload();
+});
 calc();
 </script>
 </body>
