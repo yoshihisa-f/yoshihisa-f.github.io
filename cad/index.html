@@ -212,7 +212,8 @@ function zoomAt(sx,sy,f){
 }
 function fit(){
   const b=bboxOf(ents.filter(e=>e.t!=='text'||true));
-  if(!b){V={x:50,y:30,s:Math.min(W,H)/150};draw();save();return;}
+  // empty drawing: origin in the middle, 100 mm fits across the shorter side
+  if(!b){V={x:0,y:0,s:(Math.min(W,H)-24)/100};draw();save();return;}
   const w=Math.max(b.x2-b.x1,1),h=Math.max(b.y2-b.y1,1);
   V.s=Math.min((W-40)/w,(H-60)/h);V.x=(b.x1+b.x2)/2;V.y=(b.y1+b.y2)/2;draw();save();
 }
@@ -505,9 +506,9 @@ function point(p){ // a point was entered (tap or typed)
 }
 // cross tool button: draw centre lines through the middle of the screen right away
 function centerCross(){
-  const nice=v=>{const p=10**Math.floor(Math.log10(v)),m=v/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p;};
   const g=10**Math.floor(Math.log10(8/V.s)),cx=+(Math.round(V.x/g)*g).toFixed(6),cy=+(Math.round(V.y/g)*g).toFixed(6);
-  const hw=nice(W*0.8/V.s)/2,hh=nice(H*0.8/V.s)/2;
+  // reach the edges of the screen
+  const hw=Math.max(Math.abs(cx-toW(0,0).x),Math.abs(toW(W,0).x-cx)),hh=Math.max(Math.abs(cy-toW(0,H).y),Math.abs(toW(0,0).y-cy));
   snapshot();
   add({t:'line',x1:cx-hw,y1:cy,x2:cx+hw,y2:cy});add({t:'line',x1:cx,y1:cy-hh,x2:cx,y2:cy+hh});
   save();refresh();
@@ -965,7 +966,7 @@ if(matchMedia('(orientation:portrait) and (pointer:coarse)').matches){
   const hide=()=>r.classList.remove('show');setTimeout(hide,3500);matchMedia('(orientation:landscape)').addEventListener('change',hide);
 }
 load();buildTools();setTool('select');updUndo();resize();
-if(!ents.length&&!localStorage.getItem(KEY))fit();
+if(!ents.length)fit();
 </script>
 </body>
 </html>
