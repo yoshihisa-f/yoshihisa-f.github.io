@@ -134,7 +134,6 @@ input[type=date]{text-align:left;min-height:38px;}
     <div class="hint" id="ihint"></div>
   </div>
   <div class="card res">
-    <h2>結果</h2>
     <div class="hint" style="margin:0 0 2px" id="payLabel">毎月の返済額</div>
     <div class="big" id="pay">–</div>
     <div class="kpis">
@@ -387,27 +386,13 @@ function calc(){
   const tot=totP+totI;
   $('rP').style.width=(totP/tot*100)+'%';$('rI').style.width=(totI/tot*100)+'%';
   $('pP').textContent=(totP/tot*100).toFixed(1)+'%';$('pI').textContent=(totI/tot*100).toFixed(1)+'%';
-  const notes=[`利息の合計は借入額の ${(totI/totP*100).toFixed(1)}% です。`];
-  const sumI=rs=>rs?rs.reduce((a,r)=>a+r.it,0):NaN;
-  if(isVar){
-    const base=byFix?simulate({opt,P,n,fixed,method:S.m,rateAt:()=>rate}):simulate({opt,P,n,method:S.m,rateAt:()=>rate});
-    const d=totI-sumI(base);
-    if(isFinite(d))notes.push(`金利が ${rate}% のまま変わらない場合より、利息は ${yen(Math.abs(d))} ${d>=0?'多く':'少なく'}なります${byFix&&base&&base.length!==n?`（返済回数も ${base.length}回 → ${n}回）`:''}。`);
-    const maxR=Math.max(...rows.map(r=>r.rate));
-    if(maxR!==rate)notes.push(`最高金利は ${maxR.toFixed(3).replace(/\.?0+$/,'')}%。`);
-    if(rulesOn){
-      if(rows.some(r=>r.unpaid>0))notes.push(`125%ルールで返済額が追いつかず、利息を払いきれない月（未払利息）があります。`);
-      if(n>1&&last.pay>pays[n-2].pay*1.5)notes.push(`最終回に ${yen(last.pay)} をまとめて払う必要があります（返済額の上限で返しきれなかった分）。`);
-    }
-  }else{
-    const other=S.m==='eq'?'pr':'eq';
-    const alt=sumI(byFix?null:simulate({opt,P,n,method:other,rateAt}));
-    if(isFinite(alt)){
-      if(S.m==='eq'&&totI-alt>0)notes.push(`元金均等にすると利息は ${yen(totI-alt)} 少なくなります。`);
-      if(S.m==='pr'&&alt-totI>0)notes.push(`元利均等より利息は ${yen(alt-totI)} 少なくなります。`);
-    }
+  // only warnings are shown under the result
+  const warns=[];
+  if(rulesOn){
+    if(rows.some(r=>r.unpaid>0))warns.push('125%ルールで返済額が追いつかず、利息を払いきれない月（未払利息）があります。');
+    if(n>1&&last.pay>pays[n-2].pay*1.5)warns.push(`最終回に ${yen(last.pay)} をまとめて払う必要があります（返済額の上限で返しきれなかった分）。`);
   }
-  $('note').textContent=notes.join(' ');
+  $('note').innerHTML=warns.length?`<span class="warn">${warns.join(' ')}</span>`:'';
 
   // yearly aggregation
   const years=[];
