@@ -51,6 +51,11 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .cmd-row{display:flex;gap:6px;align-items:center;}
 #cin{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 9px;border:1px solid var(--border2);border-radius:8px;background:var(--bg);outline:none;-webkit-user-select:text;user-select:text;}
 #cin:focus{border-color:var(--accent);background:#fff;}
+#la{flex:1;min-width:0;display:flex;gap:6px;align-items:center;}
+#la[hidden]{display:none;}
+#la label{flex:1;min-width:0;display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);white-space:nowrap;}
+#la input{flex:1;min-width:0;width:100%;font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--border2);border-radius:8px;background:var(--bg);outline:none;-webkit-user-select:text;user-select:text;}
+#la input:focus{border-color:var(--accent);background:#fff;}
 .cb{flex-shrink:0;padding:7px 10px;border:1px solid var(--border2);border-radius:8px;background:#fff;font:inherit;font-size:13px;font-weight:700;color:var(--text);cursor:pointer;}
 .cb.pri{background:var(--accent);border-color:var(--accent);color:#fff;}
 .cb[hidden]{display:none;}
@@ -91,8 +96,8 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   <div id="prompt"></div>
   <div class="cmd-row">
     <input id="cin" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="数値入力">
+    <div id="la" hidden><label>長さ<input id="lenIn" type="text" inputmode="decimal" autocomplete="off"></label><label>角度<input id="angIn" type="text" inputmode="text" autocomplete="off" placeholder="°"></label></div>
     <button class="cb" id="dimK" hidden>平行</button>
-    <button class="cb" id="closeB" hidden>閉じる</button>
     <button class="cb pri" id="okB" hidden>確定</button>
     <button class="cb" id="escB">取消</button>
   </div>
@@ -325,7 +330,8 @@ function offsetEnt(e,d,side){
 const TOOLS=[
   ['select','選択','<path d="M5 3l14 8-6 2-2 6z"/>'],
   ['line','線','<path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/>'],
-  ['poly','ポリライン','<path d="M3 18l6-10 6 7 6-11"/>'],
+  ['cross','十字','<path d="M12 3v18M3 12h18"/>'],
+  ['offset','オフセット','<path d="M4 16L16 4M8 20L20 8"/>'],
   ['rect','長方形','<rect x="4" y="6" width="16" height="12" rx="1"/>'],
   ['circle','円','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'],
   ['arc','円弧','<path d="M4 18a10 10 0 0 1 16 0"/>'],
@@ -334,7 +340,6 @@ const TOOLS=[
   ['dim','寸法','<path d="M4 8v10M20 8v10M4 14h16M4 14l3-2M4 14l3 2M20 14l-3-2M20 14l-3 2"/>'],
   ['dimd','直径','<circle cx="12" cy="12" r="8"/><path d="M6 18L18 6"/>'],
   ['measure','測定','<rect x="3" y="9" width="18" height="7" rx="1"/><path d="M7 9v3M11 9v4M15 9v3M19 9v4"/>'],
-  ['offset','オフセット','<path d="M4 16L16 4M8 20L20 8"/>'],
   ['|'],
   ['T:osnap','スナップ','<rect x="9" y="9" width="6" height="6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'],
   ['T:ortho','直交','<path d="M5 4v15h15"/>'],
@@ -358,7 +363,7 @@ function updTools(){
 let dimKind='a';
 function setTool(name,extra){
   T={name,pts:[],...(extra||{})};
-  T.wantsOrtho=['line','poly','move','copy','rect'].includes(name);
+  T.wantsOrtho=['line','move','copy','rect'].includes(name);
   lastPt=null;measureRes=name==='measure'?measureRes:null;
   if(name!=='select'&&!['move','copy','rotate','mirror'].includes(name))sel.clear();
   updTools();updPrompt();refresh();
@@ -367,12 +372,12 @@ function updPrompt(){
   const n=T.pts.length;let p='';
   const H={
     select:'タップで選択（もう一度タップで解除）。ドラッグで範囲選択。2本指で移動・拡大。',
-    line:n?'次の点（長さだけ入力も可）。取消で終了':'始点をタップ、または座標 x,y を入力',
-    poly:n?(n>=2?'次の点。確定で終了、閉じるで閉じた形に':'次の点（長さだけ入力も可）'):'始点をタップ、または x,y',
+    line:n?'長さと角度を入れて確定（角度は右が0°、反時計回り。空欄なら指の方向）。次の点のタップも可':'始点をタップ、または座標 x,y を入力',
     rect:n?'対角の点、または @幅,高さ':'1つ目の角をタップ、または x,y',
-    circle:n?'半径を入力、または円周上の点をタップ（直径は d20 のように入力）':'中心をタップ、または x,y',
+    circle:n?'直径を入力、または円周上の点をタップ':'中心をタップ、または x,y',
     arc:['円弧の始点','円弧の途中の点','円弧の終点'][n],
     text:'文字を置く位置をタップ',
+    cross:`十字の中心をタップ（円の中心に吸着）、または x,y。大きさ <b>${fmt(crossSize,3)}</b>（数値入力で変更）`,
     dim:['1点目','2点目','寸法線の位置（または離す距離を入力）'][n],
     dimd:'直径を入れる円・円弧をタップ',
     measure:n?'2点目':(measureRes?`距離 <b>${fmt(measureRes.d,3)}</b>（X ${fmt(measureRes.dx,3)} / Y ${fmt(measureRes.dy,3)} / 角度 ${fmt(measureRes.a,2)}°）`:'1点目をタップ'),
@@ -384,19 +389,18 @@ function updPrompt(){
   };
   p=H[T.name]||'';
   $('prompt').innerHTML=p;
-  $('okB').hidden=!(T.name==='poly'&&n>=2);
-  $('closeB').hidden=!(T.name==='poly'&&n>=3);
+  const la=T.name==='line'&&n>0;
+  $('okB').hidden=!la;$('la').hidden=!la;$('cin').hidden=la;
   $('dimK').hidden=T.name!=='dim';
   $('dimK').textContent={a:'平行',h:'水平',v:'垂直'}[dimKind];
 }
-let lastOffset=1;
+let lastOffset=1,crossSize=10;
 function point(p){ // a point was entered (tap or typed)
   const n=T.pts.length;
   switch(T.name){
     case 'line':
       if(n){snapshot();add({t:'line',x1:T.pts[0].x,y1:T.pts[0].y,x2:p.x,y2:p.y});save();}
       T.pts=[p];break;
-    case 'poly':T.pts.push(p);break;
     case 'rect':
       if(!n){T.pts.push(p);break;}
       if(Math.abs(p.x-T.pts[0].x)<1e-9||Math.abs(p.y-T.pts[0].y)<1e-9)return;
@@ -408,6 +412,7 @@ function point(p){ // a point was entered (tap or typed)
       T.pts.push(p);
       if(T.pts.length===3){const a=arc3(...T.pts);if(a){snapshot();add(a);save();}T.pts=[];}
       break;
+    case 'cross':{const h=crossSize/2;snapshot();add({t:'line',x1:p.x-h,y1:p.y,x2:p.x+h,y2:p.y});add({t:'line',x1:p.x,y1:p.y-h,x2:p.x,y2:p.y+h});save();break;}
     case 'text':{
       const s=prompt('文字を入力してください');if(s){snapshot();add({t:'text',x:p.x,y:p.y,s,h:3.5});save();}break;}
     case 'dim':
@@ -449,9 +454,17 @@ function arc3(a,b,c){
   const ccw=normA(B-A)<=normA(C-A);
   return ccw?{t:'arc',cx:ux,cy:uy,r,a0:A,a1:C}:{t:'arc',cx:ux,cy:uy,r,a0:C,a1:A};
 }
-function finishPoly(closed){
-  if(T.name!=='poly'||T.pts.length<(closed?3:2))return;
-  snapshot();add({t:'poly',closed,pts:T.pts.map(p=>[p.x,p.y])});save();T.pts=[];lastPt=null;updPrompt();refresh();
+function lineLA(){
+  if(T.name!=='line'||!T.pts.length)return;
+  const L=num($('lenIn').value.replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)));
+  const as=$('angIn').value.replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[°度]/g,'').trim();
+  if(!(L>0)){flash('長さを入力してください');return;}
+  const o=T.pts[0];let a;
+  if(as!==''){a=num(as);if(!isFinite(a)){flash('角度を読み取れませんでした');return;}a*=Math.PI/180;}
+  else if(cursor&&dist(cursor,o)>1e-9){a=Math.atan2(cursor.y-o.y,cursor.x-o.x);if(opt.ortho)a=Math.round(a/(Math.PI/2))*(Math.PI/2);}
+  else a=0;
+  point(P(o.x+L*Math.cos(a),o.y+L*Math.sin(a)));
+  $('lenIn').value='';
 }
 function applySel(f,copy,flip){
   const ids=[...sel];const newIds=[];
@@ -466,7 +479,6 @@ function pick(p,filter){
   return best;
 }
 function cancel(){
-  if(T.name==='poly'&&T.pts.length>=2){finishPoly(false);return;}
   if(T.pts.length||T.ent){T.pts=[];T.ent=null;lastPt=null;updPrompt();refresh();return;}
   if(T.name!=='select'){setTool('select');return;}
   sel.clear();refresh();
@@ -480,10 +492,12 @@ function typed(str){
   const N='(-?\\d*\\.?\\d+)';
   let m;
   // tool-specific single values
+  if(T.name==='cross'&&(m=s.match(new RegExp('^'+N+'$')))){const v=Math.abs(+m[1]);if(v>0){crossSize=v;updPrompt();draw();}return;}
   if(T.name==='offset'&&(m=s.match(new RegExp('^'+N+'$')))){const v=Math.abs(+m[1]);if(v>0){T.dist=lastOffset=v;updPrompt();}return;}
   if(T.name==='circle'&&n===1){
     if(m=s.match(new RegExp('^[dDφΦ]\\s*'+N+'$'))){makeCircle(Math.abs(+m[1])/2);return;}
-    if(m=s.match(new RegExp('^[rR]?\\s*'+N+'$'))){makeCircle(Math.abs(+m[1]));return;}
+    if(m=s.match(new RegExp('^[rR]\\s*'+N+'$'))){makeCircle(Math.abs(+m[1]));return;}
+    if(m=s.match(new RegExp('^'+N+'$'))){makeCircle(Math.abs(+m[1])/2);return;}
   }
   if(T.name==='rotate'&&n===1&&(m=s.match(new RegExp('^'+N+'$')))){rotateBy(+m[1]*Math.PI/180);return;}
   if(T.name==='dim'&&n===2&&(m=s.match(new RegExp('^'+N+'$')))){
@@ -530,13 +544,13 @@ function draw(){
     const c=cursor,pts=T.pts,col='#1a7fe8';
     const pv=e=>drawEnt(e,col,1.4);
     if(T.name==='line'&&pts.length)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
-    if(T.name==='poly'&&pts.length)pv({t:'poly',pts:[...pts,c].map(p=>[p.x,p.y]),closed:false});
     if(T.name==='rect'&&pts.length){const a=pts[0];pv({t:'poly',closed:true,pts:[[a.x,a.y],[c.x,a.y],[c.x,c.y],[a.x,c.y]]});}
     if(T.name==='circle'&&pts.length)pv({t:'circle',cx:pts[0].x,cy:pts[0].y,r:dist(pts[0],c)});
     if(T.name==='arc'&&pts.length===2){const a=arc3(pts[0],pts[1],c);if(a)pv(a);}
     if(T.name==='arc'&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if(T.name==='dim'&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if(T.name==='dim'&&pts.length===2){ctx.setLineDash([]);drawEnt({t:'dim',k:dimKind,x1:pts[0].x,y1:pts[0].y,x2:pts[1].x,y2:pts[1].y,qx:c.x,qy:c.y},col,1.4);}
+    if(T.name==='cross'){const h=crossSize/2;pv({t:'line',x1:c.x-h,y1:c.y,x2:c.x+h,y2:c.y});pv({t:'line',x1:c.x,y1:c.y-h,x2:c.x,y2:c.y+h});}
     if(T.name==='measure'&&pts.length)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if((T.name==='move'||T.name==='copy')&&pts.length){const f=fMove(c.x-pts[0].x,c.y-pts[0].y);ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f)));}
     if(T.name==='rotate'&&pts.length){const f=fRot(pts[0],Math.atan2(c.y-pts[0].y,c.x-pts[0].x));ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f)));}
@@ -620,13 +634,13 @@ function metrics(list){
   const b=bboxOf(geo);
   return {L,area,b,geo:geo.length,closed:closed.length};
 }
-const TN={line:'線',poly:'ポリライン',circle:'円',arc:'円弧',text:'文字',dim:'寸法',dimd:'直径寸法'};
+const TN={line:'線',poly:'連続線',circle:'円',arc:'円弧',text:'文字',dim:'寸法',dimd:'直径寸法'};
 function updSel(){
   const el=$('selp');const list=selEnts();
   if(!list.length||!['select'].includes(T.name)){el.style.display='none';return;}
   el.style.display='block';
   const kv=(k,v)=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`;
-  let h=`<div class="ttl"><span>${list.length===1?TN[list[0].t]:list.length+'個 選択'}</span><button id="selX">✕</button></div><div class="kvs">`;
+  let h=`<div class="ttl"><span>${list.length===1?(list[0].t==='poly'&&list[0].closed&&list[0].pts.length===4?'長方形':TN[list[0].t]):list.length+'個 選択'}</span><button id="selX">✕</button></div><div class="kvs">`;
   if(list.length===1){
     const e=list[0];
     if(e.t==='line')h+=kv('長さ',fmt(entLen(e),3))+kv('角度',fmt(Math.atan2(e.y2-e.y1,e.x2-e.x1)*180/Math.PI,2)+'°');
@@ -737,11 +751,10 @@ function refresh(){updSel();draw();}
 
 /* keyboard (desktop) */
 document.addEventListener('keydown',e=>{
-  if(e.target===$('cin'))return;
+  if(e.target.tagName==='INPUT')return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return;}
   if(e.key==='Escape')cancel();
   if((e.key==='Delete'||e.key==='Backspace')&&sel.size){selAction('del');}
-  if(e.key==='Enter'&&T.name==='poly')finishPoly(false);
 });
 
 /* ═════════ DXF ═════════ */
@@ -811,11 +824,11 @@ function saveDXF(){
 $('undoB').onclick=undo;$('redoB').onclick=redo;
 $('fitb').onclick=fit;
 $('escB').onclick=cancel;
-$('okB').onclick=()=>finishPoly(false);
-$('closeB').onclick=()=>finishPoly(true);
+$('okB').onclick=lineLA;
+['lenIn','angIn'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lineLA();}}));
+['lenIn','angIn','cin'].forEach(id=>$(id).addEventListener('focus',e=>setTimeout(()=>e.target.select(),0)));
 $('dimK').onclick=()=>{dimKind={a:'h',h:'v',v:'a'}[dimKind];updPrompt();draw();};
-$('cin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();typed(e.target.value);e.target.value='';}});
-$('cin').addEventListener('change',e=>{if(e.target.value){typed(e.target.value);e.target.value='';}});
+$('cin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const v=e.target.value;e.target.value='';typed(v);}});
 $('menuB').onclick=()=>$('mask').classList.add('open');
 $('mask').addEventListener('click',e=>{if(e.target===$('mask'))$('mask').classList.remove('open');});
 document.querySelectorAll('.mi[data-a]').forEach(b=>b.onclick=()=>{
