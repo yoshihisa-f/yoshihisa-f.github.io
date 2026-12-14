@@ -85,7 +85,6 @@ input[type=date]{text-align:left;min-height:38px;}
 </div>
 <main>
   <div class="card">
-    <h2>金利タイプ</h2>
     <div class="seg" id="rt"><button data-t="fixed">固定金利</button><button data-t="var">変動金利（想定）</button></div>
     <div id="varBox" style="margin-top:10px">
       <div class="seg" id="vk" style="margin-bottom:10px"><button data-k="once">ある時点で変わる</button><button data-k="step">少しずつ上がる</button></div>
@@ -106,7 +105,6 @@ input[type=date]{text-align:left;min-height:38px;}
   </div>
 
   <div class="card">
-    <h2>借入条件</h2>
     <div class="f2">
       <div><div class="lb">借入額</div><div class="in"><input id="amt" type="text" inputmode="numeric"><span class="u">万円</span></div></div>
       <div><div class="lb" id="rateLb">金利（年）</div><div class="in"><input id="rate" type="number" inputmode="decimal" step="any"><span class="u">%</span></div></div>
@@ -117,8 +115,7 @@ input[type=date]{text-align:left;min-height:38px;}
     <div class="hint" id="byHint"></div>
   </div>
   <div class="card">
-    <h2>返済方式</h2>
-    <div class="seg" id="method"><button data-m="eq">元利均等（標準）</button><button data-m="pr">元金均等</button></div>
+    <div class="seg" id="method"><button data-m="pr">元金均等</button><button data-m="eq">元利均等</button></div>
     <div class="hint" id="mhint"></div>
   </div>
   <div class="card">
@@ -274,9 +271,9 @@ function simulate({P,n,fixed,method,rateAt,rules,opt={}}){
   }
   const prEach=opt.r1000?Math.floor(P/n/1000)*1000:Math.round(P/n);
   for(let i=1;bal>0||unpaid>0;i++){
-    if(i>MAX_N||(!byFix&&i>n))return null;
+    if(i>MAX_N||(n&&i>n))return null;
     const ra=rateAt(i), r=ra/100/12;
-    const lastTerm=!byFix&&i===n;
+    const lastTerm=!!n&&i===n; // 最終回は残りをすべて返す
     const f=lastTerm&&opt.pre?0:factor(opt,i,ra);
     let it=0, pr=0, u=0, paid;
     if(method==='eq'){
@@ -294,7 +291,7 @@ function simulate({P,n,fixed,method,rateAt,rules,opt={}}){
           it=Math.floor((bal-pr)*f);
         }
         paid=pr+it;
-        if(byFix&&i>24&&pr===0)return null;
+        if(byFix&&!n&&i>24&&pr===0)return null;
       }else{
         it=Math.floor(bal*f);
         let avail=pay-it;
@@ -305,7 +302,7 @@ function simulate({P,n,fixed,method,rateAt,rules,opt={}}){
         // 返済額指定: 残りが1回分に満たなくなったら、その端数を今回にまとめて完済
         const rest=bal-pr;
         if(lastTerm||byFix&&rest>0&&rest+Math.floor(rest*f)<pay&&u===0&&unpaid===0){paid+=rest+unpaid;u+=unpaid;unpaid=0;pr=bal;}
-        if(byFix&&i>24&&pr===0&&u===0)return null; // interest is above the payment: never ends
+        if(byFix&&!n&&i>24&&pr===0&&u===0)return null; // interest is above the payment: never ends
       }
     }else{
       pr=lastTerm?bal:Math.min(bal,byFix?Math.round(fixed):prEach);
@@ -334,12 +331,11 @@ function calc(){
       ?'前払い：返済のたびに「返した後の残高」に次の返済日までの利息を払います。借入時に初回までの利息を払い、最終回は元金だけです。事業性の融資（証書貸付）に多い方式です。'
       :'後払い：前回の返済日から今回までの利息を、今回の返済で払います。住宅ローンなどの一般的な方式です。')+
     (daily?' 日割りは「残高 × 年利 × 日数 ÷ 365」（うるう年も365日）。祝日・年末年始はずらしません。':' 月割りは「残高 × 年利 ÷ 12」。');
-  $('termRow').style.display=byFix?'none':'';
   $('fixRow').style.display=byFix?'':'none';
   $('fixLb').textContent=S.m==='eq'?'毎月の返済額':'毎月の元金返済';
   if(document.activeElement!==fixEl)showFix();
   $('byHint').textContent=byFix
-    ?(S.m==='eq'?'元本＋利息の合計で毎月いくら払うかを入れると、返済期間を計算します。':'毎月返す元本の額を入れると、返済期間を計算します（利息は別に上乗せ）。')
+    ?(S.m==='eq'?'毎月この額（元本＋利息）を払い、返済期間の最終回に残りをまとめて払います。':'毎月この額の元本を返し、返済期間の最終回に残りの元本をまとめて返します（利息は別に上乗せ）。')+' 期間より前に返し終わる場合は、そこで完済します。'
     :'';
   $('mhint').textContent=S.m==='eq'
     ?'毎月の返済額（元本＋利息）が一定。最初は利息の割合が大きく、元本の減りがゆっくりです。'
@@ -357,7 +353,7 @@ function calc(){
   let rows=null,why='';
   if(P>0&&rate>=0){
     if(byFix){
-      if(fixed>0){rows=simulate({opt,P,fixed,method:S.m,rateAt});
+      if(fixed>0&&n>0){rows=simulate({opt,P,n,fixed,method:S.m,rateAt});
         if(!rows){const first=Math.floor(P*rate/100/12);
           why=S.m==='eq'&&fixed<=first?`返済額が初回の利息（${yen(first)}）以下なので、元本が減りません。`
             :S.m==='eq'&&isVar?'金利が上がった後、返済額が利息を下回って返し終わりません。返済額を増やしてください。'
@@ -398,7 +394,7 @@ function calc(){
   const notes=[`利息の合計は借入額の ${(totI/totP*100).toFixed(1)}% です。`];
   const sumI=rs=>rs?rs.reduce((a,r)=>a+r.it,0):NaN;
   if(isVar){
-    const base=byFix?simulate({opt,P,fixed,method:S.m,rateAt:()=>rate}):simulate({opt,P,n,method:S.m,rateAt:()=>rate});
+    const base=byFix?simulate({opt,P,n,fixed,method:S.m,rateAt:()=>rate}):simulate({opt,P,n,method:S.m,rateAt:()=>rate});
     const d=totI-sumI(base);
     if(isFinite(d))notes.push(`金利が ${rate}% のまま変わらない場合より、利息は ${yen(Math.abs(d))} ${d>=0?'多く':'少なく'}なります${byFix&&base&&base.length!==n?`（返済回数も ${base.length}回 → ${n}回）`:''}。`);
     const maxR=Math.max(...rows.map(r=>r.rate));
