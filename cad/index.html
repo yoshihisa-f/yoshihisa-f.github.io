@@ -433,10 +433,24 @@ function snap(w,touch){
     if(bq)return {...bq,k:'tan'};
   }
   let p={x:w.x,y:w.y,k:''};
-  if(opt.ortho&&lastPt&&T.wantsOrtho&&!T.tan&&!T.per){if(Math.abs(p.x-lastPt.x)>Math.abs(p.y-lastPt.y))p.y=lastPt.y;else p.x=lastPt.x;}
   if(opt.gsnap){const g=gridStep()/2;p.x=Math.round(p.x/g)*g;p.y=Math.round(p.y/g)*g;}
-  if(opt.ortho&&lastPt&&T.wantsOrtho&&!T.tan&&!T.per){if(Math.abs(p.x-lastPt.x)>Math.abs(p.y-lastPt.y))p.y=lastPt.y;else p.x=lastPt.x;}
+  if(opt.osnap&&!T.tan&&!T.per){const g=guideAt(w,(touch?12:7)/V.s);
+    if(g.v){p.x=g.v.x;}if(g.h){p.y=g.h.y;}if(g.v||g.h)p.g=g;}
   return p;
+}
+// guides: the point lines up horizontally / vertically with a picked point or an end / mid / centre point on screen
+function guideRefs(){
+  const r=T.pts.map(q=>P(q.x,q.y)),m=30/V.s,a=toW(0,0),b=toW(W,H);
+  ents.forEach(e=>{if(e.t!=='dim'&&e.t!=='dimd'&&e.t!=='dima'&&e.t!=='text')snapCands(e).forEach(c=>{
+    if(c.x>=a.x-m&&c.x<=b.x+m&&c.y<=a.y+m&&c.y>=b.y-m)r.push(P(c.x,c.y));});});
+  return r;
+}
+function guideAt(w,tol){
+  let v=null,vd=tol,h=null,hd=tol;
+  guideRefs().forEach(c=>{const dx=Math.abs(c.x-w.x),dy=Math.abs(c.y-w.y);
+    if(dx<vd-1e-12&&dy>tol){vd=dx;v=c;} // the reference itself is not a guide
+    if(dy<hd-1e-12&&dx>tol){hd=dy;h=c;}});
+  return {v,h};
 }
 
 /* ═════════ transforms ═════════ */
@@ -1126,6 +1140,10 @@ function draw(){
   if(cursor&&T.name!=='select'){
     const s=toS(cursor.x,cursor.y);
     ctx.strokeStyle='#f08a24';ctx.lineWidth=2;
+    if(cursor.g){ctx.save();ctx.strokeStyle='#69db7c';ctx.lineWidth=1;ctx.setLineDash([5,4]);
+      [cursor.g.v,cursor.g.h].forEach(r=>{if(!r)return;const t=toS(r.x,r.y);ctx.beginPath();ctx.moveTo(t.x,t.y);ctx.lineTo(s.x,s.y);ctx.stroke();
+        ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(t.x-4,t.y-4);ctx.lineTo(t.x+4,t.y+4);ctx.moveTo(t.x+4,t.y-4);ctx.lineTo(t.x-4,t.y+4);ctx.stroke();ctx.setLineDash([5,4]);});
+      ctx.restore();ctx.strokeStyle='#f08a24';ctx.lineWidth=2;}
     snapMark(cursor.k,s);
     // label above the finger
     if(touchActive&&fingerS){ctx.strokeStyle='rgba(240,138,36,.55)';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();
