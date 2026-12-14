@@ -373,7 +373,9 @@ function snap(w,touch){
   // arc start on a line: put it exactly on the line (the arc will be tangent to it)
   if(opt.osnap&&T.name==='arc'&&!T.pts.length){
     let bq=null,bdq=tol;
-    ents.forEach(e=>{if(e.t==='line'||e.t==='poly')prims(e).forEach(q=>{const c=projSeg(w,q.a,q.b),d=dist(c,w);if(d<bdq){bdq=d;bq=c;}});});
+    ents.forEach(e=>{if(e.t==='line'||e.t==='poly')prims(e).forEach(q=>{const c=projSeg(w,q.a,q.b),d=dist(c,w);if(d<bdq){bdq=d;bq=c;}});
+      else if((e.t==='circle'||e.t==='arc')&&entDist(w,e)<bdq){const a=Math.atan2(w.y-e.cy,w.x-e.cx),c=P(e.cx+e.r*Math.cos(a),e.cy+e.r*Math.sin(a));
+        if(e.t==='circle'||onArcPt(e,c)){bdq=dist(c,w);bq=c;}}});
     if(bq)return {...bq,k:'tan'};
   }
   let p={x:w.x,y:w.y,k:''};
@@ -492,7 +494,7 @@ function updPrompt(){
     line:n?(T.tan?'接線が通る点をタップ':T.per&&lineAng()==null?'垂直線の終点をタップ／長さを入力':lineAng()!=null&&!$('lenIn').value.trim()?`角度${fmt(lineAng()*180/Math.PI,2)}°固定：長さはタップ`:'終点をタップ／長さ・角度を入力'):'始点をタップ（円で接線・線で垂直）',
     rect:n?'対角をタップ／@幅,高さ':'1つ目の角をタップ',
     circle:n?'直径を入力／円周をタップ':'中心をタップ',
-    arc:n?(T.atan?'終点をタップ（線・円で接線）':n===1?'通過点をタップ':'終点をタップ（線・円で接線）'):'始点をタップ（線上で接線）',
+    arc:n?(T.atan?'終点をタップ（線・円で接線）':n===1?'通過点をタップ':'終点をタップ（線・円で接線）'):'始点をタップ（線・円上で接線）',
     text:'文字の位置をタップ',
     cross:`タップで十字を追加（大きさ${fmt(crossSize,3)}）`,
     dim:['1点目をタップ','2点目をタップ','寸法線の位置をタップ'][n],
@@ -713,6 +715,7 @@ function arc3(a,b,c){
 }
 function footLine(w,a,b){const dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy;const t=L2?((w.x-a.x)*dx+(w.y-a.y)*dy)/L2:0;return P(a.x+t*dx,a.y+t*dy);}
 function segsNear(w){return ents.filter(e=>e.t==='line'||e.t==='poly').flatMap(prims);}
+function onArcPt(e,p){const a=normA(Math.atan2(p.y-e.cy,p.x-e.cx)-e.a0);return a<=arcSweep(e)+1e-9;}
 function projSeg(w,a,b){const dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy;const t=L2?Math.max(0,Math.min(1,((w.x-a.x)*dx+(w.y-a.y)*dy)/L2)):0;return P(a.x+t*dx,a.y+t*dy);}
 // directions an arc starting at s may leave in, tangent to the lines/arcs s lies on
 function arcTanDirs(s){
@@ -729,7 +732,9 @@ function arcTanDirs(s){
       const e0=P(e.cx+e.r*Math.cos(e.a0),e.cy+e.r*Math.sin(e.a0)),e1=P(e.cx+e.r*Math.cos(e.a1),e.cy+e.r*Math.sin(e.a1));
       if(dist(s,e1)<eps)r.push(P(-Math.sin(e.a1),Math.cos(e.a1)));
       else if(dist(s,e0)<eps)r.push(P(Math.sin(e.a0),-Math.cos(e.a0)));
+      else if(Math.abs(dist(s,P(e.cx,e.cy))-e.r)<eps&&onArcPt(e,s)){const a=Math.atan2(s.y-e.cy,s.x-e.cx);r.push(P(-Math.sin(a),Math.cos(a)),P(Math.sin(a),-Math.cos(a)));}
     }
+    else if(e.t==='circle'&&Math.abs(dist(s,P(e.cx,e.cy))-e.r)<eps){const a=Math.atan2(s.y-e.cy,s.x-e.cx);r.push(P(-Math.sin(a),Math.cos(a)),P(Math.sin(a),-Math.cos(a)));}
   });
   return r;
 }
