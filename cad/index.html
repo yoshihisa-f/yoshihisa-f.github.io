@@ -300,24 +300,37 @@ function dimGeom(e){ // → {p1,p2,d1,d2,val,txt,tp}
 }
 // φ / R / C dimension geometry in world units: main segment a-b (arrow at a for R/C), shoulder c-d, label point and text
 function dimdGeom(e,px){ // px: world length of one screen pixel (labels are sized on screen); omitted → paper sizes (mm)
-  const u=px||0.4,tw=t=>(px?textW(t,dimFs())*px:t.length*dimH()*0.7)+3*u;
+  const u=px||0.4,tw=t=>(px?textW(t,dimFs())*px:t.length*dimH()*0.7)+3*u,TX=d=>e.txt?e.txt:d; // e.txt: text typed over the measured value
   // qd: distance of the chosen position from the centre. Beyond the radius: arrows from outside and a leader with the text on a shoulder
   if((e.k==='r'||e.k==='d')&&e.qd!=null){const ux=Math.cos(e.ang),uy=Math.sin(e.ang),A=P(e.cx+e.r*ux,e.cy+e.r*uy),B=P(e.cx-e.r*ux,e.cy-e.r*uy),
-      t=(e.k==='r'?'R':'φ')+fmtD(e.k==='r'?e.r:e.r*2),Q=P(e.cx+e.qd*ux,e.cy+e.qd*uy);
+      t=TX((e.k==='r'?'R':'φ')+fmtD(e.k==='r'?e.r:e.r*2)),Q=P(e.cx+e.qd*ux,e.cy+e.qd*uy);
     if(e.qd>e.r){const sx=ux>=-1e-9?1:-1,w=tw(t)+4*u,tail=10*u,
         a=e.k==='r'?A:P(B.x-ux*tail,B.y-uy*tail);
       return {a,b:Q,c:Q,d:P(Q.x+sx*w,Q.y),text:t,lab:P(Q.x+sx*w/2,Q.y),ang:0,
         arrows:e.k==='r'?[[A,e.ang+Math.PI]]:[[A,e.ang+Math.PI],[B,e.ang]]};}
     if(e.k==='r')return {a:A,b:P(e.cx,e.cy),c:null,d:null,text:t,lab:Q,ang:e.ang,arrows:[[A,e.ang]]};
     return {a:A,b:B,c:null,d:null,text:t,lab:Q,ang:e.ang,arrows:[[A,e.ang],[B,e.ang+Math.PI]]};}
-  if(e.k==='r'){const ux=Math.cos(e.ang),uy=Math.sin(e.ang),A=P(e.cx+e.r*ux,e.cy+e.r*uy),t='R'+fmtD(e.r),L=tw(t)+8*u;
+  if(e.k==='r'){const ux=Math.cos(e.ang),uy=Math.sin(e.ang),A=P(e.cx+e.r*ux,e.cy+e.r*uy),t=TX('R'+fmtD(e.r)),L=tw(t)+8*u;
     return {a:A,b:P(e.cx,e.cy),c:A,d:P(A.x+ux*L,A.y+uy*L),text:t,lab:P(A.x+ux*L/2,A.y+uy*L/2),ang:e.ang,arrows:[[A,e.ang]]};}
-  if(e.k==='c'){const M=P((e.x1+e.x2)/2,(e.y1+e.y2)/2),ux=Math.cos(e.ang),uy=Math.sin(e.ang),t='C'+fmtD(e.v),L=20*u;
+  if(e.k==='c'){const M=P((e.x1+e.x2)/2,(e.y1+e.y2)/2),ux=Math.cos(e.ang),uy=Math.sin(e.ang),t=TX('C'+fmtD(e.v)),L=20*u;
     const B=P(M.x+ux*L,M.y+uy*L),sx=ux>=-1e-9?1:-1,w=tw(t);
     return {a:M,b:B,c:B,d:P(B.x+sx*w,B.y),text:t,lab:P(B.x+sx*w/2,B.y),ang:0,arrows:[[M,e.ang+Math.PI]]};}
   const a=P(e.cx+e.r*Math.cos(e.ang),e.cy+e.r*Math.sin(e.ang)),b=P(e.cx-e.r*Math.cos(e.ang),e.cy-e.r*Math.sin(e.ang));
-  return {a,b,c:null,d:null,text:'φ'+fmtD(e.r*2),lab:P((a.x*3+e.cx)/4,(a.y*3+e.cy)/4),ang:e.ang,arrows:[[a,e.ang],[b,e.ang+Math.PI]]};
+  return {a,b,c:null,d:null,text:TX('φ'+fmtD(e.r*2)),lab:P((a.x*3+e.cx)/4,(a.y*3+e.cy)/4),ang:e.ang,arrows:[[a,e.ang],[b,e.ang+Math.PI]]};
 }
+const isDim=e=>e.t==='dim'||e.t==='dimd'||e.t==='dima';
+function dimShown(e){ // the text a dimension shows now
+  if(e.txt)return e.txt;
+  if(e.t==='dim')return fmtD(dimGeom(e).val);
+  if(e.t==='dima')return fmtD(dimaVal(e))+'°';
+  return dimdGeom(e).text;}
+// a dimension moved so that its line / text goes through q
+function dimMoved(e,q){const n={...e};
+  if(e.t==='dim'){n.qx=q.x;n.qy=q.y;}
+  else if(e.t==='dima'){n.r=Math.max(dist(q,P(e.cx,e.cy)),1e-6);}
+  else if(e.k==='c'){const M=P((e.x1+e.x2)/2,(e.y1+e.y2)/2);if(dist(q,M)>1e-9)n.ang=Math.atan2(q.y-M.y,q.x-M.x);}
+  else{const a=Math.atan2(q.y-e.cy,q.x-e.cx);n.ang=a;n.qd=dist(q,P(e.cx,e.cy));if(e.k==='r')n.qd=Math.max(n.qd,e.r*0.5);}
+  return n;}
 // φ / R dimension of circle/arc c placed toward q (inside: on the line, outside: leader + shoulder)
 function dimdAt(c,q){let a=Math.atan2(q.y-c.cy,q.x-c.cx);
   if(c.t==='arc'&&!onArc(c,a))a=normA(a-c.a1)<normA(c.a0-a)?c.a1:c.a0; // keep R on the arc itself
@@ -410,7 +423,7 @@ function snapCands(e){
 let lastPt=null;      // reference for relative input / ortho
 function gridStep(){const raw=24/V.s;const p=10**Math.floor(Math.log10(raw));const m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
 function snap(w,touch){
-  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
+  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd','dimpos'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
   const tol=(touch?22:12)/V.s;
   let best=null,bd=tol;
   if(opt.osnap){
@@ -616,7 +629,7 @@ function setTool(name,extra){
   T={name,pts:[],...(extra||{})};selStyle=null;
   T.wantsOrtho=['line','move','copy','rect'].includes(name);
   lastPt=null;measureRes=name==='measure'?measureRes:null;
-  if(name!=='select'&&!['move','copy','rotate','mirror'].includes(name))sel.clear();
+  if(name!=='select'&&!['move','copy','rotate','mirror','dimpos'].includes(name))sel.clear();
   updTools();updPrompt();refresh();
 }
 function updPrompt(){
@@ -630,6 +643,7 @@ function updPrompt(){
     text:'文字の位置をタップ',
     cross:`タップで十字を追加（大きさ${fmt(crossSize,3)}）`,
     dim:['1点目をタップ','2点目をタップ','寸法線の位置をタップ'][n],
+    dimpos:'寸法線・文字を置く位置をタップ',
     dimd:T.ent?'寸法の位置をタップ（円の外なら引出し）':'円(φ)・円弧(R)・面取り線(C)',
     dima:T.s2?'角度を書く側をタップ':T.s1?'2本目の線をタップ':'1本目の線をタップ',
     measure:n?'2点目をタップ':(measureRes?`距離<b>${fmt(measureRes.d,3)}</b> X${fmt(measureRes.dx,2)} Y${fmt(measureRes.dy,2)} ${fmt(measureRes.a,1)}°`:'1点目をタップ'),
@@ -690,6 +704,7 @@ function point(p){ // a point was entered (tap or typed)
         const sg=prims(e).reduce((m,q)=>{const d=dist(projSeg(p,q.a,q.b),p);return !m||d<m.d?{a:q.a,b:q.b,d}:m;},null);
         if(T.s1){if(!makeDima(T.s1,sg,p)&&!makeDima(T.s1,sg,P(p.x+1e-3,p.y+1e-3))){flash('平行な線には角度を付けられません');return;}T.s2=sg;}else T.s1=sg;break;}
       const d=makeDima(T.s1,T.s2,p);if(d){snapshot();add(d);save();}T.s1=T.s2=null;break;}
+    case 'dimpos':{const e=T.ent;if(e&&ents.includes(e)){snapshot();Object.assign(e,dimMoved(e,p));save();}setTool('select');if(e)sel.add(e.id);refresh();return;}
     case 'dimd':{
       if(T.ent){const d=dimdAt(T.ent,p);T.ent=null;snapshot();add(d);save();break;} // second tap: where the dimension goes
       const c=pick(p,e=>e.t==='circle'||e.t==='arc'||e.t==='line');if(!c){flash('円・円弧・面取りの線をタップ');return;}
@@ -1157,6 +1172,7 @@ function draw(){
     if(T.name==='rect'&&pts.length){const a=pts[0];pv({t:'poly',closed:true,pts:[[a.x,a.y],[c.x,a.y],[c.x,c.y],[a.x,c.y]]});}
     if(T.name==='circle'&&pts.length)pv({t:'circle',cx:pts[0].x,cy:pts[0].y,r:dist(pts[0],c)});
     if(T.name==='dimd'&&T.ent)drawEnt(dimdAt(T.ent,c),col,1);
+    if(T.name==='dimpos'&&T.ent)drawEnt(dimMoved(T.ent,c),col,1);
     if(T.name==='arc'&&pts.length===2){T.side=P(c.x,c.y);const a=arcRIn()!=null?arc2R(pts[0],pts[1],arcRIn(),c):arc3(pts[0],pts[1],c);if(a)pv(a);}
     if(T.name==='arc'&&T.atan&&pts.length===1){const a=arcTanTo(c);if(a)pv(a);}
     else if(T.name==='arc'&&pts.length===1&&c.k==='tan'){const a=arcTanEnd(pts[0],c);if(a)pv(a);}
@@ -1259,7 +1275,7 @@ function drawEnt0(e,col,lw){
     const ext=(p,d)=>{const L=Math.hypot(d.x-p.x,d.y-p.y);if(L<1)return;const ux=(d.x-p.x)/L,uy=(d.y-p.y)/L;ctx.moveTo(p.x+ux*3,p.y+uy*3);ctx.lineTo(d.x+ux*5,d.y+uy*5);};
     ext(p1,d1);ext(p2,d2);ctx.moveTo(d1.x,d1.y);ctx.lineTo(d2.x,d2.y);ctx.stroke();
     const ang=Math.atan2(d2.y-d1.y,d2.x-d1.x);if(Math.hypot(d2.x-d1.x,d2.y-d1.y)>4){arrow(d2,ang,col);arrow(d1,ang+Math.PI,col);}
-    label(fmtD(g.val),P((d1.x+d2.x)/2,(d1.y+d2.y)/2),ang,col);
+    label(e.txt||fmtD(g.val),P((d1.x+d2.x)/2,(d1.y+d2.y)/2),ang,col);
   }
   else if(e.t==='dima'){
     const c=toS(e.cx,e.cy),R=e.r*V.s,sw=normA(e.a1-e.a0);ctx.lineWidth=1;ctx.beginPath();
@@ -1267,7 +1283,7 @@ function drawEnt0(e,col,lw){
     [[e.a0,e.L0],[e.a1,e.L1]].forEach(([a,L])=>{if(e.r>L+1e-9){const u=P(Math.cos(a),-Math.sin(a)),g0=(L*V.s)+(L>0?3:0);ctx.moveTo(c.x+u.x*g0,c.y+u.y*g0);ctx.lineTo(c.x+u.x*(R+5),c.y+u.y*(R+5));}});
     ctx.stroke();
     if(R*sw>22){arrow(P(c.x+R*Math.cos(-e.a0),c.y+R*Math.sin(-e.a0)),-e.a0+Math.PI/2,col);arrow(P(c.x+R*Math.cos(-e.a1),c.y+R*Math.sin(-e.a1)),-e.a1-Math.PI/2,col);}
-    const m=e.a0+sw/2;label(fmtD(dimaVal(e))+'°',P(c.x+R*Math.cos(-m),c.y+R*Math.sin(-m)),-m+Math.PI/2,col);
+    const m=e.a0+sw/2;label(e.txt||fmtD(dimaVal(e))+'°',P(c.x+R*Math.cos(-m),c.y+R*Math.sin(-m)),-m+Math.PI/2,col);
   }
   else if(e.t==='dimd'){
     const g=dimdGeom(e,1/V.s),S=q=>toS(q.x,q.y);
@@ -1342,6 +1358,7 @@ function updSel(){
   h+=`</div><div class="acts"${selStyle?' hidden':''}><button id="selX">✕</button><button data-a="move">移動</button><button data-a="copy">コピー</button><button data-a="rotate">回転</button><button data-a="mirror">ミラー</button>`+
     (list.length===1&&list[0].t==='circle'?'<button data-a="dia">直径変更</button>':'')+
     (list.length===1&&list[0].t==='text'?'<button data-a="edit">文字変更</button>':'')+
+    (list.length===1&&isDim(list[0])?'<button data-a="dimpos">寸法位置</button><button data-a="dimtxt">寸法文字</button>':'')+
     `<button data-a="col">線色</button><button data-a="lt">線種</button><button data-a="del" class="del">削除</button>`+(m.geo?'<button data-a="press" class="go">プレス計算へ</button>':'')+`</div>`;
   el.innerHTML=h;
   $('selX').onclick=()=>{sel.clear();refresh();};
@@ -1356,6 +1373,9 @@ function selAction(a){
   if(a==='del'){snapshot();ents=ents.filter(e=>!sel.has(e.id));sel.clear();save();refresh();return;}
   if(a==='dia'){const e=list[0];const v=num(prompt('直径',fmt(e.r*2,3).replace(/,/g,'')));if(v>0){snapshot();e.r=v/2;ents.filter(d=>d.t==='dimd'&&Math.abs(d.cx-e.cx)<1e-9&&Math.abs(d.cy-e.cy)<1e-9).forEach(d=>d.r=v/2);save();refresh();}return;}
   if(a==='edit'){const e=list[0];const s=prompt('文字',e.s);if(s){snapshot();e.s=s;save();refresh();}return;}
+  if(a==='dimtxt'){const e=list[0],cur=dimShown(e),s=prompt('寸法の文字（空欄で測った値に戻す）',cur);if(s==null)return;
+    snapshot();if(s.trim()&&s.trim()!==dimShown({...e,txt:undefined}))e.txt=s.trim();else delete e.txt;save();refresh();return;}
+  if(a==='dimpos'){setTool('dimpos',{ent:list[0]});return;}
   if(a==='press'){toPress(list);return;}
   setTool(a);
 }
@@ -1477,18 +1497,18 @@ function toDXF(){
     else if(e.t==='text')text(P(e.x,e.y),e.h||3.5,e.s);
     else if(e.t==='dim'){const d=dimGeom(e),h=dimH(),ang=Math.atan2(d.d2.y-d.d1.y,d.d2.x-d.d1.x);
       line(d.p1,d.d1,'DIM');line(d.p2,d.d2,'DIM');line(d.d1,d.d2,'DIM');arrowL(d.d2,ang,h,'DIM');arrowL(d.d1,ang+Math.PI,h,'DIM');
-      let ra=ang*180/Math.PI;if(ra>90||ra<-90)ra+=180;const s=fmtD(d.val).replace(/,/g,'');
+      let ra=ang*180/Math.PI;if(ra>90||ra<-90)ra+=180;const s=e.txt||fmtD(d.val).replace(/,/g,'');
       const mx=(d.d1.x+d.d2.x)/2,my=(d.d1.y+d.d2.y)/2,tw=s.length*h*0.7,rr=ra*Math.PI/180;
       text(P(mx-Math.cos(rr)*tw/2-Math.sin(rr)*1,my-Math.sin(rr)*tw/2+Math.cos(rr)*1),h,s,ra,'DIM');}
     else if(e.t==='dima'){const sw=normA(e.a1-e.a0),R=e.r,X=P(e.cx,e.cy),at=a=>P(e.cx+R*Math.cos(a),e.cy+R*Math.sin(a));
       g(0,'ARC');g(8,'DIM');g(10,f(e.cx));g(20,f(e.cy));g(30,0);g(40,f(R));g(50,f(e.a0*180/Math.PI));g(51,f(e.a1*180/Math.PI));
       [[e.a0,e.L0],[e.a1,e.L1]].forEach(([a,L])=>{if(R>L+1e-9)line(P(X.x+Math.cos(a)*(L>0?L+1:0),X.y+Math.sin(a)*(L>0?L+1:0)),P(X.x+Math.cos(a)*(R+1.5),X.y+Math.sin(a)*(R+1.5)),'DIM');});
       arrowL(at(e.a0),e.a0-Math.PI/2,2.5,'DIM');arrowL(at(e.a1),e.a1+Math.PI/2,2.5,'DIM');
-      const m=e.a0+sw/2,s=fmtD(dimaVal(e)).replace(/,/g,'')+'%%d';let ra=m*180/Math.PI-90;ra=((ra%360)+360)%360;if(ra>90&&ra<270)ra-=180;
+      const m=e.a0+sw/2,s=e.txt?e.txt.replace(/°/g,'%%d'):fmtD(dimaVal(e)).replace(/,/g,'')+'%%d';let ra=m*180/Math.PI-90;ra=((ra%360)+360)%360;if(ra>90&&ra<270)ra-=180;
       const rr=ra*Math.PI/180,tw=(s.length-2)*dimH()*0.7,M=at(m);text(P(M.x-Math.cos(rr)*tw/2-Math.sin(rr)*1,M.y-Math.sin(rr)*tw/2+Math.cos(rr)*1),dimH(),s,ra,'DIM');}
     else if(e.t==='dimd'){const g=dimdGeom(e);
       line(g.a,g.b,'DIM');if(g.c)line(g.c,g.d,'DIM');g.arrows.forEach(([q,an])=>arrowL(q,an,2.5,'DIM'));
-      let ra=g.ang*180/Math.PI;if(ra>90||ra<-90)ra+=180;const s=g.text.replace(/^φ/,'%%c').replace(/,/g,''),rr=ra*Math.PI/180,tw=(s.length-(s.startsWith('%%c')?2:0))*dimH()*0.7;
+      let ra=g.ang*180/Math.PI;if(ra>90||ra<-90)ra+=180;const s=g.text.replace(/[φΦ]/g,'%%c').replace(/,/g,''),rr=ra*Math.PI/180,tw=(s.length-(s.startsWith('%%c')?2:0))*dimH()*0.7;
       text(P(g.lab.x-Math.cos(rr)*tw/2-Math.sin(rr)*1,g.lab.y-Math.sin(rr)*tw/2+Math.cos(rr)*1),dimH(),s,ra,'DIM');}
   });
   g(0,'ENDSEC');g(0,'EOF');
