@@ -96,6 +96,11 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .mi{display:block;width:100%;text-align:left;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);font:inherit;font-size:14px;margin-bottom:7px;cursor:pointer;color:var(--text);}
 .mi small{display:block;color:var(--muted);font-size:11px;margin-top:2px;}
 .mi.red{color:var(--red);}
+.stc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+.stc button{display:inline-flex;align-items:center;gap:5px;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--bg);font:inherit;font-size:13px;color:var(--text);cursor:pointer;}
+.stc button.on{border-color:var(--accent);color:var(--accent);background:#eef5ff;font-weight:700;}
+.stc i{width:13px;height:13px;border-radius:3px;display:inline-block;}
+.stc svg{width:28px;height:6px;}
 /* landscape: tools in a left column, slim header */
 @media (orientation:landscape) and (max-height:560px){
   /* left column: compact header + tools; right: canvas + one-line command bar */
@@ -182,6 +187,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   <button class="fn" data-k="abc">ABC</button><button class="fn" data-k="close">閉じる</button><button class="ok" data-k="ok">確定</button>
 </div>
 <div class="tools" id="tools"></div>
+<div class="mask" id="stMask"><div class="sheet" id="stSheet"></div></div>
 <div class="mask" id="mask"><div class="sheet">
   <h3>メニュー</h3>
   <button class="mi" data-a="new">新規<small>今の図面を消して新しく描く</small></button>
@@ -219,7 +225,10 @@ function snapshot(){undoS.push(JSON.stringify(ents));if(undoS.length>100)undoS.s
 function undo(){if(!undoS.length)return;redoS.push(JSON.stringify(ents));ents=JSON.parse(undoS.pop());sel.clear();save();updUndo();refresh();}
 function redo(){if(!redoS.length)return;undoS.push(JSON.stringify(ents));ents=JSON.parse(redoS.pop());sel.clear();save();updUndo();refresh();}
 function updUndo(){$('undoB').disabled=!undoS.length;$('redoB').disabled=!redoS.length;}
-function add(e){e.id=uid++;ents.push(e);return e;}
+// raw: keep e as it is (file import). Otherwise a newly drawn line / circle / arc gets the current line colour & type
+function add(e,raw){
+  if(!raw&&e.id==null&&['line','poly','circle','arc'].includes(e.t)){delete e.col;delete e.lt;if(opt.col)e.col=opt.col;if(opt.lt)e.lt=opt.lt;}
+  e.id=uid++;ents.push(e);return e;}
 
 /* ═════════ view ═════════ */
 function resize(){
@@ -514,6 +523,7 @@ const TOOLS=[
   ['T:osnap','スナップ','<rect x="9" y="9" width="6" height="6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'],
   ['T:ortho','直交','<path d="M5 4v15h15"/>'],
   ['T:gsnap','グリッド','<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>'],
+  ['S:style','線種','<path d="M3 12h18"/>'],
 ];
 let T={name:'select',pts:[]};
 let selStyle=null; // 'col' | 'lt' while choosing a line colour / type for the selection
@@ -525,12 +535,27 @@ function buildTools(){
   $('tools').querySelectorAll('.tb').forEach(b=>b.addEventListener('click',()=>{
     const t=b.dataset.t;
     if(t.startsWith('T:')){const k=t.slice(2);opt[k]=!opt[k];save();updTools();draw();return;}
+    if(t==='S:style'){openStyle();return;}
     setTool(t);
     if(t==='cross')centerCross();
   }));
 }
 function updTools(){
   $('tools').querySelectorAll('.tb').forEach(b=>{const t=b.dataset.t;b.classList.toggle('on',t.startsWith('T:')?!!opt[t.slice(2)]:t===T.name);});
+  const sb=$('tools').querySelector('[data-t="S:style"]');
+  if(sb){const lt=ltOf(opt.lt),c=colOf(opt.col);
+    sb.innerHTML=`<svg viewBox="0 0 24 24" fill="none"><path d="M2 12h20" stroke="${c.c}" stroke-width="2.4" stroke-dasharray="${lt.d.map(x=>x/2.2).join(' ')}"/></svg>${lt.n}`;}
+}
+// current line colour / type for new drawing
+function openStyle(){
+  const row=(list,key)=>list.map(c=>`<button data-k="${key}" data-v="${c.k}" class="${(opt[key]||'')===c.k?'on':''}">`+
+    (key==='col'?`<i style="background:${c.c}"></i>`:`<svg viewBox="0 0 30 6"><path d="M1 3h28" stroke="currentColor" stroke-width="1.6" stroke-dasharray="${c.d.map(x=>x/2).join(' ')}"/></svg>`)+c.n+'</button>').join('');
+  $('stSheet').innerHTML=`<h3>新しく描く線</h3><div class="stc">${row(LCOL,'col')}</div><div class="stc">${row(LTYP,'lt')}</div>
+    <button class="mi" data-k="close">閉じる</button>`;
+  $('stSheet').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    if(b.dataset.k==='close'){$('stMask').classList.remove('open');return;}
+    const v=b.dataset.v;if(v)opt[b.dataset.k]=v;else delete opt[b.dataset.k];save();updTools();openStyle();});
+  $('stMask').classList.add('open');
 }
 let dimKind='a';
 function setTool(name,extra){
@@ -1491,6 +1516,7 @@ $('kp').querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e
 function updHand(){$('handB').innerHTML='タッチのずらし：'+(opt.hand==='l'?'左手用':'右手用')+'<small>長押し・ドラッグ時、点を指の'+(opt.hand==='l'?'右':'左')+'50px・上40pxに出す（タップで切替）</small>';}
 updHand();
 $('menuB').onclick=()=>$('mask').classList.add('open');
+$('stMask').addEventListener('click',e=>{if(e.target===$('stMask'))$('stMask').classList.remove('open');});
 $('mask').addEventListener('click',e=>{if(e.target===$('mask'))$('mask').classList.remove('open');});
 document.querySelectorAll('.mi[data-a]').forEach(b=>b.onclick=()=>{
   const a=b.dataset.a;$('mask').classList.remove('open');
@@ -1505,7 +1531,7 @@ $('dxfIn').addEventListener('change',e=>{
   const r=new FileReader();r.onload=()=>{
     const list=fromDXF(String(r.result));
     if(!list.length){alert('読み込める図形が見つかりませんでした。');return;}
-    snapshot();ents=[];sel.clear();list.forEach(add);save();setTool('select');fit();
+    snapshot();ents=[];sel.clear();list.forEach(e=>add(e,true));save();setTool('select');fit();
   };r.readAsText(f);e.target.value='';
 });
 window.addEventListener('resize',resize);
