@@ -543,7 +543,7 @@ function updTools(){
   $('tools').querySelectorAll('.tb').forEach(b=>{const t=b.dataset.t;b.classList.toggle('on',t.startsWith('T:')?!!opt[t.slice(2)]:t===T.name);});
   const sb=$('tools').querySelector('[data-t="S:style"]');
   if(sb){const lt=ltOf(opt.lt),c=colOf(opt.col);
-    sb.innerHTML=`<svg viewBox="0 0 24 24" fill="none"><path d="M2 12h20" stroke="${opt.col?c.c:'currentColor'}" stroke-width="2.4" stroke-dasharray="${lt.d.map(x=>x/2.2).join(' ')}"/></svg>${lt.n}`;}
+    sb.innerHTML=`<svg viewBox="0 0 24 24" fill="none"><path d="M2 12h20" stroke="${opt.col?c.c:'currentColor'}" stroke-width="7" stroke-dasharray="${lt.d.map(x=>x/1.6).join(' ')}"/></svg>${lt.n}`;}
 }
 // current line colour / type for new drawing
 function openStyle(){
