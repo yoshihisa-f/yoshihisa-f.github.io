@@ -31,7 +31,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .hb svg{width:20px;height:20px;}
 .hb:disabled{opacity:.35;}
 .hb:active{background:rgba(255,255,255,.15);}
-#wrap{position:relative;flex:1;min-height:0;background:#000;}
+#wrap{position:relative;flex:1;min-height:0;background:#fff;}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;}
 #selp{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,255,255,.96);border:1px solid var(--border2);border-radius:12px;
   padding:7px 10px 8px;box-shadow:0 -2px 14px rgba(26,35,51,.12);display:none;font-size:12px;max-height:46%;overflow:auto;}
@@ -51,11 +51,11 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #selp .acts button{flex:1 0 auto;white-space:nowrap;padding:6px 9px;border:1px solid var(--border2);border-radius:8px;background:#fff;font:inherit;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;}
 #selp .acts button.del{color:var(--red);}
 #selp .acts button.go{background:var(--accent);border-color:var(--accent);color:#fff;}
-#coord{position:absolute;right:8px;top:42px;font-size:11px;color:#aab4c0;font-variant-numeric:tabular-nums;background:rgba(0,0,0,.6);padding:1px 6px;border-radius:6px;pointer-events:none;}
-#stB{position:absolute;right:8px;top:6px;display:flex;align-items:center;gap:6px;border:1px solid #3a424e;background:rgba(20,24,30,.9);border-radius:8px;
-  padding:4px 9px;font:inherit;font-size:12px;color:#e6eaf0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+#coord{position:absolute;right:8px;top:42px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:6px;pointer-events:none;}
+#stB{position:absolute;right:8px;top:6px;display:flex;align-items:center;gap:6px;border:1px solid var(--border2);background:rgba(255,255,255,.95);border-radius:8px;
+  padding:4px 9px;font:inherit;font-size:12px;color:var(--text);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
 #stB svg{width:34px;height:12px;display:block;}
-#fitb{position:absolute;left:8px;top:6px;border:1px solid #3a424e;background:rgba(20,24,30,.9);border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;color:#e6eaf0;cursor:pointer;}
+#fitb{position:absolute;left:8px;top:6px;border:1px solid var(--border2);background:rgba(255,255,255,.95);border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;color:var(--text);cursor:pointer;}
 .cmd{flex-shrink:0;background:var(--s1);border-top:1px solid var(--border);padding:6px 8px;}
 #prompt{font-size:12px;color:var(--text);min-height:17px;margin-bottom:5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #prompt b{color:var(--accent);}
@@ -1081,18 +1081,18 @@ function flash(msg){const el=$('prompt');el.innerHTML=`<span style="color:var(--
 function textW(s){ctx.save();ctx.font='13px "Noto Sans JP",sans-serif';const w=ctx.measureText(s).width;ctx.restore();return w;}
 function draw(){
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
-  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
   if(opt.grid){
     const g=gridStep(),a=toW(0,H),b=toW(W,0);
     ctx.lineWidth=1;
-    for(const [step,col] of [[g,'#161a20'],[g*5,'#262c36']]){
+    for(const [step,col] of [[g,'#eef1f6'],[g*5,'#dde2ec']]){
       ctx.strokeStyle=col;ctx.beginPath();
       for(let x=Math.ceil(a.x/step)*step;x<=b.x;x+=step){const s=toS(x,0).x;ctx.moveTo(Math.round(s)+.5,0);ctx.lineTo(Math.round(s)+.5,H);}
       for(let y=Math.ceil(a.y/step)*step;y<=b.y;y+=step){const s=toS(0,y).y;ctx.moveTo(0,Math.round(s)+.5);ctx.lineTo(W,Math.round(s)+.5);}
       ctx.stroke();
     }
-    const o=toS(0,0);ctx.strokeStyle='#6b2a33';ctx.beginPath();ctx.moveTo(o.x,0);ctx.lineTo(o.x,H);ctx.stroke();
-    ctx.strokeStyle='#24476b';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
+    const o=toS(0,0);ctx.strokeStyle='#f3b5bd';ctx.beginPath();ctx.moveTo(o.x,0);ctx.lineTo(o.x,H);ctx.stroke();
+    ctx.strokeStyle='#b5d3f3';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
   }
   ents.forEach(e=>drawEnt(e,sel.has(e.id)?SELC:e.col?colOf(e.col).c:['dim','dimd','dima','text'].includes(e.t)?DIMC:LCOL[0].c,sel.has(e.id)?2.4:1.6));
   if(['offset','corner','fillet','chamfer'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
@@ -1144,13 +1144,13 @@ function draw(){
       const x=Math.min(s.x+12,W-w-4),y=Math.max(s.y-30,4);ctx.fillStyle='#e0661a';ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,18,5):ctx.rect(x,y,w,18);ctx.fill();
       ctx.fillStyle='#fff';ctx.fillText(t,x+5,y+13.5);}}
   // box selection
-  if(box){ctx.fillStyle=box.cross?'rgba(81,207,102,.12)':'rgba(77,171,247,.12)';ctx.strokeStyle=box.cross?'#51cf66':SELC;ctx.setLineDash(box.cross?[4,3]:[]);
+  if(box){ctx.fillStyle=box.cross?'rgba(24,168,90,.08)':'rgba(26,127,232,.08)';ctx.strokeStyle=box.cross?'#18a85a':SELC;ctx.setLineDash(box.cross?[4,3]:[]);
     const x=Math.min(box.x0,box.x1),y=Math.min(box.y0,box.y1),w=Math.abs(box.x1-box.x0),h=Math.abs(box.y1-box.y0);ctx.fillRect(x,y,w,h);ctx.strokeRect(x+.5,y+.5,w,h);ctx.setLineDash([]);}
   // cursor & snap marker
   if(cursor&&T.name!=='select'){
     const s=toS(cursor.x,cursor.y);
     ctx.strokeStyle='#f08a24';ctx.lineWidth=2;
-    if(cursor.g){ctx.save();ctx.strokeStyle='#69db7c';ctx.lineWidth=1;ctx.setLineDash([5,4]);
+    if(cursor.g){ctx.save();ctx.strokeStyle='#2b9a3e';ctx.lineWidth=1;ctx.setLineDash([5,4]);
       [cursor.g.v,cursor.g.h].forEach(r=>{if(!r)return;const t=toS(r.x,r.y);ctx.beginPath();ctx.moveTo(t.x,t.y);ctx.lineTo(s.x,s.y);ctx.stroke();
         ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(t.x-4,t.y-4);ctx.lineTo(t.x+4,t.y+4);ctx.moveTo(t.x+4,t.y-4);ctx.lineTo(t.x-4,t.y+4);ctx.stroke();ctx.setLineDash([5,4]);});
       ctx.restore();ctx.strokeStyle='#f08a24';ctx.lineWidth=2;}
@@ -1168,9 +1168,9 @@ function draw(){
   $('coord').textContent=cursor?`X ${fmt(cursor.x,2)}  Y ${fmt(cursor.y,2)}`:'';
 }
 // line colours / line types (k is stored on the entity as col / lt; '' = default)
-const SELC='#3bc9db',DIMC='#ffd43b'; // selection / dimension & text colour on the black canvas
-const LCOL=[{k:'',n:'白',c:'#f1f3f5',aci:7},{k:'y',n:'黄',c:'#ffd43b',aci:7},{k:'r',n:'赤',c:'#ff6b6b',aci:1},{k:'b',n:'青',c:'#4dabf7',aci:5},
-  {k:'g',n:'緑',c:'#51cf66',aci:3},{k:'m',n:'紫',c:'#da77f2',aci:6}];
+const SELC='#1a7fe8',DIMC='#d99a00'; // selection / dimension & text colour (yellow, darkened to read on white)
+const LCOL=[{k:'',n:'黒',c:'#1a2333',aci:7},{k:'y',n:'黄',c:'#d99a00',aci:7},{k:'r',n:'赤',c:'#e03131',aci:1},{k:'b',n:'青',c:'#1c62d6',aci:5},
+  {k:'g',n:'緑',c:'#2b9a3e',aci:3},{k:'m',n:'紫',c:'#9c36b5',aci:6}];
 const LTYP=[{k:'',n:'実線',d:[],dxf:'CONTINUOUS',pat:[]},{k:'da',n:'破線',d:[9,5],dxf:'DASHED',pat:[3,-1.5]},
   {k:'ce',n:'一点鎖線',d:[16,4,2,4],dxf:'CENTER',pat:[8,-1.5,1,-1.5]},{k:'ph',n:'二点鎖線',d:[16,4,2,3,2,4],dxf:'PHANTOM',pat:[8,-1.5,1,-1.5,1,-1.5]}];
 const colOf=k=>(LCOL.find(c=>c.k===(k==='o'?'y':k))||LCOL[0]); // orange was dropped: old orange lines show yellow
@@ -1193,7 +1193,7 @@ function arrow(s,ang,col){ // filled arrow head at screen point s pointing along
 function label(txt,s,ang,col){
   ctx.save();ctx.translate(s.x,s.y);let a=ang;if(a>Math.PI/2||a<-Math.PI/2)a+=Math.PI;ctx.rotate(a);
   ctx.font='13px "Noto Sans JP",sans-serif';const w=ctx.measureText(txt).width;
-  ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(-w/2-2,-17,w+4,15);ctx.fillStyle=col;ctx.fillText(txt,-w/2,-5);ctx.restore();
+  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(-w/2-2,-17,w+4,15);ctx.fillStyle=col;ctx.fillText(txt,-w/2,-5);ctx.restore();
 }
 function drawEnt(e,col,lw){
   if(!e.lt)return drawEnt0(e,col,lw);
