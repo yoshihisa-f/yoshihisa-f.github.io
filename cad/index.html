@@ -301,6 +301,15 @@ function dimGeom(e){ // → {p1,p2,d1,d2,val,txt,tp}
 // φ / R / C dimension geometry in world units: main segment a-b (arrow at a for R/C), shoulder c-d, label point and text
 function dimdGeom(e,px){ // px: world length of one screen pixel (labels are sized on screen); omitted → paper sizes (mm)
   const u=px||0.4,tw=t=>(px?textW(t,dimFs())*px:t.length*dimH()*0.7)+3*u;
+  // qd: distance of the chosen position from the centre. Beyond the radius: arrows from outside and a leader with the text on a shoulder
+  if((e.k==='r'||e.k==='d')&&e.qd!=null){const ux=Math.cos(e.ang),uy=Math.sin(e.ang),A=P(e.cx+e.r*ux,e.cy+e.r*uy),B=P(e.cx-e.r*ux,e.cy-e.r*uy),
+      t=(e.k==='r'?'R':'φ')+fmtD(e.k==='r'?e.r:e.r*2),Q=P(e.cx+e.qd*ux,e.cy+e.qd*uy);
+    if(e.qd>e.r){const sx=ux>=-1e-9?1:-1,w=tw(t)+4*u,tail=10*u,
+        a=e.k==='r'?A:P(B.x-ux*tail,B.y-uy*tail);
+      return {a,b:Q,c:Q,d:P(Q.x+sx*w,Q.y),text:t,lab:P(Q.x+sx*w/2,Q.y),ang:0,
+        arrows:e.k==='r'?[[A,e.ang+Math.PI]]:[[A,e.ang+Math.PI],[B,e.ang]]};}
+    if(e.k==='r')return {a:A,b:P(e.cx,e.cy),c:null,d:null,text:t,lab:Q,ang:e.ang,arrows:[[A,e.ang]]};
+    return {a:A,b:B,c:null,d:null,text:t,lab:Q,ang:e.ang,arrows:[[A,e.ang],[B,e.ang+Math.PI]]};}
   if(e.k==='r'){const ux=Math.cos(e.ang),uy=Math.sin(e.ang),A=P(e.cx+e.r*ux,e.cy+e.r*uy),t='R'+fmtD(e.r),L=tw(t)+8*u;
     return {a:A,b:P(e.cx,e.cy),c:A,d:P(A.x+ux*L,A.y+uy*L),text:t,lab:P(A.x+ux*L/2,A.y+uy*L/2),ang:e.ang,arrows:[[A,e.ang]]};}
   if(e.k==='c'){const M=P((e.x1+e.x2)/2,(e.y1+e.y2)/2),ux=Math.cos(e.ang),uy=Math.sin(e.ang),t='C'+fmtD(e.v),L=20*u;
@@ -309,6 +318,10 @@ function dimdGeom(e,px){ // px: world length of one screen pixel (labels are siz
   const a=P(e.cx+e.r*Math.cos(e.ang),e.cy+e.r*Math.sin(e.ang)),b=P(e.cx-e.r*Math.cos(e.ang),e.cy-e.r*Math.sin(e.ang));
   return {a,b,c:null,d:null,text:'φ'+fmtD(e.r*2),lab:P((a.x*3+e.cx)/4,(a.y*3+e.cy)/4),ang:e.ang,arrows:[[a,e.ang],[b,e.ang+Math.PI]]};
 }
+// φ / R dimension of circle/arc c placed toward q (inside: on the line, outside: leader + shoulder)
+function dimdAt(c,q){let a=Math.atan2(q.y-c.cy,q.x-c.cx);
+  if(c.t==='arc'&&!onArc(c,a))a=normA(a-c.a1)<normA(c.a0-a)?c.a1:c.a0; // keep R on the arc itself
+  return {t:'dimd',k:c.t==='arc'?'r':'d',cx:c.cx,cy:c.cy,r:c.r,ang:a,qd:Math.max(dist(q,P(c.cx,c.cy)),c.t==='arc'?c.r*0.5:0)};}
 // angle dimension between two lines: rays from the crossing X, arc radius r between angles a0→a1 (CCW)
 function makeDima(s1,s2,q){
   const r1=P(s1.b.x-s1.a.x,s1.b.y-s1.a.y),r2=P(s2.b.x-s2.a.x,s2.b.y-s2.a.y),den=r1.x*r2.y-r1.y*r2.x;
@@ -397,7 +410,7 @@ function snapCands(e){
 let lastPt=null;      // reference for relative input / ortho
 function gridStep(){const raw=24/V.s;const p=10**Math.floor(Math.log10(raw));const m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
 function snap(w,touch){
-  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
+  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
   const tol=(touch?22:12)/V.s;
   let best=null,bd=tol;
   if(opt.osnap){
@@ -617,7 +630,7 @@ function updPrompt(){
     text:'文字の位置をタップ',
     cross:`タップで十字を追加（大きさ${fmt(crossSize,3)}）`,
     dim:['1点目をタップ','2点目をタップ','寸法線の位置をタップ'][n],
-    dimd:'円(φ)・円弧(R)・面取り線(C)',
+    dimd:T.ent?'寸法の位置をタップ（円の外なら引出し）':'円(φ)・円弧(R)・面取り線(C)',
     dima:T.s2?'角度を書く側をタップ':T.s1?'2本目の線をタップ':'1本目の線をタップ',
     measure:n?'2点目をタップ':(measureRes?`距離<b>${fmt(measureRes.d,3)}</b> X${fmt(measureRes.dx,2)} Y${fmt(measureRes.dy,2)} ${fmt(measureRes.a,1)}°`:'1点目をタップ'),
     corner:T.ent?'2本目の線をタップ':'角の近く／1本目の線をタップ',
@@ -678,10 +691,11 @@ function point(p){ // a point was entered (tap or typed)
         if(T.s1){if(!makeDima(T.s1,sg,p)&&!makeDima(T.s1,sg,P(p.x+1e-3,p.y+1e-3))){flash('平行な線には角度を付けられません');return;}T.s2=sg;}else T.s1=sg;break;}
       const d=makeDima(T.s1,T.s2,p);if(d){snapshot();add(d);save();}T.s1=T.s2=null;break;}
     case 'dimd':{
+      if(T.ent){const d=dimdAt(T.ent,p);T.ent=null;snapshot();add(d);save();break;} // second tap: where the dimension goes
       const c=pick(p,e=>e.t==='circle'||e.t==='arc'||e.t==='line');if(!c){flash('円・円弧・面取りの線をタップ');return;}
       if(c.t==='line'){const ch=chamferOf(c);if(!ch){flash('45°の面取り線をタップしてください');return;}
         snapshot();add({t:'dimd',k:'c',x1:c.x1,y1:c.y1,x2:c.x2,y2:c.y2,v:ch.v,ang:ch.ang});save();break;}
-      snapshot();add({t:'dimd',k:c.t==='arc'?'r':'d',cx:c.cx,cy:c.cy,r:c.r,ang:Math.atan2(p.y-c.cy,p.x-c.cx)});save();break;}
+      T.ent=c;break;}
     case 'measure':
       if(!n){T.pts.push(p);measureRes=null;break;}
       {const a=T.pts[0];measureRes={a1:a,a2:p,d:dist(a,p),dx:p.x-a.x,dy:p.y-a.y,a:Math.atan2(p.y-a.y,p.x-a.x)*180/Math.PI};}
@@ -1125,7 +1139,7 @@ function draw(){
     ctx.strokeStyle='#b5d3f3';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
   }
   ents.forEach(e=>drawEnt(e,sel.has(e.id)?SELC:e.col?colOf(e.col).c:['dim','dimd','dima','text'].includes(e.t)?DIMC:LCOL[0].c,sel.has(e.id)?2.4:1.6));
-  if(['offset','corner','fillet','chamfer'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
+  if(['offset','corner','fillet','chamfer','dimd'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
   if(T.name==='extend'&&T.ent){drawEnt(T.ent,'#f08a24',2.6);const q=entEnds(T.ent)[T.endB?1:0],s=toS(q.x,q.y);ctx.fillStyle='#f08a24';ctx.beginPath();ctx.arc(s.x,s.y,5,0,TAU);ctx.fill();}
   // what the first point was taken on (stays visible after the finger is lifted)
   if(T.name==='line'&&T.tan)drawEnt(T.tan.e,'#f08a24',2.2);
@@ -1142,6 +1156,7 @@ function draw(){
     if(T.name==='line'&&pts.length){const s0=lineStart(c);if(s0)pv({t:'line',x1:s0.x,y1:s0.y,x2:c.x,y2:c.y});}
     if(T.name==='rect'&&pts.length){const a=pts[0];pv({t:'poly',closed:true,pts:[[a.x,a.y],[c.x,a.y],[c.x,c.y],[a.x,c.y]]});}
     if(T.name==='circle'&&pts.length)pv({t:'circle',cx:pts[0].x,cy:pts[0].y,r:dist(pts[0],c)});
+    if(T.name==='dimd'&&T.ent)drawEnt(dimdAt(T.ent,c),col,1);
     if(T.name==='arc'&&pts.length===2){T.side=P(c.x,c.y);const a=arcRIn()!=null?arc2R(pts[0],pts[1],arcRIn(),c):arc3(pts[0],pts[1],c);if(a)pv(a);}
     if(T.name==='arc'&&T.atan&&pts.length===1){const a=arcTanTo(c);if(a)pv(a);}
     else if(T.name==='arc'&&pts.length===1&&c.k==='tan'){const a=arcTanEnd(pts[0],c);if(a)pv(a);}
