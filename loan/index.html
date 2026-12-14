@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'none';">
+<link rel="apple-touch-icon" href="../icon.png?v=3">
+<title>融資シミュレーター</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Syne:wght@800&display=swap');
+:root{
+  --bg:#f5f7fa;--s1:#ffffff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;
+  --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;
+  --accent:#1a7fe8;--prin:#1a7fe8;--int:#f08a24;--red:#e8334a;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{min-height:100%;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:14px;}
+.hdr{position:sticky;top:0;z-index:10;padding:calc(30px + env(safe-area-inset-top)) 14px 10px;background:var(--accent);color:#fff;
+  box-shadow:0 2px 8px rgba(26,35,51,.15);display:flex;align-items:center;}
+.hdr-back{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:30px;height:34px;margin:0 4px 0 -8px;color:inherit;text-decoration:none;}
+.hdr-back svg{width:22px;height:22px;}
+.hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:22px;font-weight:800;letter-spacing:1px;
+  font-synthesis:none;-webkit-font-smoothing:antialiased;line-height:1.3;}
+main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;}
+.card h2{font-size:13px;color:var(--muted);font-weight:700;margin-bottom:8px;}
+.f{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.f:last-child{margin-bottom:0;}
+.f label{flex:0 0 6.5em;font-size:13px;}
+.f .in{flex:1;min-width:0;display:flex;align-items:center;gap:6px;}
+.f .u{flex-shrink:0;font-size:12px;color:var(--muted);min-width:2.2em;}
+input{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--bg);text-align:right;
+  border:1px solid var(--border2);border-radius:8px;padding:7px 9px;outline:none;-webkit-appearance:none;appearance:none;font-variant-numeric:tabular-nums;}
+input:focus{border-color:var(--accent);background:#fff;}
+.hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:4px;}
+.seg{display:flex;background:var(--s2);border-radius:9px;padding:3px;}
+.seg button{flex:1;border:none;background:none;padding:7px 4px;border-radius:7px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;}
+.seg button.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(26,35,51,.12);}
+.res{background:#1a7fe80d;border:1px solid #1a7fe833;}
+.big{font-size:28px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.2;}
+.big small{font-size:14px;font-weight:500;margin-left:2px;}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+.kpi{background:#fff;border-radius:10px;padding:8px 10px;border:1px solid var(--border);}
+.kpi .k{font-size:11px;color:var(--muted);}
+.kpi .v{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:1px;}
+.kpi.int .v{color:var(--int);}
+.kpi.prin .v{color:var(--prin);}
+.ratio{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:12px;background:var(--s2);}
+.ratio div{height:100%;}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:6px;flex-wrap:wrap;}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;}
+.chart svg{width:100%;height:auto;display:block;}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;}
+th,td{padding:6px 4px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;}
+th{color:var(--muted);font-weight:500;position:sticky;top:0;background:var(--s1);}
+th:first-child,td:first-child{text-align:left;}
+td.p{color:var(--prin);}
+td.i{color:var(--int);}
+.tbl{max-height:420px;overflow:auto;margin-top:8px;-webkit-overflow-scrolling:touch;}
+.tbl-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.tbl-head .seg{flex:0 0 auto;}
+.tbl-head .seg button{padding:5px 12px;font-size:12px;}
+.warn{color:var(--red);}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <a class="hdr-back" href="../" aria-label="ポータルへ戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <div class="hdr-title">融資シミュレーター</div>
+</div>
+<main>
+  <div class="card">
+    <h2>借入条件</h2>
+    <div class="f"><label>借入額</label><div class="in"><input id="amt" type="text" inputmode="numeric"></div><span class="u">万円</span></div>
+    <div class="f"><label>金利（年）</label><div class="in"><input id="rate" type="number" inputmode="decimal" step="any"></div><span class="u">%</span></div>
+    <div class="f"><label>返済期間</label><div class="in"><input id="yrs" type="number" inputmode="numeric" step="1" min="0"><span style="font-size:12px;color:var(--muted)">年</span><input id="mos" type="number" inputmode="numeric" step="1" min="0" max="11"></div><span class="u">か月</span></div>
+    <div class="f"><label>据置期間</label><div class="in"><input id="grace" type="number" inputmode="numeric" step="1" min="0"></div><span class="u">か月</span></div>
+    <div class="hint">据置期間は利息だけを払う期間です（返済期間に含みます）。不要なら 0。</div>
+  </div>
+  <div class="card">
+    <h2>返済方式</h2>
+    <div class="seg" id="method"><button data-m="eq">元利均等</button><button data-m="pr">元金均等</button></div>
+    <div class="hint" id="mhint"></div>
+  </div>
+
+  <div class="card res">
+    <h2>結果</h2>
+    <div class="hint" style="margin:0 0 2px" id="payLabel">毎月の返済額</div>
+    <div class="big" id="pay">–</div>
+    <div class="kpis">
+      <div class="kpi prin"><div class="k">元本（借入額）</div><div class="v" id="kPrin">–</div></div>
+      <div class="kpi int"><div class="k">利息の合計</div><div class="v" id="kInt">–</div></div>
+      <div class="kpi"><div class="k">総返済額</div><div class="v" id="kTotal">–</div></div>
+      <div class="kpi"><div class="k">返済回数</div><div class="v" id="kN">–</div></div>
+    </div>
+    <div class="ratio"><div id="rP" style="background:var(--prin)"></div><div id="rI" style="background:var(--int)"></div></div>
+    <div class="legend"><span><i style="background:var(--prin)"></i>元本 <b id="pP"></b></span><span><i style="background:var(--int)"></i>利息 <b id="pI"></b></span></div>
+    <div class="hint" id="note"></div>
+  </div>
+
+  <div class="card">
+    <h2 id="chartTitle">年ごとの返済内訳（元本と利息）</h2>
+    <div class="chart" id="chart"></div>
+    <div class="legend"><span><i style="background:var(--prin)"></i>元本の返済</span><span><i style="background:var(--int)"></i>利息の支払い</span><span><i style="background:#1a2333"></i>残高（右目盛）</span></div>
+  </div>
+
+  <div class="card">
+    <div class="tbl-head"><h2 style="margin:0">返済予定表</h2><div class="seg" id="tview"><button data-v="y">年ごと</button><button data-v="m">月ごと</button></div></div>
+    <div class="tbl"><table id="tbl"></table></div>
+  </div>
+  <div class="hint">利息は毎月「残高 × 年利 ÷ 12」で計算し、円未満は切り捨てています。元利均等の毎月返済額は円未満を四捨五入し、最終回で端数を調整します。実際の端数処理や日割り計算は金融機関によって異なるので、目安としてお使いください。</div>
+</main>
+
+<script>
+const KEY='loan_sim_v1';
+const $=id=>document.getElementById(id);
+const DEF={amt:1000,rate:1.5,yrs:10,mos:0,grace:0,m:'eq',v:'y'};
+let S;try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch(e){S={...DEF};}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const yen=v=>isFinite(v)?Math.round(v).toLocaleString('ja-JP')+'円':'–';
+const man=v=>{ // 1,234,567円 → 123.5万円
+  if(!isFinite(v))return '–';
+  const m=v/10000;
+  return (m>=1000?Math.round(m).toLocaleString('ja-JP'):m.toLocaleString('ja-JP',{maximumFractionDigits:1}))+'万円';
+};
+const num=v=>{const n=parseFloat(String(v).replace(/[,，\s]/g,''));return isFinite(n)?n:NaN;};
+
+/* ── inputs ── */
+const amtEl=$('amt');
+const fmtAmt=v=>isFinite(v)?v.toLocaleString('ja-JP',{maximumFractionDigits:2}):'';
+amtEl.value=fmtAmt(S.amt);
+amtEl.addEventListener('focus',()=>{amtEl.value=isFinite(S.amt)?String(S.amt):'';setTimeout(()=>amtEl.select(),0);});
+amtEl.addEventListener('blur',()=>{amtEl.value=fmtAmt(S.amt);});
+amtEl.addEventListener('input',()=>{S.amt=num(amtEl.value);save();calc();});
+[['rate','rate'],['yrs','yrs'],['mos','mos'],['grace','grace']].forEach(([id,k])=>{
+  const el=$(id);el.value=S[k];
+  el.addEventListener('focus',()=>setTimeout(()=>el.select(),0));
+  el.addEventListener('input',()=>{S[k]=el.value===''?'':num(el.value);save();calc();});
+});
+function seg(id,key,attr){
+  const btns=document.querySelectorAll(`#${id} button`);
+  const upd=()=>btns.forEach(b=>b.classList.toggle('on',b.dataset[attr]===S[key]));
+  btns.forEach(b=>b.addEventListener('click',()=>{S[key]=b.dataset[attr];save();upd();calc();}));
+  upd();
+}
+seg('method','m','m');seg('tview','v','v');
+
+/* ── schedule ── */
+function schedule(P,annual,n,grace,method){
+  const r=annual/100/12;
+  const rows=[];let bal=P;
+  const k=n-grace; // months that repay principal
+  let pay=0;
+  if(method==='eq')pay=r===0?P/k:P*r/(1-Math.pow(1+r,-k));
+  const prinEach=P/k;
+  for(let i=1;i<=n;i++){
+    const it=Math.floor(bal*r);
+    let pr;
+    if(i<=grace)pr=0;
+    else if(i===n)pr=bal;
+    else if(method==='eq')pr=Math.round(pay)-it;
+    else pr=Math.round(prinEach);
+    pr=Math.max(0,Math.min(pr,bal));
+    bal-=pr;
+    rows.push({i,pr,it,pay:pr+it,bal});
+  }
+  return rows;
+}
+
+function calc(){
+  const P=num(S.amt)*10000, rate=num(S.rate);
+  const n=Math.round((num(S.yrs)||0)*12+(num(S.mos)||0));
+  const grace=Math.max(0,Math.round(num(S.grace)||0));
+  $('mhint').textContent=S.m==='eq'
+    ?'毎月の返済額（元本＋利息）が一定。最初は利息の割合が大きく、元本の減りがゆっくりです。'
+    :'毎月の元本返済が一定。最初の返済額が大きく、だんだん減ります。利息の合計は元利均等より少なくなります。';
+  const bad=!(P>0)||!(rate>=0)||!(n>0)||grace>=n;
+  if(bad){
+    ['pay','kPrin','kInt','kTotal','kN'].forEach(id=>$(id).textContent='–');
+    $('note').innerHTML=grace>=n&&n>0?'<span class="warn">据置期間が返済期間以上になっています。</span>':'';
+    $('chart').innerHTML='';$('tbl').innerHTML='';$('rP').style.width=$('rI').style.width='0';$('pP').textContent=$('pI').textContent='';
+    return;
+  }
+  const rows=schedule(P,rate,n,grace,S.m);
+  const totI=rows.reduce((a,r)=>a+r.it,0), totP=rows.reduce((a,r)=>a+r.pr,0);
+  const first=rows[grace]||rows[0], last=rows[rows.length-1];
+  if(S.m==='eq'){
+    $('payLabel').textContent=grace?`毎月の返済額（据置後 ${grace+1}回目から）`:'毎月の返済額';
+    $('pay').innerHTML=`${Math.round(first.pay).toLocaleString('ja-JP')}<small>円</small>`;
+  }else{
+    $('payLabel').textContent=grace?`毎月の返済額（据置後 ${grace+1}回目 → 最終回）`:'毎月の返済額（初回 → 最終回）';
+    $('pay').innerHTML=`${Math.round(first.pay).toLocaleString('ja-JP')}<small>円</small> <small style="color:var(--muted)">→ ${Math.round(last.pay).toLocaleString('ja-JP')}円</small>`;
+  }
+  $('kPrin').textContent=man(totP);
+  $('kInt').textContent=yen(totI);
+  $('kTotal').textContent=yen(totP+totI);
+  $('kN').textContent=`${n}回（${Math.floor(n/12)}年${n%12?n%12+'か月':''}）`;
+  const tot=totP+totI;
+  $('rP').style.width=(totP/tot*100)+'%';$('rI').style.width=(totI/tot*100)+'%';
+  $('pP').textContent=(totP/tot*100).toFixed(1)+'%';$('pI').textContent=(totI/tot*100).toFixed(1)+'%';
+  const notes=[`利息の合計は借入額の ${(totI/totP*100).toFixed(1)}% です。`];
+  if(grace)notes.push(`据置期間中（${grace}か月）は毎月 ${yen(rows[0].it)} の利息のみ。`);
+  if(S.m==='eq'){
+    const alt=schedule(P,rate,n,grace,'pr').reduce((a,r)=>a+r.it,0);
+    if(totI-alt>0)notes.push(`元金均等にすると利息は ${yen(totI-alt)} 少なくなります。`);
+  }else{
+    const alt=schedule(P,rate,n,grace,'eq').reduce((a,r)=>a+r.it,0);
+    if(alt-totI>0)notes.push(`元利均等より利息は ${yen(alt-totI)} 少なくなります。`);
+  }
+  $('note').textContent=notes.join(' ');
+
+  // yearly aggregation
+  const years=[];
+  rows.forEach(r=>{const y=Math.ceil(r.i/12);(years[y-1]=years[y-1]||{y,pr:0,it:0,bal:0});years[y-1].pr+=r.pr;years[y-1].it+=r.it;years[y-1].bal=r.bal;});
+  drawChart(years,P);
+  drawTable(rows,years);
+}
+
+function drawChart(years,P){
+  const W=340,H=210,L=40,R=40,T=22,B=24,cw=W-L-R,ch=H-T-B;
+  const maxPay=Math.max(...years.map(y=>y.pr+y.it))||1;
+  const nice=v=>{const p=Math.pow(10,Math.floor(Math.log10(v)));const m=v/p;return ([1,1.2,1.6,2,2.4,3,4,5,6,8,10].find(x=>x>=m-1e-9))*p;};
+  const top=nice(maxPay);
+  const bw=cw/years.length;
+  let g='';
+  for(let i=0;i<=4;i++){const y=T+ch-ch*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#dde2ec" stroke-width=".6"/>`+
+    `<text x="${L-4}" y="${y+3}" font-size="8" text-anchor="end" fill="#7a90a8">${(top*i/4/10000).toLocaleString('ja-JP',{maximumFractionDigits:1})}</text>`+
+    `<text x="${W-R+4}" y="${y+3}" font-size="8" fill="#7a90a8">${(P*i/4/10000).toLocaleString('ja-JP',{maximumFractionDigits:0})}</text>`;}
+  g+=`<text x="${L-4}" y="${T-10}" font-size="7" text-anchor="end" fill="#7a90a8">万円/年</text><text x="${W-R+4}" y="${T-10}" font-size="7" fill="#7a90a8">残高 万円</text>`;
+  const gap=Math.min(2,bw*.2);
+  let line='';
+  years.forEach((y,i)=>{
+    const x=L+i*bw+gap/2,w=Math.max(.5,bw-gap);
+    const hp=ch*y.pr/top,hi=ch*y.it/top;
+    g+=`<rect x="${x}" y="${T+ch-hp}" width="${w}" height="${hp}" fill="#1a7fe8"/>`;
+    g+=`<rect x="${x}" y="${T+ch-hp-hi}" width="${w}" height="${hi}" fill="#f08a24"/>`;
+    const step=years.length>20?5:years.length>10?2:1;
+    if((i+1)%step===0||i===0)g+=`<text x="${x+w/2}" y="${H-B+11}" font-size="8" text-anchor="middle" fill="#7a90a8">${y.y}</text>`;
+    line+=`${i?'L':'M'}${L+(i+1)*bw},${T+ch-ch*y.bal/P}`;
+  });
+  g+=`<text x="${W-R}" y="${H-3}" font-size="8" text-anchor="end" fill="#7a90a8">年目</text>`;
+  g+=`<path d="M${L},${T}${line.replace(/^M/,'L')}" fill="none" stroke="#1a2333" stroke-width="1.4"/>`;
+  $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" font-family="Noto Sans JP,sans-serif">${g}</svg>`;
+}
+
+function drawTable(rows,years){
+  const c=v=>Math.round(v).toLocaleString('ja-JP');
+  if(S.v==='y'){
+    $('tbl').innerHTML='<tr><th>年</th><th>元本</th><th>利息</th><th>返済計</th><th>残高</th></tr>'+
+      years.map(y=>`<tr><td>${y.y}年目</td><td class="p">${c(y.pr)}</td><td class="i">${c(y.it)}</td><td>${c(y.pr+y.it)}</td><td>${c(y.bal)}</td></tr>`).join('');
+  }else{
+    $('tbl').innerHTML='<tr><th>回</th><th>元本</th><th>利息</th><th>返済額</th><th>残高</th></tr>'+
+      rows.map(r=>`<tr><td>${r.i}</td><td class="p">${c(r.pr)}</td><td class="i">${c(r.it)}</td><td>${c(r.pay)}</td><td>${c(r.bal)}</td></tr>`).join('');
+  }
+}
+calc();
+</script>
+</body>
+</html>
