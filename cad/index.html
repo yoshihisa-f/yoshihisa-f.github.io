@@ -1456,6 +1456,19 @@ function selAction(a){
 }
 // the press calculator (press/) runs inside the CAD; its back button calls closePress()
 function openPress(tab){$('pressFr').src='../press/?embed=1'+(tab?'&only='+tab:'')+'&t='+Date.now()+(tab?'#'+tab:'');$('pressOv').classList.add('open');}
+// レイアウト「この配置で作図」: copies of the shapes sent to the calculator, placed as laid out, plus the strip / sheet outline.
+// spec: {U,V: outline size (U = feed / sheet length → CAD x, V across → CAD down), places:[[u,v]], turn: the part turned 90° clockwise}
+let pressList=[];
+window.drawLayout=spec=>{
+  const geo=ents.filter(e=>pressList.includes(e.id));if(!geo.length)return false;
+  const b=bboxOf(geo),w=b.x2-b.x1,l=b.y2-b.y1,ox=b.x2+Math.max(10,0.25*Math.max(w,l)),oy=b.y2;
+  snapshot();
+  add({t:'poly',pts:[[ox,oy],[ox+spec.U,oy],[ox+spec.U,oy-spec.V],[ox,oy-spec.V]],closed:true},true);
+  spec.places.forEach(([u,v])=>{
+    const f=spec.turn?p=>P(ox+u+(p.y-b.y1),oy-v-(p.x-b.x1)):p=>P(ox+u+(p.x-b.x1),oy-v-l+(p.y-b.y1));
+    geo.forEach(e=>add(xform(e,f)));});
+  sel.clear();save();closePress();fit();refresh();return true;
+};
 window.closePress=()=>{$('pressOv').classList.remove('open');$('pressFr').src='about:blank';};
 // the selected shapes feed the press calculator: shear rows per punch outline and the blank for the yield
 function pressRows(geo){
@@ -1486,6 +1499,7 @@ function pressShape(geo,b){
 }
 function pressState(){let S={};try{S=JSON.parse(localStorage.getItem('press_calc_v1')||'{}')||{};}catch(e){}return S;}
 function toPress(list,tab){
+  pressList=list.filter(e=>['line','poly','circle','arc'].includes(e.t)).map(e=>e.id);
   const m=metrics(list),geo=list.filter(e=>['line','poly','circle','arc'].includes(e.t));
   const S=pressState();
   S.s={...(S.s||{}),rows:pressRows(geo)};

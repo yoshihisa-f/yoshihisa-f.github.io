@@ -47,6 +47,9 @@ select{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 input:focus,select:focus{border-color:var(--accent);background:#fff;}
 .cadsrc[hidden]{display:none;}
 .only .tabs{display:none;}
+.todraw{margin-top:10px;}.todraw[hidden]{display:none;}
+.drawbtn{display:block;width:100%;padding:11px;border:none;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer;}
+.drawbtn:disabled{background:var(--faint);}
 .only .hdr{padding-bottom:2px;}
 .cadsrc{display:flex;gap:10px;align-items:center;border-color:var(--accent);background:#f2f8ff;}
 .cadsrc svg{flex-shrink:0;width:84px;height:64px;background:#fff;border:1px solid var(--border);border-radius:8px;}
@@ -170,6 +173,11 @@ input:focus,select:focus{border-color:var(--accent);background:#fff;}
     </div>
     <div style="margin-top:8px" id="y-lines"></div>
     <div class="pic" id="y-pic"></div>
+    <div class="todraw" id="y-draw" hidden>
+      <div class="f" id="y-pkw"><label>作図ピッチ数</label><div class="in"><input id="y-pk" type="number" inputmode="numeric" step="1" min="1" value="3"></div><span class="u">ピッチ</span></div>
+      <button class="drawbtn" id="y-go" type="button">この配置で作図</button>
+      <div class="hint" id="y-gohint"></div>
+    </div>
   </div>
 </section>
 </main>
@@ -179,6 +187,7 @@ input:focus,select:focus{border-color:var(--accent);background:#fff;}
 {const o=(location.search.match(/[?&]only=(shear|yield)/)||[])[1];
   if(o){document.documentElement.classList.add('only');const t=o==='shear'?'せん断荷重':'レイアウト';
     document.querySelector('.hdr-title').textContent=t;document.title=t;}}
+const EMBED=/[?&]embed=1/.test(location.search);
 // opened inside the 2D CAD (?embed=1): the back button closes this sheet and returns to the drawing
 if(/[?&]embed=1/.test(location.search)){document.documentElement.classList.add('embed');
   const b=document.querySelector('.hdr-back');if(b){b.style.display='';b.setAttribute('aria-label','CADに戻る');b.href='#';
@@ -316,7 +325,9 @@ function cadMatch(){const c=S.cad;return c&&Math.abs(num(S.y.w)-c.w)<1e-3&&Math.
 function cadPath(ox,oy,sc,rot){const c=S.cad;
   return c.shape.map(o=>o.p.map(([x,y],i)=>{const X=rot?x:y,Y=rot?c.l-y:x;return (i?'L':'M')+(ox+X*sc).toFixed(1)+' '+(oy+Y*sc).toFixed(1);}).join('')+(o.c?'Z':'')).join('');}
 function cadSvgs(list,sc,rot){return `<path d="${list.map(([x,y])=>cadPath(x,y,sc,rot)).join('')}" fill="none" stroke="#1a7fe8" stroke-width="1" vector-effect="non-scaling-stroke"/>`;}
+let LAY=null; // the layout last computed, for 「この配置で作図」
 function calcYield(){
+  LAY=null;
   const y=S.y,W=num(y.w),L=num(y.l),a=num(y.a),b=num(y.b);
   const area=num(y.area)>0?num(y.area):W*L;
   const lines=[];let pic='';
@@ -326,7 +337,7 @@ function calcYield(){
     $('y-cnt').innerHTML=cnt>0?`${cnt.toLocaleString('ja-JP')}<small>個</small>`:'–';
     $('y-cntl').textContent=cntLabel;
   };
-  if(!ok){setRes(NaN,0,'取り数');$('y-lines').innerHTML='';$('y-pic').innerHTML='';return;}
+  if(!ok){setRes(NaN,0,'取り数');$('y-lines').innerHTML='';$('y-pic').innerHTML='';drawUi();return;}
   if(y.m==='coil'){
     const n=Math.max(1,Math.floor(num(y.n)||1));
     const B=n*W+(n-1)*b+2*a;   // 材料幅
@@ -345,6 +356,8 @@ function calcYield(){
     const sh=cadMatch(),at=[];
     for(let i=0;i<k;i++)for(let j=0;j<n;j++){const x=(b/2+i*P)*sc,yy=(a+j*(W+b))*sc;at.push([x,yy]);r+=sh?svgRect(x,yy,L*sc,W*sc,'#1a7fe80d','#1a7fe844'):svgRect(x,yy,L*sc,W*sc,'#1a7fe833','#1a7fe8');}
     if(sh)r+=cadSvgs(at,sc,false);
+    {const pk=Math.max(1,Math.floor(num($('y-pk').value)||3)),pl=[];
+      for(let i=0;i<pk;i++)for(let j=0;j<n;j++)pl.push([b/2+i*P,a+j*(W+b)]);LAY={U:pk*P,V:B,places:pl,turn:true};}
     pic=`<svg viewBox="-4 -4 ${sw*sc+8} ${B*sc+8}" width="${sw*sc+8}">${r}</svg><div class="hint">送り方向 →（3ピッチ分）</div>`;
   }else{
     let SW,SL;
@@ -367,11 +380,24 @@ function calcYield(){
         r+=sh?svgRect(x,yy,best.l*sc,best.w*sc,'#1a7fe80d','#1a7fe844'):svgRect(x,yy,best.l*sc,best.w*sc,'#1a7fe833','#1a7fe8');}
         if(sh)r+=cadSvgs(at,sc,best===o2);}
       else r+=svgRect(a*sc,a*sc,(best.ny*best.l+(best.ny-1)*b)*sc,(best.nx*best.w+(best.nx-1)*b)*sc,'#1a7fe833','#1a7fe8');
+      {const pl=[];if(cnt<=500)for(let i=0;i<best.ny;i++)for(let j=0;j<best.nx;j++)pl.push([a+i*(best.l+b),a+j*(best.w+b)]);
+        LAY={U:SL,V:SW,places:pl,turn:best===o1,cnt};}
       pic=`<svg viewBox="-4 -4 ${SL*sc+8} ${SW*sc+8}" width="${SL*sc+8}">${r}</svg><div class="hint">板の長さ方向 →${many?'（個数が多いので範囲だけ表示）':''}</div>`;
     }
   }
   $('y-lines').innerHTML=lines.map(([k,v])=>`<div class="rl"><span>${k}</span><b>${v}</b></div>`).join('');
   $('y-pic').innerHTML=pic;
+  drawUi();
+}
+// 「この配置で作図」 only inside the CAD, for the shape sent from it
+function drawUi(){
+  const ok=EMBED&&cadMatch()&&typeof parent.drawLayout==='function';
+  $('y-draw').hidden=!ok;if(!ok)return;
+  $('y-pkw').style.display=S.y.m==='coil'?'':'none';
+  const many=LAY&&LAY.cnt>500,none=!LAY||!LAY.places.length;
+  $('y-go').disabled=none;
+  $('y-gohint').textContent=many?`取り数が多すぎるため作図できません（500個まで）`:none?'入る個数がありません':
+    S.y.m==='coil'?'材料（帯板）の外形と製品を、CADの図形の右側に作図します。':'定尺板の外形と製品を、CADの図形の右側に作図します。';
 }
 function setupYield(){
   const mode=()=>{
@@ -412,6 +438,8 @@ function cadBanner(){
   });
 }
 
+$('y-pk').addEventListener('input',calcYield);
+$('y-go').addEventListener('click',()=>{if(!LAY||!LAY.places.length)return;try{parent.drawLayout(LAY);}catch(e){}});
 setupShear();setupYield();cadBanner();
 showTab(location.hash.slice(1)||S.tab);
 </script>
