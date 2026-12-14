@@ -582,7 +582,8 @@ function point(p){ // a point was entered (tap or typed)
       if(!n){T.pts.push(p);break;}
       makeCircle(dist(T.pts[0],p));break;
     case 'arc':
-      if(!n){T.pts=[P(p.x,p.y)];const d=arcTanDirs(T.pts[0]);T.atan=d.length?d:null;break;}
+      if(!n){T.pts=[P(p.x,p.y)];const d=arcTanDirs(T.pts[0]);T.atan=d.length?d:null;
+        T.abase=T.atan?ents.filter(e=>['line','poly','circle','arc'].includes(e.t)&&entDist(T.pts[0],e)<1e-6*Math.max(1,1/V.s)):null;break;}
       if(T.atan){const a=arcTanTo(p);if(!a){flash('接線上の点は選べません');return;}snapshot();add(a);save();T.pts=[];T.atan=null;break;}
       if(n===1&&p.k==='tan'){ // second point put on a line/circle/arc: it becomes the end, tangent there
         const a=arcTanEnd(T.pts[0],p);if(!a){flash('この位置では接線の円弧が描けません');return;}snapshot();add(a);save();T.pts=[];break;}
@@ -1018,14 +1019,17 @@ function draw(){
   }
   ents.forEach(e=>drawEnt(e,sel.has(e.id)?'#1a7fe8':(e.t==='dim'||e.t==='dimd'||e.t==='dima')?'#0e9e8a':'#1a2333',sel.has(e.id)?2.4:1.6));
   if(['offset','corner','fillet','chamfer'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
+  // what the first point was taken on (stays visible after the finger is lifted)
+  if(T.name==='line'&&T.tan)drawEnt(T.tan.e,'#f08a24',2.2);
+  if(T.name==='arc'&&T.atan&&T.abase)T.abase.forEach(e=>drawEnt(e,'#f08a24',2.2));
+  if(T.name==='line'&&T.per)drawEnt({t:'line',x1:T.per.a.x,y1:T.per.a.y,x2:T.per.b.x,y2:T.per.b.y},'#f08a24',2.2);
+  if(T.name==='dima'&&T.s1){[T.s1,T.s2].forEach(q=>q&&drawEnt({t:'line',x1:q.a.x,y1:q.a.y,x2:q.b.x,y2:q.b.y},'#f08a24',2.2));}
   // preview
   if(cursor){
     ctx.setLineDash([5,4]);
     const c=cursor,pts=T.pts,col='#1a7fe8';
     const pv=e=>drawEnt(e,col,1.4);
     if(T.name==='line'&&pts.length){const s0=lineStart(c);if(s0)pv({t:'line',x1:s0.x,y1:s0.y,x2:c.x,y2:c.y});}
-    if(T.name==='line'&&T.tan)drawEnt(T.tan.e,'#f08a24',2.2);
-    if(T.name==='line'&&T.per)drawEnt({t:'line',x1:T.per.a.x,y1:T.per.a.y,x2:T.per.b.x,y2:T.per.b.y},'#f08a24',2.2);
     if(T.name==='rect'&&pts.length){const a=pts[0];pv({t:'poly',closed:true,pts:[[a.x,a.y],[c.x,a.y],[c.x,c.y],[a.x,c.y]]});}
     if(T.name==='circle'&&pts.length)pv({t:'circle',cx:pts[0].x,cy:pts[0].y,r:dist(pts[0],c)});
     if(T.name==='arc'&&pts.length===2){const a=arc3(pts[0],pts[1],c);if(a)pv(a);}
@@ -1035,7 +1039,6 @@ function draw(){
     if(T.name==='dim'&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if(T.name==='dim'&&pts.length===2){ctx.setLineDash([]);drawEnt({t:'dim',k:dimKind,x1:pts[0].x,y1:pts[0].y,x2:pts[1].x,y2:pts[1].y,qx:c.x,qy:c.y},col,1.4);}
     if(T.name==='dima'&&T.s2){const d=makeDima(T.s1,T.s2,c);if(d){ctx.setLineDash([]);drawEnt(d,col,1.4);ctx.setLineDash([5,4]);}}
-    if(T.name==='dima'&&T.s1){[T.s1,T.s2].forEach(q=>q&&drawEnt({t:'line',x1:q.a.x,y1:q.a.y,x2:q.b.x,y2:q.b.y},'#f08a24',2.2));}
     if(T.name==='cross'){const h=crossSize/2;pv({t:'line',x1:c.x-h,y1:c.y,x2:c.x+h,y2:c.y});pv({t:'line',x1:c.x,y1:c.y-h,x2:c.x,y2:c.y+h});}
     if(T.name==='measure'&&pts.length)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if((T.name==='move'||T.name==='copy')&&pts.length){const f=fMove(c.x-pts[0].x,c.y-pts[0].y);ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f)));}
@@ -1050,8 +1053,17 @@ function draw(){
   // measured line
   if(T.name==='measure'&&measureRes){ctx.setLineDash([3,3]);drawEnt({t:'line',x1:measureRes.a1.x,y1:measureRes.a1.y,x2:measureRes.a2.x,y2:measureRes.a2.y},'#f08a24',1.6);ctx.setLineDash([]);}
   // picked points
-  const tanS=T.name==='line'&&(T.tan||T.per)&&cursor?lineStart(cursor):null;
-  (T.name==='line'&&(T.tan||T.per)?(tanS?[tanS]:[]):T.pts).forEach(p=>{const s=toS(p.x,p.y);ctx.fillStyle='#1a7fe8';ctx.fillRect(s.x-3,s.y-3,6,6);});
+  const tanS=T.name==='line'&&(T.tan||T.per)?(cursor&&lineStart(cursor))||(T.tan?T.tan.ref:T.pts[0]):null;
+  (T.name==='line'&&(T.tan||T.per)?[tanS]:T.pts).forEach(p=>{const s=toS(p.x,p.y);ctx.fillStyle='#1a7fe8';ctx.fillRect(s.x-3,s.y-3,6,6);});
+  // the first point was taken as tangent / perpendicular: mark it with a tag so it is clear
+  {let st=null,kind=null;
+    if(T.name==='line'&&T.tan){st=tanS;kind='tan';}
+    else if(T.name==='line'&&T.per){st=tanS;kind='per';}
+    else if(T.name==='arc'&&T.atan&&T.pts.length===1){st=T.pts[0];kind='tan';}
+    if(st){const s=toS(st.x,st.y);ctx.strokeStyle='#e0661a';ctx.lineWidth=2;snapMark(kind,s);
+      const t=kind==='tan'?'接線':'垂直';ctx.font='bold 12px "Noto Sans JP",sans-serif';const w=ctx.measureText(t).width+10;
+      const x=Math.min(s.x+12,W-w-4),y=Math.max(s.y-30,4);ctx.fillStyle='#e0661a';ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,18,5):ctx.rect(x,y,w,18);ctx.fill();
+      ctx.fillStyle='#fff';ctx.fillText(t,x+5,y+13.5);}}
   // box selection
   if(box){ctx.fillStyle=box.cross?'rgba(24,168,90,.08)':'rgba(26,127,232,.08)';ctx.strokeStyle=box.cross?'#18a85a':'#1a7fe8';ctx.setLineDash(box.cross?[4,3]:[]);
     const x=Math.min(box.x0,box.x1),y=Math.min(box.y0,box.y1),w=Math.abs(box.x1-box.x0),h=Math.abs(box.y1-box.y0);ctx.fillRect(x,y,w,h);ctx.strokeRect(x+.5,y+.5,w,h);ctx.setLineDash([]);}
@@ -1059,15 +1071,7 @@ function draw(){
   if(cursor&&T.name!=='select'){
     const s=toS(cursor.x,cursor.y);
     ctx.strokeStyle='#f08a24';ctx.lineWidth=2;
-    const k=cursor.k;
-    if(k==='end'){ctx.strokeRect(s.x-6,s.y-6,12,12);}
-    else if(k==='mid'){ctx.beginPath();ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x+7,s.y+5);ctx.lineTo(s.x-7,s.y+5);ctx.closePath();ctx.stroke();}
-    else if(k==='cen'){ctx.beginPath();ctx.arc(s.x,s.y,7,0,TAU);ctx.stroke();}
-    else if(k==='qua'){ctx.beginPath();ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x+7,s.y);ctx.lineTo(s.x,s.y+7);ctx.lineTo(s.x-7,s.y);ctx.closePath();ctx.stroke();}
-    else if(k==='tan'){ctx.beginPath();ctx.arc(s.x,s.y,6,0,TAU);ctx.moveTo(s.x-9,s.y-6);ctx.lineTo(s.x+9,s.y-6);ctx.stroke();}
-    else if(k==='per'){ctx.beginPath();ctx.moveTo(s.x-8,s.y+6);ctx.lineTo(s.x+8,s.y+6);ctx.moveTo(s.x,s.y+6);ctx.lineTo(s.x,s.y-8);ctx.moveTo(s.x,s.y+1);ctx.lineTo(s.x+5,s.y+1);ctx.lineTo(s.x+5,s.y+6);ctx.stroke();}
-    else if(k==='int'){ctx.beginPath();ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+6,s.y+6);ctx.moveTo(s.x+6,s.y-6);ctx.lineTo(s.x-6,s.y+6);ctx.stroke();}
-    else{ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(s.x-10,s.y);ctx.lineTo(s.x+10,s.y);ctx.moveTo(s.x,s.y-10);ctx.lineTo(s.x,s.y+10);ctx.stroke();}
+    snapMark(cursor.k,s);
     // label above the finger
     if(touchActive&&fingerS){ctx.strokeStyle='rgba(240,138,36,.55)';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();
       ctx.moveTo(fingerS.x,fingerS.y);ctx.lineTo(s.x,s.y);ctx.stroke();ctx.setLineDash([]);}
@@ -1079,6 +1083,16 @@ function draw(){
     }
   }
   $('coord').textContent=cursor?`X ${fmt(cursor.x,2)}  Y ${fmt(cursor.y,2)}`:'';
+}
+function snapMark(k,s){ // snap kind symbol at screen point s (stroke style set by caller)
+  if(k==='end'){ctx.strokeRect(s.x-6,s.y-6,12,12);}
+  else if(k==='mid'){ctx.beginPath();ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x+7,s.y+5);ctx.lineTo(s.x-7,s.y+5);ctx.closePath();ctx.stroke();}
+  else if(k==='cen'){ctx.beginPath();ctx.arc(s.x,s.y,7,0,TAU);ctx.stroke();}
+  else if(k==='qua'){ctx.beginPath();ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x+7,s.y);ctx.lineTo(s.x,s.y+7);ctx.lineTo(s.x-7,s.y);ctx.closePath();ctx.stroke();}
+  else if(k==='tan'){ctx.beginPath();ctx.arc(s.x,s.y,6,0,TAU);ctx.moveTo(s.x-9,s.y-6);ctx.lineTo(s.x+9,s.y-6);ctx.stroke();}
+  else if(k==='per'){ctx.beginPath();ctx.moveTo(s.x-8,s.y+6);ctx.lineTo(s.x+8,s.y+6);ctx.moveTo(s.x,s.y+6);ctx.lineTo(s.x,s.y-8);ctx.moveTo(s.x,s.y+1);ctx.lineTo(s.x+5,s.y+1);ctx.lineTo(s.x+5,s.y+6);ctx.stroke();}
+  else if(k==='int'){ctx.beginPath();ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+6,s.y+6);ctx.moveTo(s.x+6,s.y-6);ctx.lineTo(s.x-6,s.y+6);ctx.stroke();}
+  else{ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(s.x-10,s.y);ctx.lineTo(s.x+10,s.y);ctx.moveTo(s.x,s.y-10);ctx.lineTo(s.x,s.y+10);ctx.stroke();}
 }
 function arrow(s,ang,col){ // filled arrow head at screen point s pointing along ang
   const L=9,w=3.2;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(s.x,s.y);
