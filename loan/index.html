@@ -59,7 +59,6 @@ input:focus{border-color:var(--accent);background:#fff;}
 .ratio div{height:100%;}
 .legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:6px;flex-wrap:wrap;}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;}
-.chart svg{width:100%;height:auto;display:block;}
 table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;}
 th,td{padding:6px 4px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;}
 th{color:var(--muted);font-weight:500;position:sticky;top:0;background:var(--s1);}
@@ -147,12 +146,6 @@ input[type=date]{text-align:left;min-height:38px;}
     <div class="ratio"><div id="rP" style="background:var(--prin)"></div><div id="rI" style="background:var(--int)"></div></div>
     <div class="legend"><span><i style="background:var(--prin)"></i>元本 <b id="pP"></b></span><span><i style="background:var(--int)"></i>利息 <b id="pI"></b></span></div>
     <div class="hint" id="note"></div>
-  </div>
-
-  <div class="card">
-    <h2 id="chartTitle">年ごとの返済内訳（元本と利息）</h2>
-    <div class="chart" id="chart"></div>
-    <div class="legend"><span><i style="background:var(--prin)"></i>元本の返済</span><span><i style="background:var(--int)"></i>利息の支払い</span><span><i style="background:#1a2333"></i>残高（右目盛）</span></div>
   </div>
 
   <div class="card">
@@ -367,7 +360,7 @@ function calc(){
   if(!rows||daily&&!dates){
     ['pay','kPrin','kInt','kTotal','kN'].forEach(id=>$(id).textContent='–');
     $('note').innerHTML=why?`<span class="warn">${why}</span>`:'';
-    $('chart').innerHTML='';$('tbl').innerHTML='';$('rP').style.width=$('rI').style.width='0';$('pP').textContent=$('pI').textContent='';
+    $('tbl').innerHTML='';$('rP').style.width=$('rI').style.width='0';$('pP').textContent=$('pI').textContent='';
     return;
   }
   const pays=rows.filter(r=>r.i>0);
@@ -419,35 +412,7 @@ function calc(){
   // yearly aggregation
   const years=[];
   rows.forEach(r=>{const y=Math.max(1,Math.ceil(r.i/12));(years[y-1]=years[y-1]||{y,pr:0,it:0,bal:0,pay:0,rate:0});const Y=years[y-1];Y.pr+=r.pr;Y.it+=r.it;Y.pay+=r.pay;Y.bal=r.bal;Y.rate=r.rate;});
-  drawChart(years,P);
   drawTable(rows,years,isVar);
-}
-
-function drawChart(years,P){
-  const W=340,H=210,L=40,R=40,T=22,B=24,cw=W-L-R,ch=H-T-B;
-  const maxPay=Math.max(...years.map(y=>y.pr+y.it))||1;
-  const nice=v=>{const p=Math.pow(10,Math.floor(Math.log10(v)));const m=v/p;return ([1,1.2,1.6,2,2.4,3,4,5,6,8,10].find(x=>x>=m-1e-9))*p;};
-  const top=nice(maxPay);
-  const bw=cw/years.length;
-  let g='';
-  for(let i=0;i<=4;i++){const y=T+ch-ch*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#dde2ec" stroke-width=".6"/>`+
-    `<text x="${L-4}" y="${y+3}" font-size="8" text-anchor="end" fill="#7a90a8">${(top*i/4/10000).toLocaleString('ja-JP',{maximumFractionDigits:1})}</text>`+
-    `<text x="${W-R+4}" y="${y+3}" font-size="8" fill="#7a90a8">${(P*i/4/10000).toLocaleString('ja-JP',{maximumFractionDigits:0})}</text>`;}
-  g+=`<text x="${L-4}" y="${T-10}" font-size="7" text-anchor="end" fill="#7a90a8">万円/年</text><text x="${W-R+4}" y="${T-10}" font-size="7" fill="#7a90a8">残高 万円</text>`;
-  const gap=Math.min(2,bw*.2);
-  let line='';
-  years.forEach((y,i)=>{
-    const x=L+i*bw+gap/2,w=Math.max(.5,bw-gap);
-    const hp=ch*y.pr/top,hi=ch*y.it/top;
-    g+=`<rect x="${x}" y="${T+ch-hp}" width="${w}" height="${hp}" fill="#1a7fe8"/>`;
-    g+=`<rect x="${x}" y="${T+ch-hp-hi}" width="${w}" height="${hi}" fill="#f08a24"/>`;
-    const step=years.length>20?5:years.length>10?2:1;
-    if((i+1)%step===0||i===0)g+=`<text x="${x+w/2}" y="${H-B+11}" font-size="8" text-anchor="middle" fill="#7a90a8">${y.y}</text>`;
-    line+=`${i?'L':'M'}${L+(i+1)*bw},${T+ch-ch*y.bal/P}`;
-  });
-  g+=`<text x="${W-R}" y="${H-3}" font-size="8" text-anchor="end" fill="#7a90a8">年目</text>`;
-  g+=`<path d="M${L},${T}${line.replace(/^M/,'L')}" fill="none" stroke="#1a2333" stroke-width="1.4"/>`;
-  $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" font-family="Noto Sans JP,sans-serif">${g}</svg>`;
 }
 
 function drawTable(rows,years,isVar){
