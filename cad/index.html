@@ -594,7 +594,7 @@ function updPrompt(){
     line:n?(T.tan?'接線が通る点をタップ':T.per&&lineAng()==null?'垂直線の終点をタップ／長さを入力':lineAng()!=null&&!$('lenIn').value.trim()?`角度${fmt(lineAng()*180/Math.PI,2)}°固定：長さはタップ`:'終点をタップ／長さ・角度を入力'):'始点をタップ（円で接線・線で垂直）',
     rect:n?'対角をタップ／@幅,高さ':'1つ目の角をタップ',
     circle:n?'直径を入力／円周をタップ':'中心をタップ',
-    arc:n?(T.atan?'終点をタップ（線・円で接線）':n===1?'通過点（線・円上なら接線終点）':'終点をタップ（線・円で接線）'):'始点をタップ（線・円上で接線）',
+    arc:n?(T.atan?'終点をタップ（線・円で接線）':n===1?'2点目をタップ（通過点 or 終点）':'3点目（終点）をタップ／Rを入力（2点目が終点）'):'始点をタップ（線・円上で接線）',
     text:'文字の位置をタップ',
     cross:`タップで十字を追加（大きさ${fmt(crossSize,3)}）`,
     dim:['1点目をタップ','2点目をタップ','寸法線の位置をタップ'][n],
@@ -889,6 +889,14 @@ function arc3(a,b,c){
   const ccw=normA(B-A)<=normA(C-A);
   return ccw?{t:'arc',cx:ux,cy:uy,r,a0:A,a1:C}:{t:'arc',cx:ux,cy:uy,r,a0:C,a1:A};
 }
+// arc from a to b with radius |R| (the shorter way round). It bulges to the side of q (else to the right of a→b); a negative R flips the side
+function arc2R(a,b,R,q){
+  const L=dist(a,b),r=Math.abs(R);if(L<1e-9||r<L/2-1e-9)return null;
+  const nx=-(b.y-a.y)/L,ny=(b.x-a.x)/L,M=P((a.x+b.x)/2,(a.y+b.y)/2),h=Math.sqrt(Math.max(0,r*r-L*L/4));
+  let sd=q?Math.sign((q.x-M.x)*nx+(q.y-M.y)*ny)||-1:-1;if(R<0)sd=-sd;
+  return arc3(a,P(M.x+nx*sd*(r-h),M.y+ny*sd*(r-h)),b);
+}
+function arcRIn(){const m=$('cin').value.trim().replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).match(/^[rR]?\s*(-?\d*\.?\d+)$/);return m?+m[1]:null;}
 function footLine(w,a,b){const dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy;const t=L2?((w.x-a.x)*dx+(w.y-a.y)*dy)/L2:0;return P(a.x+t*dx,a.y+t*dy);}
 function segsNear(w){return ents.filter(e=>e.t==='line'||e.t==='poly').flatMap(prims);}
 function onArcPt(e,p){const a=normA(Math.atan2(p.y-e.cy,p.x-e.cx)-e.a0);return a<=arcSweep(e)+1e-9;}
@@ -1057,6 +1065,9 @@ function typed(str){
     if(m=s.match(new RegExp('^[rR]\\s*'+N+'$'))){makeCircle(Math.abs(+m[1]));return;}
     if(m=s.match(new RegExp('^'+N+'$'))){makeCircle(Math.abs(+m[1])/2);return;}
   }
+  if(T.name==='arc'&&n===2&&!T.atan&&(m=s.match(new RegExp('^[rR]?\\s*'+N+'$')))){
+    const a=arc2R(T.pts[0],T.pts[1],+m[1],T.side);if(!a){flash('Rは2点間の半分以上にしてください');return;}
+    snapshot();add(a);save();T.pts=[];T.side=null;updPrompt();refresh();return;}
   if(T.name==='rotate'&&n===1&&(m=s.match(new RegExp('^'+N+'$')))){rotateBy(+m[1]*Math.PI/180);return;}
   if(T.name==='dim'&&n===2&&(m=s.match(new RegExp('^'+N+'$')))){
     const [a,b]=T.pts,off=+m[1];let q;
@@ -1103,6 +1114,8 @@ function draw(){
   if(T.name==='line'&&T.per)drawEnt({t:'line',x1:T.per.a.x,y1:T.per.a.y,x2:T.per.b.x,y2:T.per.b.y},'#f08a24',2.2);
   if(T.name==='dima'&&T.s1){[T.s1,T.s2].forEach(q=>q&&drawEnt({t:'line',x1:q.a.x,y1:q.a.y,x2:q.b.x,y2:q.b.y},'#f08a24',2.2));}
   // preview
+  if(!cursor&&T.name==='arc'&&T.pts.length===2&&!T.atan&&arcRIn()!=null){const a=arc2R(T.pts[0],T.pts[1],arcRIn(),T.side);
+    if(a){ctx.setLineDash([5,4]);drawEnt(a,SELC,1.4);ctx.setLineDash([]);}}
   if(cursor){
     ctx.setLineDash([5,4]);
     const c=cursor,pts=T.pts,col=SELC;
@@ -1110,7 +1123,7 @@ function draw(){
     if(T.name==='line'&&pts.length){const s0=lineStart(c);if(s0)pv({t:'line',x1:s0.x,y1:s0.y,x2:c.x,y2:c.y});}
     if(T.name==='rect'&&pts.length){const a=pts[0];pv({t:'poly',closed:true,pts:[[a.x,a.y],[c.x,a.y],[c.x,c.y],[a.x,c.y]]});}
     if(T.name==='circle'&&pts.length)pv({t:'circle',cx:pts[0].x,cy:pts[0].y,r:dist(pts[0],c)});
-    if(T.name==='arc'&&pts.length===2){const a=arc3(pts[0],pts[1],c);if(a)pv(a);}
+    if(T.name==='arc'&&pts.length===2){T.side=P(c.x,c.y);const a=arcRIn()!=null?arc2R(pts[0],pts[1],arcRIn(),c):arc3(pts[0],pts[1],c);if(a)pv(a);}
     if(T.name==='arc'&&T.atan&&pts.length===1){const a=arcTanTo(c);if(a)pv(a);}
     else if(T.name==='arc'&&pts.length===1&&c.k==='tan'){const a=arcTanEnd(pts[0],c);if(a)pv(a);}
     else if(T.name==='arc'&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
@@ -1492,6 +1505,7 @@ $('okB').onclick=()=>{lineLA();if(TOUCH)kpClose();};
 ['lenIn','angIn','cin'].forEach(id=>$(id).addEventListener('focus',e=>setTimeout(()=>{if(e.target._noSel){e.target._noSel=false;return;}e.target.select();},0)));
 $('dimK').onclick=()=>{dimKind={a:'h',h:'v',v:'a'}[dimKind];updPrompt();draw();};
 function cinEnter(){const el=$('cin'),v=el.value;el.value='';typed(v);}
+$('cin').addEventListener('input',()=>draw());
 $('cin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();cinEnter();}});
 /* on-screen numeric keypad: opens every time an input is tapped (touch devices) */
 const TOUCH=matchMedia('(pointer:coarse)').matches;
@@ -1520,8 +1534,8 @@ $('kp').querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e
     kpClose();return;
   }
   const a=el.selectionStart??el.value.length,z=el.selectionEnd??a;
-  if(k==='bs'){const s=a===z?Math.max(0,a-1):a;el.value=el.value.slice(0,s)+el.value.slice(z);el.setSelectionRange(s,s);updPrompt();return;}
-  el.value=el.value.slice(0,a)+k+el.value.slice(z);el.setSelectionRange(a+k.length,a+k.length);updPrompt();
+  if(k==='bs'){const s=a===z?Math.max(0,a-1):a;el.value=el.value.slice(0,s)+el.value.slice(z);el.setSelectionRange(s,s);updPrompt();draw();return;}
+  el.value=el.value.slice(0,a)+k+el.value.slice(z);el.setSelectionRange(a+k.length,a+k.length);updPrompt();draw();
 }));
 function updHand(){$('handB').innerHTML='タッチのずらし：'+(opt.hand==='l'?'左手用':'右手用')+'<small>長押し・ドラッグ時、点を指の'+(opt.hand==='l'?'右':'左')+'50px・上40pxに出す（タップで切替）</small>';}
 updHand();
