@@ -359,6 +359,12 @@ function snap(w,touch){
     ents.forEach(e=>{if((e.t==='circle'||e.t==='arc')){const d=entDist(w,e);if(d<cd){cd=d;ce=e;}}});
     if(ce){const a=Math.atan2(w.y-ce.cy,w.x-ce.cx);return {x:ce.cx+ce.r*Math.cos(a),y:ce.cy+ce.r*Math.sin(a),k:'tan',e:ce};}
   }
+  // arc start on a line: put it exactly on the line (the arc will be tangent to it)
+  if(opt.osnap&&T.name==='arc'&&!T.pts.length){
+    let bq=null,bdq=tol;
+    ents.forEach(e=>{if(e.t==='line'||e.t==='poly')prims(e).forEach(q=>{const c=projSeg(w,q.a,q.b),d=dist(c,w);if(d<bdq){bdq=d;bq=c;}});});
+    if(bq)return {...bq,k:'tan'};
+  }
   let p={x:w.x,y:w.y,k:''};
   if(opt.ortho&&lastPt&&T.wantsOrtho&&!T.tan){if(Math.abs(p.x-lastPt.x)>Math.abs(p.y-lastPt.y))p.y=lastPt.y;else p.x=lastPt.x;}
   if(opt.gsnap){const g=gridStep()/2;p.x=Math.round(p.x/g)*g;p.y=Math.round(p.y/g)*g;}
@@ -475,7 +481,7 @@ function updPrompt(){
     line:n?(T.tan?'接線が通る点をタップ':lineAng()!=null&&!$('lenIn').value.trim()?`角度${fmt(lineAng()*180/Math.PI,2)}°固定：長さはタップ`:'終点をタップ／長さ・角度を入力'):'始点をタップ（円周で接線）',
     rect:n?'対角をタップ／@幅,高さ':'1つ目の角をタップ',
     circle:n?'直径を入力／円周をタップ':'中心をタップ',
-    arc:['始点','通過点','終点'][n]+'をタップ',
+    arc:n?(T.atan?'終点をタップ（接線の円弧）':['','通過点','終点'][n]+'をタップ'):'始点をタップ（線上で接線）',
     text:'文字の位置をタップ',
     cross:`タップで十字を追加（大きさ${fmt(crossSize,3)}）`,
     dim:['1点目をタップ','2点目をタップ','寸法線の位置をタップ'][n],
@@ -517,6 +523,8 @@ function point(p){ // a point was entered (tap or typed)
       if(!n){T.pts.push(p);break;}
       makeCircle(dist(T.pts[0],p));break;
     case 'arc':
+      if(!n){T.pts=[P(p.x,p.y)];const d=arcTanDirs(T.pts[0]);T.atan=d.length?d:null;break;}
+      if(T.atan){const a=arcTanTo(p);if(!a){flash('接線上の点は選べません');return;}snapshot();add(a);save();T.pts=[];T.atan=null;break;}
       T.pts.push(p);
       if(T.pts.length===3){const a=arc3(...T.pts);if(a){snapshot();add(a);save();}T.pts=[];}
       break;
@@ -692,6 +700,39 @@ function arc3(a,b,c){
   const ccw=normA(B-A)<=normA(C-A);
   return ccw?{t:'arc',cx:ux,cy:uy,r,a0:A,a1:C}:{t:'arc',cx:ux,cy:uy,r,a0:C,a1:A};
 }
+function projSeg(w,a,b){const dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy;const t=L2?Math.max(0,Math.min(1,((w.x-a.x)*dx+(w.y-a.y)*dy)/L2)):0;return P(a.x+t*dx,a.y+t*dy);}
+// directions an arc starting at s may leave in, tangent to the lines/arcs s lies on
+function arcTanDirs(s){
+  const eps=1e-6*Math.max(1,1/V.s),r=[];
+  ents.forEach(e=>{
+    if(e.t==='line'||e.t==='poly')prims(e).forEach(q=>{
+      if(dist(projSeg(s,q.a,q.b),s)>eps)return;
+      const L=dist(q.a,q.b);if(L<1e-12)return;const ux=(q.b.x-q.a.x)/L,uy=(q.b.y-q.a.y)/L;
+      if(dist(s,q.b)<eps)r.push(P(ux,uy));          // end of the segment: continue straight on
+      else if(dist(s,q.a)<eps)r.push(P(-ux,-uy));
+      else r.push(P(ux,uy),P(-ux,-uy));             // middle: either way
+    });
+    else if(e.t==='arc'){
+      const e0=P(e.cx+e.r*Math.cos(e.a0),e.cy+e.r*Math.sin(e.a0)),e1=P(e.cx+e.r*Math.cos(e.a1),e.cy+e.r*Math.sin(e.a1));
+      if(dist(s,e1)<eps)r.push(P(-Math.sin(e.a1),Math.cos(e.a1)));
+      else if(dist(s,e0)<eps)r.push(P(Math.sin(e.a0),-Math.cos(e.a0)));
+    }
+  });
+  return r;
+}
+// arc from s leaving in direction d (tangent), ending at c
+function arcTan(s,d,c){
+  const vx=c.x-s.x,vy=c.y-s.y,k=-d.y*vx+d.x*vy;if(Math.abs(k)<1e-9*Math.hypot(vx,vy)||Math.hypot(vx,vy)<1e-9)return null;
+  const r=(vx*vx+vy*vy)/(2*k),cx=s.x-d.y*r,cy=s.y+d.x*r;
+  const as=normA(Math.atan2(s.y-cy,s.x-cx)),ac=normA(Math.atan2(c.y-cy,c.x-cx));
+  return r>0?{t:'arc',cx,cy,r,a0:as,a1:ac}:{t:'arc',cx,cy,r:-r,a0:ac,a1:as};
+}
+// the tangent arc for the current arc tool state (direction that suits the end point best)
+function arcTanTo(c){
+  const s=T.pts[0];let bd=null,bv=-Infinity;
+  T.atan.forEach(d=>{const v=d.x*(c.x-s.x)+d.y*(c.y-s.y);if(v>bv){bv=v;bd=d;}});
+  return bd&&arcTan(s,bd,c);
+}
 // tangents: points on circle e where a line through q touches it
 function tanPts(e,q){
   const dx=q.x-e.cx,dy=q.y-e.cy,d=Math.hypot(dx,dy);if(d<=e.r+1e-9)return [];
@@ -751,7 +792,7 @@ function pick(p,filter){
   return best;
 }
 function cancel(){
-  if(T.pts.length||T.ent){T.pts=[];T.ent=null;T.tan=null;lastPt=null;updPrompt();refresh();return;}
+  if(T.pts.length||T.ent){T.pts=[];T.ent=null;T.tan=null;T.atan=null;lastPt=null;updPrompt();refresh();return;}
   if(T.name!=='select'){setTool('select');return;}
   sel.clear();refresh();
 }
@@ -821,7 +862,8 @@ function draw(){
     if(T.name==='rect'&&pts.length){const a=pts[0];pv({t:'poly',closed:true,pts:[[a.x,a.y],[c.x,a.y],[c.x,c.y],[a.x,c.y]]});}
     if(T.name==='circle'&&pts.length)pv({t:'circle',cx:pts[0].x,cy:pts[0].y,r:dist(pts[0],c)});
     if(T.name==='arc'&&pts.length===2){const a=arc3(pts[0],pts[1],c);if(a)pv(a);}
-    if(T.name==='arc'&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
+    if(T.name==='arc'&&T.atan&&pts.length===1){const a=arcTanTo(c);if(a)pv(a);}
+    else if(T.name==='arc'&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if(T.name==='dim'&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if(T.name==='dim'&&pts.length===2){ctx.setLineDash([]);drawEnt({t:'dim',k:dimKind,x1:pts[0].x,y1:pts[0].y,x2:pts[1].x,y2:pts[1].y,qx:c.x,qy:c.y},col,1.4);}
     if(T.name==='cross'){const h=crossSize/2;pv({t:'line',x1:c.x-h,y1:c.y,x2:c.x+h,y2:c.y});pv({t:'line',x1:c.x,y1:c.y-h,x2:c.x,y2:c.y+h});}
