@@ -43,6 +43,11 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #selp .kv b{font-variant-numeric:tabular-nums;}
 #selp .acts{display:flex;gap:5px;margin-top:7px;overflow-x:auto;scrollbar-width:none;}
 #selp .acts::-webkit-scrollbar{display:none;}
+#selp .acts[hidden]{display:none;}
+#selp .sty button{display:inline-flex;align-items:center;gap:4px;font-weight:500;}
+#selp .sty button.on{border-color:var(--accent);color:var(--accent);background:#eef5ff;}
+#selp .sty i{width:12px;height:12px;border-radius:3px;display:inline-block;}
+#selp .sty svg{width:26px;height:6px;}
 #selp .acts button{flex:1 0 auto;white-space:nowrap;padding:6px 9px;border:1px solid var(--border2);border-radius:8px;background:#fff;font:inherit;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;}
 #selp .acts button.del{color:var(--red);}
 #selp .acts button.go{background:var(--accent);border-color:var(--accent);color:#fff;}
@@ -80,8 +85,8 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   .sep{display:none;}
 }
 @media (orientation:portrait) and (min-width:360px){
-  .tools{grid-template-columns:repeat(10,1fr);}
-  .tb{font-size:8px;letter-spacing:-.6px;}
+  .tools{grid-template-columns:repeat(11,1fr);}
+  .tb{font-size:7.6px;letter-spacing:-.7px;}
 }
 /* menu */
 .mask{position:fixed;inset:0;background:rgba(26,35,51,.35);display:none;z-index:20;}
@@ -370,7 +375,7 @@ function snapCands(e){
 let lastPt=null;      // reference for relative input / ortho
 function gridStep(){const raw=24/V.s;const p=10**Math.floor(Math.log10(raw));const m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
 function snap(w,touch){
-  if(['corner','fillet','chamfer','trimdel','trimkeep','dima'].includes(T.name))return {x:w.x,y:w.y,k:''};
+  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima'].includes(T.name))return {x:w.x,y:w.y,k:''};
   const tol=(touch?22:12)/V.s;
   let best=null,bd=tol;
   if(opt.osnap){
@@ -489,15 +494,17 @@ const TOOLS=[
   ['cross','十字','<path d="M12 3v18M3 12h18"/>'],
   ['line','線','<path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/>'],
   ['offset','平行線','<path d="M4 16L16 4M8 20L20 8"/>'],
-  ['corner','角','<path d="M5 20V5h15"/><circle cx="5" cy="5" r="1.6" fill="currentColor"/>'],
-  ['fillet','コーナーR','<path d="M5 20v-8a7 7 0 0 1 7-7h8"/>'],
-  ['chamfer','C面取り','<path d="M5 20v-9l6-6h9"/>'],
-  ['trimdel','節間消し','<path d="M3 12h5M16 12h5M8 5v14M16 5v14"/><path d="M10 10l4 4M14 10l-4 4" stroke-width="1.4"/>'],
-  ['trimkeep','節間残し','<path d="M8 12h8" stroke-width="2.6"/><path d="M8 5v14M16 5v14"/><path d="M3 12h3M18 12h3" stroke-dasharray="1 2"/>'],
   ['rect','長方形','<rect x="4" y="6" width="16" height="12" rx="1"/>'],
   ['circle','円','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'],
   ['arc','円弧','<path d="M4 18a10 10 0 0 1 16 0"/>'],
   ['text','文字','<path d="M5 6h14M12 6v13"/>'],
+  ['|'],
+  ['corner','角','<path d="M5 20V5h15"/><circle cx="5" cy="5" r="1.6" fill="currentColor"/>'],
+  ['fillet','コーナーR','<path d="M5 20v-8a7 7 0 0 1 7-7h8"/>'],
+  ['chamfer','C面取り','<path d="M5 20v-9l6-6h9"/>'],
+  ['trimkeep','節間残し','<path d="M8 12h8" stroke-width="2.6"/><path d="M8 5v14M16 5v14"/><path d="M3 12h3M18 12h3" stroke-dasharray="1 2"/>'],
+  ['trimdel','節間消し','<path d="M3 12h5M16 12h5M8 5v14M16 5v14"/><path d="M10 10l4 4M14 10l-4 4" stroke-width="1.4"/>'],
+  ['extend','延長','<path d="M3 12h10"/><path d="M13 12h5" stroke-dasharray="2 2"/><path d="M20 5v14"/><path d="M15 9l3 3-3 3"/>'],
   ['|'],
   ['dim','寸法','<path d="M4 8v10M20 8v10M4 14h16M4 14l3-2M4 14l3 2M20 14l-3-2M20 14l-3 2"/>'],
   ['dimd','φ R C','<circle cx="12" cy="12" r="8"/><path d="M6 18L18 6"/>'],
@@ -509,6 +516,7 @@ const TOOLS=[
   ['T:gsnap','グリッド','<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>'],
 ];
 let T={name:'select',pts:[]};
+let selStyle=null; // 'col' | 'lt' while choosing a line colour / type for the selection
 let cursor=null;       // snapped world point
 let measureRes=null;
 function buildTools(){
@@ -526,7 +534,7 @@ function updTools(){
 }
 let dimKind='a';
 function setTool(name,extra){
-  T={name,pts:[],...(extra||{})};
+  T={name,pts:[],...(extra||{})};selStyle=null;
   T.wantsOrtho=['line','move','copy','rect'].includes(name);
   lastPt=null;measureRes=name==='measure'?measureRes:null;
   if(name!=='select'&&!['move','copy','rotate','mirror'].includes(name))sel.clear();
@@ -549,6 +557,7 @@ function updPrompt(){
     corner:T.ent?'2本目の線をタップ':'角の近く／1本目の線をタップ',
     fillet:T.ent?'2つ目の線・円をタップ':`R${fmt(filletR,3)}：角の近く／1つ目の線・円`,
     chamfer:T.ent?'2本目の線をタップ':`C${fmt(chamferC,3)}：角の近く／1本目の線`,
+    extend:'延ばしたい線・円弧の端の近くをタップ',
     trimdel:'消したい区間をタップ',
     trimkeep:'残したい区間をタップ',
     offset:T.ent?(T.dist==null?'置く位置をタップ':`距離${fmt(T.dist,3)}：側をタップ`):(T.dist==null?'元の線・円をタップ':`距離${fmt(T.dist,3)}：元の線・円をタップ`),
@@ -642,6 +651,10 @@ function point(p){ // a point was entered (tap or typed)
       const ok=T.ent.t==='line'&&e2.t==='line'?doCorner(T.ent,T.p1,e2,p,mode,val):filletAny(T.ent,T.p1,e2,p,val);
       if(ok){if(snap0){undoS.push(snap0);redoS=[];updUndo();}save();}
       T.ent=null;T.exploded=false;if(!ok){refresh();return;}break;}
+    case 'extend':{
+      const e=pick(p,e=>e.t==='line'||e.t==='arc');if(!e){flash('線・円弧をタップしてください');return;}
+      const snap0=JSON.stringify(ents);if(!extendAt(e,p)){ents=JSON.parse(snap0);return;}
+      undoS.push(snap0);redoS=[];updUndo();save();break;}
     case 'offset':
       if(!T.ent){const e=pick(p,e=>['line','circle','arc','poly'].includes(e.t));if(e)T.ent=e;break;}
       {const d=T.dist??offDist(T.ent,p);if(!(d>1e-9)){flash('図形から離れた所をタップ');return;}
@@ -701,6 +714,27 @@ function trimAt(e,p,keep){
     if(keep){if(lo<=0&&hi>=sw){flash('交わる線がないので、そのままです');return false;}replace([part(lo,hi)]);}
     else{const r=[];if(lo>eps)r.push(part(0,lo));if(hi<sw-eps)r.push(part(hi,sw));replace(r);}
     return true;
+  }
+  return false;
+}
+// lengthen a line / arc at the end nearer p up to the first line / circle / arc it meets
+function extendAt(e,p){
+  const others=ents.filter(o=>o!==e&&['line','poly','circle','arc'].includes(o.t)).flatMap(prims);
+  if(e.t==='line'){
+    const A=P(e.x1,e.y1),B=P(e.x2,e.y2),L=dist(A,B);if(L<1e-12)return false;
+    const atB=dist(p,B)<=dist(p,A),E=atB?B:A,F=atB?A:B,u=P((E.x-F.x)/L,(E.y-F.y)/L),BIG=1e5;
+    const ray={k:'s',a:E,b:P(E.x+u.x*BIG,E.y+u.y*BIG)};let best=null,bt=Infinity;
+    others.forEach(o=>inter(ray,o).forEach(c=>{const t=(c.x-E.x)*u.x+(c.y-E.y)*u.y;if(t>1e-7&&t<bt){bt=t;best=c;}}));
+    if(!best){flash('延ばした先に交わる線がありません');return false;}
+    if(atB){e.x2=best.x;e.y2=best.y;}else{e.x1=best.x;e.y1=best.y;}return true;
+  }
+  if(e.t==='arc'){
+    const at=a=>P(e.cx+e.r*Math.cos(a),e.cy+e.r*Math.sin(a)),sw=arcSweep(e),atEnd=dist(p,at(e.a1))<=dist(p,at(e.a0));
+    const full={k:'c',c:P(e.cx,e.cy),r:e.r};let bd=Infinity;
+    others.forEach(o=>inter(full,o).forEach(c=>{const a=Math.atan2(c.y-e.cy,c.x-e.cx);const d=atEnd?normA(a-e.a1):normA(e.a0-a);
+      if(d>1e-7&&d<TAU-sw-1e-7&&d<bd)bd=d;}));
+    if(bd===Infinity){flash('延ばした先に交わる線がありません');return false;}
+    if(atEnd)e.a1=normA(e.a1+bd);else e.a0=normA(e.a0-bd);return true;
   }
   return false;
 }
@@ -1017,7 +1051,7 @@ function draw(){
     const o=toS(0,0);ctx.strokeStyle='#f3b5bd';ctx.beginPath();ctx.moveTo(o.x,0);ctx.lineTo(o.x,H);ctx.stroke();
     ctx.strokeStyle='#b5d3f3';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
   }
-  ents.forEach(e=>drawEnt(e,sel.has(e.id)?'#1a7fe8':(e.t==='dim'||e.t==='dimd'||e.t==='dima')?'#0e9e8a':'#1a2333',sel.has(e.id)?2.4:1.6));
+  ents.forEach(e=>drawEnt(e,sel.has(e.id)?'#1a7fe8':e.col?colOf(e.col).c:(e.t==='dim'||e.t==='dimd'||e.t==='dima')?'#0e9e8a':'#1a2333',sel.has(e.id)?2.4:1.6));
   if(['offset','corner','fillet','chamfer'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
   // what the first point was taken on (stays visible after the finger is lifted)
   if(T.name==='line'&&T.tan)drawEnt(T.tan.e,'#f08a24',2.2);
@@ -1084,6 +1118,12 @@ function draw(){
   }
   $('coord').textContent=cursor?`X ${fmt(cursor.x,2)}  Y ${fmt(cursor.y,2)}`:'';
 }
+// line colours / line types (k is stored on the entity as col / lt; '' = default)
+const LCOL=[{k:'',n:'黒',c:'#1a2333',aci:7},{k:'r',n:'赤',c:'#e03131',aci:1},{k:'b',n:'青',c:'#1c62d6',aci:5},{k:'g',n:'緑',c:'#2b9a3e',aci:3},{k:'o',n:'橙',c:'#e8590c',aci:30},{k:'m',n:'紫',c:'#9c36b5',aci:6}];
+const LTYP=[{k:'',n:'実線',d:[],dxf:'CONTINUOUS',pat:[]},{k:'da',n:'破線',d:[9,5],dxf:'DASHED',pat:[3,-1.5]},
+  {k:'ce',n:'一点鎖線',d:[16,4,2,4],dxf:'CENTER',pat:[8,-1.5,1,-1.5]},{k:'ph',n:'二点鎖線',d:[16,4,2,3,2,4],dxf:'PHANTOM',pat:[8,-1.5,1,-1.5,1,-1.5]}];
+const colOf=k=>(LCOL.find(c=>c.k===k)||LCOL[0]);
+const ltOf=k=>(LTYP.find(c=>c.k===k)||LTYP[0]);
 function snapMark(k,s){ // snap kind symbol at screen point s (stroke style set by caller)
   if(k==='end'){ctx.strokeRect(s.x-6,s.y-6,12,12);}
   else if(k==='mid'){ctx.beginPath();ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x+7,s.y+5);ctx.lineTo(s.x-7,s.y+5);ctx.closePath();ctx.stroke();}
@@ -1105,6 +1145,10 @@ function label(txt,s,ang,col){
   ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(-w/2-2,-17,w+4,15);ctx.fillStyle=col;ctx.fillText(txt,-w/2,-5);ctx.restore();
 }
 function drawEnt(e,col,lw){
+  if(!e.lt)return drawEnt0(e,col,lw);
+  const o=ctx.getLineDash();ctx.setLineDash(ltOf(e.lt).d);drawEnt0(e,col,lw);ctx.setLineDash(o);
+}
+function drawEnt0(e,col,lw){
   ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.lineJoin='round';ctx.lineCap='round';
   if(e.t==='line'){const a=toS(e.x1,e.y1),b=toS(e.x2,e.y2);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
   else if(e.t==='poly'){ctx.beginPath();e.pts.forEach((p,i)=>{const s=toS(p[0],p[1]);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y);});if(e.closed)ctx.closePath();ctx.stroke();}
@@ -1209,16 +1253,24 @@ function updSel(){
     if(list.length>1&&m.area!=null)h+=kv('面積（穴を除く）',fmt(m.area,2));
     if(m.b)h+=kv('外形 幅×高さ',`${fmt(m.b.x2-m.b.x1,3)} × ${fmt(m.b.y2-m.b.y1,3)}`);
   }
-  h+=`</div><div class="acts"><button data-a="move">移動</button><button data-a="copy">コピー</button><button data-a="rotate">回転</button><button data-a="mirror">ミラー</button>`+
+  if(selStyle){const cur=list[0][selStyle]||'';
+    h+=`</div><div class="acts sty">`+(selStyle==='col'?LCOL.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><i style="background:${c.c}"></i>${c.n}</button>`).join(''):
+      LTYP.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><svg viewBox="0 0 30 6"><path d="M1 3h28" stroke="currentColor" stroke-width="1.6" stroke-dasharray="${c.d.map(x=>x/2).join(' ')}"/></svg>${c.n}</button>`).join(''))+`<button data-s="x">戻る</button>`;
+  }
+  h+=`</div><div class="acts"${selStyle?' hidden':''}><button data-a="move">移動</button><button data-a="copy">コピー</button><button data-a="rotate">回転</button><button data-a="mirror">ミラー</button>`+
     (list.length===1&&list[0].t==='circle'?'<button data-a="dia">直径変更</button>':'')+
     (list.length===1&&list[0].t==='text'?'<button data-a="edit">文字変更</button>':'')+
-    `<button data-a="del" class="del">削除</button>`+(m.geo?'<button data-a="press" class="go">プレス計算へ</button>':'')+`</div>`;
+    `<button data-a="col">線色</button><button data-a="lt">線種</button><button data-a="del" class="del">削除</button>`+(m.geo?'<button data-a="press" class="go">プレス計算へ</button>':'')+`</div>`;
   el.innerHTML=h;
   $('selX').onclick=()=>{sel.clear();refresh();};
-  el.querySelectorAll('.acts button').forEach(b=>b.onclick=()=>selAction(b.dataset.a));
+  el.querySelectorAll('.acts button[data-a]').forEach(b=>b.onclick=()=>selAction(b.dataset.a));
+  el.querySelectorAll('.acts button[data-s]').forEach(b=>b.onclick=()=>{const v=b.dataset.s;
+    if(v!=='x'){snapshot();list.forEach(e=>{if(v)e[selStyle]=v;else delete e[selStyle];});save();}
+    selStyle=null;refresh();});
 }
 function selAction(a){
   const list=selEnts();
+  if(a==='col'||a==='lt'){selStyle=a;updSel();return;}
   if(a==='del'){snapshot();ents=ents.filter(e=>!sel.has(e.id));sel.clear();save();refresh();return;}
   if(a==='dia'){const e=list[0];const v=num(prompt('直径',fmt(e.r*2,3).replace(/,/g,'')));if(v>0){snapshot();e.r=v/2;ents.filter(d=>d.t==='dimd'&&Math.abs(d.cx-e.cx)<1e-9&&Math.abs(d.cy-e.cy)<1e-9).forEach(d=>d.r=v/2);save();refresh();}return;}
   if(a==='edit'){const e=list[0];const s=prompt('文字',e.s);if(s){snapshot();e.s=s;save();refresh();}return;}
@@ -1325,16 +1377,20 @@ function toDXF(){
   g(0,'SECTION');g(2,'HEADER');g(9,'$ACADVER');g(1,'AC1009');g(9,'$INSUNITS');g(70,4);g(0,'ENDSEC');
   g(0,'SECTION');g(2,'TABLES');g(0,'TABLE');g(2,'LAYER');g(70,2);
   [['0',7],['DIM',3]].forEach(([n,c])=>{g(0,'LAYER');g(2,n);g(70,0);g(62,c);g(6,'CONTINUOUS');});
+  g(0,'ENDTAB');
+  g(0,'TABLE');g(2,'LTYPE');g(70,LTYP.length);
+  LTYP.forEach(t=>{g(0,'LTYPE');g(2,t.dxf);g(70,0);g(3,t.n);g(72,65);g(73,t.pat.length);g(40,f(t.pat.reduce((a,b)=>a+Math.abs(b),0)));t.pat.forEach(x=>g(49,f(x)));});
   g(0,'ENDTAB');g(0,'ENDSEC');
   g(0,'SECTION');g(2,'ENTITIES');
-  const line=(a,b,l='0')=>{g(0,'LINE');g(8,l);g(10,f(a.x));g(20,f(a.y));g(30,0);g(11,f(b.x));g(21,f(b.y));g(31,0);};
+  const sty=e=>{if(!e)return;if(e.col)g(62,colOf(e.col).aci);if(e.lt)g(6,ltOf(e.lt).dxf);};
+  const line=(a,b,l='0',e)=>{g(0,'LINE');g(8,l);sty(e);g(10,f(a.x));g(20,f(a.y));g(30,0);g(11,f(b.x));g(21,f(b.y));g(31,0);};
   const text=(p,h,s,rot=0,l='0')=>{g(0,'TEXT');g(8,l);g(10,f(p.x));g(20,f(p.y));g(30,0);g(40,f(h));g(1,s);if(rot)g(50,f(rot));};
   const arrowL=(tip,ang,sz,l)=>{[ang+Math.PI-0.3,ang+Math.PI+0.3].forEach(a=>line(tip,P(tip.x+sz*Math.cos(a),tip.y+sz*Math.sin(a)),l));};
   ents.forEach(e=>{
-    if(e.t==='line')line(P(e.x1,e.y1),P(e.x2,e.y2));
-    else if(e.t==='circle'){g(0,'CIRCLE');g(8,'0');g(10,f(e.cx));g(20,f(e.cy));g(30,0);g(40,f(e.r));}
-    else if(e.t==='arc'){g(0,'ARC');g(8,'0');g(10,f(e.cx));g(20,f(e.cy));g(30,0);g(40,f(e.r));g(50,f(e.a0*180/Math.PI));g(51,f(e.a1*180/Math.PI));}
-    else if(e.t==='poly'){g(0,'POLYLINE');g(8,'0');g(66,1);g(70,e.closed?1:0);g(10,0);g(20,0);g(30,0);
+    if(e.t==='line')line(P(e.x1,e.y1),P(e.x2,e.y2),'0',e);
+    else if(e.t==='circle'){g(0,'CIRCLE');g(8,'0');sty(e);g(10,f(e.cx));g(20,f(e.cy));g(30,0);g(40,f(e.r));}
+    else if(e.t==='arc'){g(0,'ARC');g(8,'0');sty(e);g(10,f(e.cx));g(20,f(e.cy));g(30,0);g(40,f(e.r));g(50,f(e.a0*180/Math.PI));g(51,f(e.a1*180/Math.PI));}
+    else if(e.t==='poly'){g(0,'POLYLINE');g(8,'0');sty(e);g(66,1);g(70,e.closed?1:0);g(10,0);g(20,0);g(30,0);
       e.pts.forEach(p=>{g(0,'VERTEX');g(8,'0');g(10,f(p[0]));g(20,f(p[1]));g(30,0);});g(0,'SEQEND');g(8,'0');}
     else if(e.t==='text')text(P(e.x,e.y),e.h||3.5,e.s);
     else if(e.t==='dim'){const d=dimGeom(e),h=2.5,ang=Math.atan2(d.d2.y-d.d1.y,d.d2.x-d.d1.x);
@@ -1367,7 +1423,7 @@ function fromDXF(txt){
     if(c===0&&v==='SECTION'){const nm=pairs[i+1]&&pairs[i+1][1];inEnt=nm==='ENTITIES';i+=2;continue;}
     if(c===0&&v==='ENDSEC'){inEnt=false;i++;continue;}
     if(!inEnt||c!==0){i++;continue;}
-    const pr=read();
+    const pr=read();const n0=out.length;
     if(v==='LINE')out.push({t:'line',x1:get(pr,10),y1:get(pr,20),x2:get(pr,11),y2:get(pr,21)});
     else if(v==='CIRCLE')out.push({t:'circle',cx:get(pr,10),cy:get(pr,20),r:get(pr,40)});
     else if(v==='ARC')out.push({t:'arc',cx:get(pr,10),cy:get(pr,20),r:get(pr,40),a0:normA(get(pr,50)*Math.PI/180),a1:normA(get(pr,51)*Math.PI/180)});
@@ -1378,6 +1434,8 @@ function fromDXF(txt){
       if(i<pairs.length&&pairs[i][1]==='SEQEND')read();
       if(pts.length>1)out.push({t:'poly',pts,closed});}
     else if(v==='TEXT'||v==='MTEXT'){const s=gets(pr,1).replace(/\\P/g,' ').replace(/%%[cC]/g,'φ');if(s)out.push({t:'text',x:get(pr,10),y:get(pr,20),s,h:get(pr,40,3.5)});}
+    if(out.length>n0){const e=out[out.length-1],ci=get(pr,62,0),lt=gets(pr,6).toUpperCase();
+      const c=LCOL.find(c=>c.aci===ci&&c.k);if(c)e.col=c.k;const t=LTYP.find(t=>t.k&&t.dxf===lt);if(t)e.lt=t.k;}
   }
   return out;
 }
