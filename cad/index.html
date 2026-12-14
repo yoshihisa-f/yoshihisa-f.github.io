@@ -16,7 +16,8 @@
   --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;--accent:#1a7fe8;--red:#e8334a;--dim:#0e9e8a;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-html,body{height:100%;overflow:hidden;}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;}
+body{position:fixed;inset:0;}
 body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:14px;display:flex;flex-direction:column;
   -webkit-user-select:none;user-select:none;}
 .hdr{flex-shrink:0;padding:calc(30px + env(safe-area-inset-top)) 10px 8px 14px;background:var(--accent);color:#fff;
@@ -196,6 +197,7 @@ function add(e){e.id=uid++;ents.push(e);return e;}
 
 /* ═════════ view ═════════ */
 function resize(){
+  if(window.scrollX||window.scrollY)window.scrollTo(0,0);
   const r=$('wrap').getBoundingClientRect();DPR=window.devicePixelRatio||1;
   W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);draw();
 }
@@ -939,7 +941,10 @@ $('dxfIn').addEventListener('change',e=>{
 });
 window.addEventListener('resize',resize);
 if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe($('wrap'));
-window.addEventListener('orientationchange',()=>setTimeout(resize,250));
+window.addEventListener('orientationchange',()=>{setTimeout(resize,250);setTimeout(resize,700);});
+// iOS can leave the page scrolled after the keyboard or a rotation: pull it back
+window.addEventListener('scroll',()=>{if(window.scrollX||window.scrollY)window.scrollTo(0,0);});
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(resize,50));
 // start in landscape where the browser allows it (iPhone Safari does not); otherwise hint once
 try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
 if(matchMedia('(orientation:portrait) and (pointer:coarse)').matches){
