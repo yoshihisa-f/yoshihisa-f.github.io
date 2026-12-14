@@ -501,7 +501,7 @@ function guideAt(w,tol){
 }
 
 /* ═════════ transforms ═════════ */
-function xform(e,f,flip){ // f: point→point (rigid)
+function xform(e,f,flip,k=1){ // f: point→point (rigid, or uniform scale by k)
   const n=JSON.parse(JSON.stringify(e));
   const tp=(x,y)=>{const p=f(P(x,y));return [p.x,p.y];};
   switch(n.t){
@@ -521,9 +521,13 @@ function xform(e,f,flip){ // f: point→point (rigid)
       const c=f(P(e.cx,e.cy)),q=f(P(e.cx+Math.cos(e.ang),e.cy+Math.sin(e.ang)));n.cx=c.x;n.cy=c.y;n.ang=Math.atan2(q.y-c.y,q.x-c.x);break;}
     case 'text':[n.x,n.y]=tp(e.x,e.y);break;
   }
+  if(k!==1){ // sizes that are not points
+    if(n.r!=null)n.r*=k;if(n.qd!=null)n.qd*=k;if(n.L0!=null){n.L0*=k;n.L1*=k;}
+    if(n.t==='dimd'&&n.k==='c')n.v*=k;if(n.t==='text')n.h=(n.h||3.5)*k;}
   return n;
 }
 const fMove=(dx,dy)=>p=>P(p.x+dx,p.y+dy);
+const fScale=(c,k)=>p=>P(c.x+(p.x-c.x)*k,c.y+(p.y-c.y)*k);
 const fRot=(c,a)=>p=>{const x=p.x-c.x,y=p.y-c.y;return P(c.x+x*Math.cos(a)-y*Math.sin(a),c.y+x*Math.sin(a)+y*Math.cos(a));};
 const fMir=(a,b)=>p=>{const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,t=((p.x-a.x)*dx+(p.y-a.y)*dy)/l;const fx=a.x+t*dx,fy=a.y+t*dy;return P(2*fx-p.x,2*fy-p.y);};
 
@@ -638,7 +642,7 @@ function setTool(name,extra){
   T={name,pts:[],...(extra||{})};selStyle=null;
   T.wantsOrtho=['line','move','copy','rect'].includes(name);
   lastPt=null;measureRes=name==='measure'?measureRes:null;
-  if(name!=='select'&&!['move','copy','rotate','mirror','dimpos'].includes(name))sel.clear();
+  if(name!=='select'&&!['move','copy','rotate','scale','mirror','dimpos'].includes(name))sel.clear();
   updTools();updPrompt();refresh();
 }
 function updPrompt(){
@@ -667,6 +671,7 @@ function updPrompt(){
     move:n?'移動先をタップ／@dx,dy':'基点をタップ',
     copy:n?'コピー先をタップ／@dx,dy':'基点をタップ',
     rotate:n?'角度を入力／方向をタップ':'回転の中心をタップ',
+    scale:n?'倍率を入力（2、0.5、1/2 など）':'拡大縮小の基準点をタップ',
     mirror:n?'対称軸の2点目をタップ':'対称軸の1点目をタップ',
   };
   p=H[T.name]||'';
@@ -769,6 +774,9 @@ function point(p){ // a point was entered (tap or typed)
       if(!n){T.pts.push(p);break;}
       {const dx=p.x-T.pts[0].x,dy=p.y-T.pts[0].y;snapshot();const f=fMove(dx,dy);applySel(f,T.name==='copy');}
       setTool('select');return;
+    case 'scale':
+      if(!n){T.pts.push(p);setTimeout(()=>{if(!TOUCH)$('cin').focus();},0);break;}
+      return;
     case 'rotate':
       if(!n){T.pts.push(p);break;}
       rotateBy(Math.atan2(p.y-T.pts[0].y,p.x-T.pts[0].x));return;
@@ -938,6 +946,10 @@ function chamferOf(l){
   return {v:L/Math.SQRT2,ang:Math.atan2(n.y,n.x)};
 }
 function makeCircle(r){if(!(r>0))return;snapshot();add({t:'circle',cx:T.pts[0].x,cy:T.pts[0].y,r});save();T.pts=[];lastPt=null;updPrompt();refresh();}
+function scaleBy(k){if(!(k>0)){flash('倍率は0より大きい数で入力してください');return;}snapshot();applySel(fScale(T.pts[0],k),false,false,k);$('cin').value='';setTool('select');}
+// factor typed in the number box: 2, 0.5, 1/2, ×3 …
+function scaleIn(str){const t=(str??$('cin').value).trim().replace(/[０-９．／]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/^[x×*]/i,'');
+  let m=t.match(/^(\d*\.?\d+)\s*\/\s*(\d*\.?\d+)$/);if(m)return +m[1]/+m[2];m=t.match(/^(\d*\.?\d+)$/);return m?+m[1]:null;}
 function rotateBy(a){snapshot();applySel(fRot(T.pts[0],a),false);setTool('select');}
 function arc3(a,b,c){
   const d=2*(a.x*(b.y-c.y)+b.x*(c.y-a.y)+c.x*(a.y-b.y));if(Math.abs(d)<1e-12)return null;
@@ -1085,9 +1097,9 @@ function lineLA(){
   point(P(o.x+L*Math.cos(a),o.y+L*Math.sin(a)));
   $('lenIn').value='';
 }
-function applySel(f,copy,flip){
+function applySel(f,copy,flip,k){
   const ids=[...sel];const newIds=[];
-  ids.forEach(id=>{const i=ents.findIndex(e=>e.id===id);if(i<0)return;const n=xform(ents[i],f,flip);
+  ids.forEach(id=>{const i=ents.findIndex(e=>e.id===id);if(i<0)return;const n=xform(ents[i],f,flip,k);
     if(copy){add(n);newIds.push(n.id);}else{n.id=ents[i].id;ents[i]=n;}});
   if(copy&&!flip){sel=new Set(newIds);}
   save();
@@ -1126,6 +1138,7 @@ function typed(str){
   if(T.name==='arc'&&n===2&&!T.atan&&(m=s.match(new RegExp('^[rR]?\\s*'+N+'$')))){
     const a=arc2R(T.pts[0],T.pts[1],+m[1],T.side);if(!a){flash('Rは2点間の半分以上にしてください');return;}
     snapshot();add(a);save();T.pts=[];T.side=null;updPrompt();refresh();return;}
+  if(T.name==='scale'&&n===1){const k=scaleIn(s);if(k!=null){scaleBy(k);return;}}
   if(T.name==='rotate'&&n===1&&(m=s.match(new RegExp('^'+N+'$')))){rotateBy(+m[1]*Math.PI/180);return;}
   if(T.name==='dim'&&n===2&&(m=s.match(new RegExp('^'+N+'$')))){
     const [a,b]=T.pts,off=+m[1];let q;
@@ -1172,6 +1185,8 @@ function draw(){
   if(T.name==='line'&&T.per)drawEnt({t:'line',x1:T.per.a.x,y1:T.per.a.y,x2:T.per.b.x,y2:T.per.b.y},'#f08a24',2.2);
   if(T.name==='dima'&&T.s1){[T.s1,T.s2].forEach(q=>q&&drawEnt({t:'line',x1:q.a.x,y1:q.a.y,x2:q.b.x,y2:q.b.y},'#f08a24',2.2));}
   // preview
+  if(T.name==='scale'&&T.pts.length===1){const k=scaleIn();if(k>0){ctx.setLineDash([5,4]);const f=fScale(T.pts[0],k);
+    ents.filter(e=>sel.has(e.id)).forEach(e=>drawEnt(xform(e,f,false,k),SELC,1.4));ctx.setLineDash([]);}}
   if(!cursor&&T.name==='arc'&&T.pts.length===2&&!T.atan&&arcRIn()!=null){const a=arc2R(T.pts[0],T.pts[1],arcRIn(),T.side);
     if(a){ctx.setLineDash([5,4]);drawEnt(a,SELC,1.4);ctx.setLineDash([]);}}
   if(cursor){
@@ -1367,7 +1382,7 @@ function updSel(){
     h+=`</div><div class="acts sty">`+(selStyle==='col'?LCOL.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><i style="background:${c.c}"></i>${c.n}</button>`).join(''):
       LTYP.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><svg viewBox="0 0 30 6"><path d="M1 3h28" stroke="currentColor" stroke-width="1.6" stroke-dasharray="${c.d.map(x=>x/2).join(' ')}"/></svg>${c.n}</button>`).join(''))+`<button data-s="x">戻る</button>`;
   }
-  h+=`</div><div class="acts"${selStyle?' hidden':''}><button id="selX">✕</button><button data-a="move">移動</button><button data-a="copy">コピー</button><button data-a="rotate">回転</button><button data-a="mirror">ミラー</button>`+
+  h+=`</div><div class="acts"${selStyle?' hidden':''}><button id="selX">✕</button><button data-a="move">移動</button><button data-a="copy">コピー</button><button data-a="rotate">回転</button><button data-a="scale">拡大縮小</button><button data-a="mirror">ミラー</button>`+
     (list.length===1&&list[0].t==='circle'?'<button data-a="dia">直径変更</button>':'')+
     (list.length===1&&list[0].t==='text'?'<button data-a="edit">文字変更</button>':'')+
     (list.length===1&&isDim(list[0])?'<button data-a="dimpos">寸法位置</button><button data-a="dimtxt">寸法文字</button>':'')+
