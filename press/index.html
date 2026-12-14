@@ -45,6 +45,7 @@ input,select{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text
   border:1px solid var(--border2);border-radius:8px;padding:7px 9px;outline:none;-webkit-appearance:none;appearance:none;}
 select{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a90a8' stroke-width='2.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center/16px;padding-right:28px;}
 input:focus,select:focus{border-color:var(--accent);background:#fff;}
+.cadsrc[hidden]{display:none;}
 .cadsrc{display:flex;gap:10px;align-items:center;border-color:var(--accent);background:#f2f8ff;}
 .cadsrc svg{flex-shrink:0;width:84px;height:64px;background:#fff;border:1px solid var(--border);border-radius:8px;}
 .cadsrc .tx{flex:1;min-width:0;font-size:12px;line-height:1.5;}
@@ -69,12 +70,6 @@ input:focus,select:focus{border-color:var(--accent);background:#fff;}
 .seg button.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(26,35,51,.12);}
 .pic{margin-top:10px;background:var(--bg);border-radius:8px;padding:8px;text-align:center;}
 .pic svg{max-width:100%;height:auto;max-height:240px;}
-table.ref{width:100%;border-collapse:collapse;font-size:12px;}
-table.ref th,table.ref td{padding:5px 4px;border-bottom:1px solid var(--border);text-align:left;}
-table.ref th{color:var(--muted);font-weight:500;}
-table.ref td.n{text-align:right;font-variant-numeric:tabular-nums;}
-details summary{cursor:pointer;font-size:12px;color:var(--muted);}
-details[open] summary{margin-bottom:6px;}
 </style>
 </head>
 <body>
@@ -85,7 +80,6 @@ details[open] summary{margin-bottom:6px;}
   </div>
   <div class="tabs">
     <button class="tab" data-tab="shear">せん断荷重</button>
-    <button class="tab" data-tab="clear">クリアランス</button>
     <button class="tab" data-tab="yield">歩留まり</button>
   </div>
 </div>
@@ -127,40 +121,6 @@ details[open] summary{margin-bottom:6px;}
       <div class="rl"><span>目安のプレス能力</span><b id="s-press">–</b></div>
     </div>
     <div class="hint">1 tf = 9.80665 kN で換算。プレスの公称能力は下死点近くで出る値なので、抜き位置（ストローク）での能力も確認してください。</div>
-  </div>
-</section>
-
-<!-- ───────── クリアランス ───────── -->
-<section class="pane" id="p-clear">
-  <div class="card">
-    <h2>材料・板厚</h2>
-    <div class="f"><label>材料</label><div class="in"><select id="c-mat"></select></div></div>
-    <div class="f" id="c-custom" style="display:none"><label>板厚比（片側）</label><div class="in"><input id="c-lo" type="number" inputmode="decimal" step="any"><span>〜</span><input id="c-hi" type="number" inputmode="decimal" step="any"></div><span class="u">%</span></div>
-    <div class="f"><label>板厚 t</label><div class="in"><input id="c-t" type="number" inputmode="decimal" step="any"></div><span class="u">mm</span></div>
-  </div>
-  <div class="card res">
-    <h2>推奨クリアランス</h2>
-    <div class="hint" style="margin:0 0 2px">片側（中央値）</div>
-    <div class="big" id="c-mid">–</div>
-    <div style="margin-top:8px">
-      <div class="rl"><span>片側 範囲</span><b id="c-one">–</b></div>
-      <div class="rl"><span>両側 範囲（径の差）</span><b id="c-two">–</b></div>
-      <div class="rl"><span>板厚比（片側）</span><b id="c-pct">–</b></div>
-    </div>
-    <div class="hint" id="c-note"></div>
-  </div>
-  <div class="card">
-    <h2>パンチ・ダイ寸法（任意）</h2>
-    <div class="f"><label>加工</label><div class="in"><select id="c-kind"><option value="hole">穴あけ（穴が製品）</option><option value="blank">外形抜き（抜いた側が製品）</option></select></div></div>
-    <div class="f"><label>製品寸法</label><div class="in"><input id="c-size" type="number" inputmode="decimal" step="any" placeholder="例：10"></div><span class="u">mm</span></div>
-    <div id="c-pd" style="display:none;margin-top:4px">
-      <div class="rl"><span>パンチ</span><b id="c-punch">–</b></div>
-      <div class="rl"><span>ダイ</span><b id="c-die">–</b></div>
-    </div>
-    <div class="hint">穴あけはパンチ側、外形抜きはダイ側を製品寸法に合わせ、反対側でクリアランス（両側・中央値）をとります。摩耗代は含みません。</div>
-  </div>
-  <div class="card">
-    <details><summary>材料別の目安一覧</summary><table class="ref" id="c-table"></table></details>
   </div>
 </section>
 
@@ -219,18 +179,18 @@ if(/[?&]embed=1/.test(location.search)){document.documentElement.classList.add('
     b.addEventListener('click',e=>{e.preventDefault();try{parent.closePress();}catch(_){history.back();}});}}
 /* 材料の目安（せん断抵抗は代表的な調質での値。実際は材料証明書の引張強さ×0.8程度で見直してください） */
 const MATS=[
-  {id:'SPCC', name:'SPCC 冷延鋼板',        tmp:'',       tau:320,cl:[5,8]},
-  {id:'SECC', name:'SECC 電気亜鉛めっき鋼板',tmp:'',       tau:320,cl:[5,8]},
-  {id:'HT590',name:'高張力鋼 590MPa級',     tmp:'',       tau:480,cl:[7,10]},
-  {id:'SUS304',name:'SUS304',              tmp:'2B',     tau:530,cl:[8,12]},
-  {id:'SUS430',name:'SUS430',              tmp:'2B',     tau:400,cl:[7,10]},
-  {id:'C2600',name:'C2600 黄銅',            tmp:'1/2H',   tau:320,cl:[3,6]},
-  {id:'C5191',name:'C5191 りん青銅',         tmp:'H',      tau:500,cl:[3,6]},
-  {id:'C1020',name:'C1020 無酸素銅',         tmp:'1/2H',   tau:220,cl:[3,6]},
-  {id:'A1050',name:'A1050 純アルミ',         tmp:'H24',    tau:90, cl:[6,10]},
-  {id:'A5052',name:'A5052',                tmp:'H32',    tau:180,cl:[6,10]},
-  {id:'A6061',name:'A6061',                tmp:'T6',     tau:210,cl:[6,10]},
-  {id:'custom',name:'その他（直接入力）',     tmp:'',       tau:null,cl:null},
+  {id:'SPCC', name:'SPCC 冷延鋼板',        tmp:'',       tau:320},
+  {id:'SECC', name:'SECC 電気亜鉛めっき鋼板',tmp:'',       tau:320},
+  {id:'HT590',name:'高張力鋼 590MPa級',     tmp:'',       tau:480},
+  {id:'SUS304',name:'SUS304',              tmp:'2B',     tau:530},
+  {id:'SUS430',name:'SUS430',              tmp:'2B',     tau:400},
+  {id:'C2600',name:'C2600 黄銅',            tmp:'1/2H',   tau:320},
+  {id:'C5191',name:'C5191 りん青銅',         tmp:'H',      tau:500},
+  {id:'C1020',name:'C1020 無酸素銅',         tmp:'1/2H',   tau:220},
+  {id:'A1050',name:'A1050 純アルミ',         tmp:'H24',    tau:90},
+  {id:'A5052',name:'A5052',                tmp:'H32',    tau:180},
+  {id:'A6061',name:'A6061',                tmp:'T6',     tau:210},
+  {id:'custom',name:'その他（直接入力）',     tmp:'',       tau:null},
 ];
 const PRESS=[5,10,15,20,25,30,35,45,60,80,110,150,200,250,300,400,500,600,800,1000];
 const KEY='press_calc_v1';
@@ -242,18 +202,18 @@ const matOf=id=>MATS.find(m=>m.id===id)||MATS[0];
 /* ── saved state ── */
 const DEF={tab:'shear',
   s:{mat:'SPCC',tau:320,t:1.0,sf:1.3,st:5,rows:[{k:'circle',a:10,b:'',n:1}]},
-  c:{mat:'SPCC',t:1.0,lo:5,hi:8,kind:'hole',size:''},
   y:{m:'coil',w:30,l:40,area:'',t:1.0,a:1.5,b:1.5,n:1,cl:'',ss:'1219x2438',sw:1219,sl:2438}};
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}
 if(!S||typeof S!=='object')S={};
-S={...DEF,...S,s:{...DEF.s,...(S.s||{})},c:{...DEF.c,...(S.c||{})},y:{...DEF.y,...(S.y||{})}};
+delete S.c;
+S={...DEF,...S,s:{...DEF.s,...(S.s||{})},y:{...DEF.y,...(S.y||{})}};
 if(!Array.isArray(S.s.rows)||!S.s.rows.length)S.s.rows=DEF.s.rows;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
 
 /* ── tabs ── */
 function showTab(t){
-  if(!['shear','clear','yield'].includes(t))t='shear';
+  if(!['shear','yield'].includes(t))t='shear';
   S.tab=t;save();
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));
@@ -341,50 +301,6 @@ function setupShear(){
   bind('s-sf',S.s,'sf',calcShear);
   bind('s-st',S.s,'st',calcShear);
   note();renderRows();calcShear();
-}
-
-/* ═════════ クリアランス ═════════ */
-function clRange(){
-  const m=matOf(S.c.mat);
-  return m.cl?m.cl:[num(S.c.lo),num(S.c.hi)];
-}
-function calcClear(){
-  const t=num(S.c.t);const [lo,hi]=clRange();const mid=(lo+hi)/2;
-  const ok=t>0&&isFinite(lo)&&isFinite(hi)&&hi>=lo;
-  $('c-mid').innerHTML=ok?`${f(t*mid/100,3)}<small>mm</small>`:'–';
-  $('c-one').textContent=ok?`${f(t*lo/100,3)} 〜 ${f(t*hi/100,3)} mm`:'–';
-  $('c-two').textContent=ok?`${f(2*t*lo/100,3)} 〜 ${f(2*t*hi/100,3)} mm`:'–';
-  $('c-pct').textContent=ok?`${lo} 〜 ${hi} %（中央 ${f(mid,1)} %）`:'–';
-  const m=matOf(S.c.mat);
-  const notes={
-    SUS304:'加工硬化が大きく焼き付きやすい材料です。ステンレス用の潤滑を使ってください。',
-    SUS430:'延性が低めで割れに注意。目安の範囲から実測で詰めてください。',
-    HT590:'スプリングバック・刃先摩耗が大きい材料です。',
-    A1050:'凝着しやすい材料です。DLC などのコーティングとアルミ用潤滑が有効です。',
-    A5052:'凝着しやすい材料です。DLC などのコーティングとアルミ用潤滑が有効です。',
-    A6061:'硬めで割れに注意。凝着対策（コーティング・潤滑）も必要です。',
-    C2600:'バリが出やすいので刃先の鋭さを保ってください。',
-    C5191:'バネ材で硬めです。刃先摩耗とバリに注意。',
-    C1020:'軟らかく延性大。かじり・引っかき傷に注意。'};
-  $('c-note').textContent=(notes[m.id]?notes[m.id]+' ':'')+'値は目安です。要求する断面品質（せん断面の長さ・バリ高さ）に合わせ、試し抜きで調整してください。';
-  const size=num(S.c.size);
-  if(ok&&size>0){
-    const c2=2*t*mid/100;
-    $('c-pd').style.display='';
-    if(S.c.kind==='hole'){$('c-punch').textContent=`${f(size,3)} mm`;$('c-die').textContent=`${f(size+c2,3)} mm`;}
-    else{$('c-die').textContent=`${f(size,3)} mm`;$('c-punch').textContent=`${f(size-c2,3)} mm`;}
-  }else $('c-pd').style.display='none';
-}
-function setupClear(){
-  fillMats($('c-mat'),S.c.mat);
-  const cust=()=>{$('c-custom').style.display=S.c.mat==='custom'?'':'none';};
-  $('c-mat').addEventListener('change',e=>{S.c.mat=e.target.value;save();cust();calcClear();});
-  bind('c-t',S.c,'t',calcClear);bind('c-lo',S.c,'lo',calcClear);bind('c-hi',S.c,'hi',calcClear);
-  bind('c-size',S.c,'size',calcClear);
-  $('c-kind').value=S.c.kind;$('c-kind').addEventListener('change',e=>{S.c.kind=e.target.value;save();calcClear();});
-  $('c-table').innerHTML='<tr><th>材料</th><th>調質</th><th class="n">片側 %</th><th class="n">τ N/mm²</th></tr>'+
-    MATS.filter(m=>m.cl).map(m=>`<tr><td>${m.name}</td><td>${m.tmp||'–'}</td><td class="n">${m.cl[0]}〜${m.cl[1]}</td><td class="n">${m.tau}</td></tr>`).join('');
-  cust();calcClear();
 }
 
 /* ═════════ 歩留まり・取り数 ═════════ */
@@ -490,7 +406,7 @@ function cadBanner(){
   });
 }
 
-setupShear();setupClear();setupYield();cadBanner();
+setupShear();setupYield();cadBanner();
 showTab(location.hash.slice(1)||S.tab);
 </script>
 </body>
