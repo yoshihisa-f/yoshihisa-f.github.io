@@ -1227,8 +1227,8 @@ let gest=null,pinch=null,box=null,touchActive=false,panDrag=null;
 // with a finger, the point lands 50px left and 50px up from the touch so it stays visible
 // quick tap: the point goes where the finger is. Press-and-hold or drag (fine positioning):
 // the point moves 50px left and up so the finger does not hide it.
-const TOUCH_OFF=50,HOLD_MS=300;let fingerS=null;
-function snapAt(p,touch,off){const q=off?P(p.x+(opt.hand==='l'?TOUCH_OFF:-TOUCH_OFF),p.y-TOUCH_OFF):p;return constrainLine(snap(toW(q.x,q.y),touch));}
+const TOUCH_OFF=50,TOUCH_OFF_Y=40,HOLD_MS=300;let fingerS=null;
+function snapAt(p,touch,off){const q=off?P(p.x+(opt.hand==='l'?TOUCH_OFF:-TOUCH_OFF),p.y-TOUCH_OFF_Y):p;return constrainLine(snap(toW(q.x,q.y),touch));}
 function evPt(e){const r=cv.getBoundingClientRect();return P(e.clientX-r.left,e.clientY-r.top);}
 cv.addEventListener('pointerdown',e=>{
   cv.setPointerCapture(e.pointerId);
@@ -1416,7 +1416,7 @@ $('kp').querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e
   if(k==='bs'){const s=a===z?Math.max(0,a-1):a;el.value=el.value.slice(0,s)+el.value.slice(z);el.setSelectionRange(s,s);updPrompt();return;}
   el.value=el.value.slice(0,a)+k+el.value.slice(z);el.setSelectionRange(a+k.length,a+k.length);updPrompt();
 }));
-function updHand(){$('handB').innerHTML='タッチのずらし：'+(opt.hand==='l'?'左手用':'右手用')+'<small>長押し・ドラッグ時、点を指の'+(opt.hand==='l'?'右上':'左上')+'50pxに出す（タップで切替）</small>';}
+function updHand(){$('handB').innerHTML='タッチのずらし：'+(opt.hand==='l'?'左手用':'右手用')+'<small>長押し・ドラッグ時、点を指の'+(opt.hand==='l'?'右':'左')+'50px・上40pxに出す（タップで切替）</small>';}
 updHand();
 $('menuB').onclick=()=>$('mask').classList.add('open');
 $('mask').addEventListener('click',e=>{if(e.target===$('mask'))$('mask').classList.remove('open');});
