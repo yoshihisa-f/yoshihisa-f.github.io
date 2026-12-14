@@ -484,7 +484,7 @@ function point(p){ // a point was entered (tap or typed)
       const s0=lineStart(p);
       if(!s0){flash('接線は円の外側の点から引けます');return;}
       if(dist(s0,p)>1e-9){snapshot();add({t:'line',x1:s0.x,y1:s0.y,x2:p.x,y2:p.y});save();}
-      T.tan=null;T.pts=[P(p.x,p.y)];break;}
+      T.tan=null;T.pts=[];break;} // one line at a time (not chained)
     case 'rect':
       if(!n){T.pts.push(p);break;}
       if(Math.abs(p.x-T.pts[0].x)<1e-9||Math.abs(p.y-T.pts[0].y)<1e-9)return;
@@ -708,7 +708,7 @@ function lineLA(){
   if(T.tan){ // tangent line at angle a, starting at the touching point
     o=tanAtAng(T.tan.e,a,T.tan.ref);const q=P(o.x+L*Math.cos(a),o.y+L*Math.sin(a));
     snapshot();add({t:'line',x1:o.x,y1:o.y,x2:q.x,y2:q.y});save();
-    T.tan=null;T.pts=[q];lastPt=q;$('lenIn').value='';updPrompt();refresh();return;
+    T.tan=null;T.pts=[];lastPt=null;$('lenIn').value='';updPrompt();refresh();return;
   }
   point(P(o.x+L*Math.cos(a),o.y+L*Math.sin(a)));
   $('lenIn').value='';
