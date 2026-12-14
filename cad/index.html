@@ -384,7 +384,7 @@ function snapCands(e){
 let lastPt=null;      // reference for relative input / ortho
 function gridStep(){const raw=24/V.s;const p=10**Math.floor(Math.log10(raw));const m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
 function snap(w,touch){
-  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima'].includes(T.name))return {x:w.x,y:w.y,k:''};
+  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
   const tol=(touch?22:12)/V.s;
   let best=null,bd=tol;
   if(opt.osnap){
@@ -513,7 +513,7 @@ const TOOLS=[
   ['chamfer','C面取り','<path d="M5 20v-9l6-6h9"/>'],
   ['trimkeep','節間残し','<path d="M8 12h8" stroke-width="2.6"/><path d="M8 5v14M16 5v14"/><path d="M3 12h3M18 12h3" stroke-dasharray="1 2"/>'],
   ['trimdel','節間消し','<path d="M3 12h5M16 12h5M8 5v14M16 5v14"/><path d="M10 10l4 4M14 10l-4 4" stroke-width="1.4"/>'],
-  ['extend','延長','<path d="M3 12h10"/><path d="M13 12h5" stroke-dasharray="2 2"/><path d="M20 5v14"/><path d="M15 9l3 3-3 3"/>'],
+  ['extend','伸縮','<path d="M3 12h12"/><path d="M15 12h6" stroke-dasharray="2 2"/><path d="M13 8l3 4-3 4M21 8l-3 4 3 4"/>'],
   ['|'],
   ['dim','寸法','<path d="M4 8v10M20 8v10M4 14h16M4 14l3-2M4 14l3 2M20 14l-3-2M20 14l-3 2"/>'],
   ['dimd','φ R C','<circle cx="12" cy="12" r="8"/><path d="M6 18L18 6"/>'],
@@ -581,7 +581,7 @@ function updPrompt(){
     corner:T.ent?'2本目の線をタップ':'角の近く／1本目の線をタップ',
     fillet:T.ent?'2つ目の線・円をタップ':`R${fmt(filletR,3)}：角の近く／1つ目の線・円`,
     chamfer:T.ent?'2本目の線をタップ':`C${fmt(chamferC,3)}：角の近く／1本目の線`,
-    extend:'延ばしたい線・円弧の端の近くをタップ',
+    extend:T.ent?(T.ent.t==='line'?'どこまで伸縮するかタップ／長さを入力':'どこまで伸縮するかタップ'):'伸縮する線・円弧の端の近くをタップ',
     trimdel:'消したい区間をタップ',
     trimkeep:'残したい区間をタップ',
     offset:T.ent?(T.dist==null?'置く位置をタップ':`距離${fmt(T.dist,3)}：側をタップ`):(T.dist==null?'元の線・円をタップ':`距離${fmt(T.dist,3)}：元の線・円をタップ`),
@@ -675,10 +675,11 @@ function point(p){ // a point was entered (tap or typed)
       const ok=T.ent.t==='line'&&e2.t==='line'?doCorner(T.ent,T.p1,e2,p,mode,val):filletAny(T.ent,T.p1,e2,p,val);
       if(ok){if(snap0){undoS.push(snap0);redoS=[];updUndo();}save();}
       T.ent=null;T.exploded=false;if(!ok){refresh();return;}break;}
-    case 'extend':{
-      const e=pick(p,e=>e.t==='line'||e.t==='arc');if(!e){flash('線・円弧をタップしてください');return;}
-      const snap0=JSON.stringify(ents);if(!extendAt(e,p)){ents=JSON.parse(snap0);return;}
-      undoS.push(snap0);redoS=[];updUndo();save();break;}
+    case 'extend':{ // 伸縮: 1st tap picks the line/arc and the end to move, 2nd tap says where that end goes
+      if(!T.ent){const e=pick(p,e=>e.t==='line'||e.t==='arc');if(!e){flash('線・円弧をタップしてください');return;}
+        const [a,b]=entEnds(e);T.ent=e;T.endB=dist(p,b)<=dist(p,a);break;}
+      const n2=stretched(T.ent,T.endB,p);if(!n2){flash('その位置には伸縮できません');return;}
+      snapshot();Object.assign(T.ent,n2);save();T.ent=null;break;}
     case 'offset':
       if(!T.ent){const e=pick(p,e=>['line','circle','arc','poly'].includes(e.t));if(e)T.ent=e;break;}
       {const d=T.dist??offDist(T.ent,p);if(!(d>1e-9)){flash('図形から離れた所をタップ');return;}
@@ -741,26 +742,17 @@ function trimAt(e,p,keep){
   }
   return false;
 }
-// lengthen a line / arc at the end nearer p up to the first line / circle / arc it meets
-function extendAt(e,p){
-  const others=ents.filter(o=>o!==e&&['line','poly','circle','arc'].includes(o.t)).flatMap(prims);
-  if(e.t==='line'){
-    const A=P(e.x1,e.y1),B=P(e.x2,e.y2),L=dist(A,B);if(L<1e-12)return false;
-    const atB=dist(p,B)<=dist(p,A),E=atB?B:A,F=atB?A:B,u=P((E.x-F.x)/L,(E.y-F.y)/L),BIG=1e5;
-    const ray={k:'s',a:E,b:P(E.x+u.x*BIG,E.y+u.y*BIG)};let best=null,bt=Infinity;
-    others.forEach(o=>inter(ray,o).forEach(c=>{const t=(c.x-E.x)*u.x+(c.y-E.y)*u.y;if(t>1e-7&&t<bt){bt=t;best=c;}}));
-    if(!best){flash('延ばした先に交わる線がありません');return false;}
-    if(atB){e.x2=best.x;e.y2=best.y;}else{e.x1=best.x;e.y1=best.y;}return true;
-  }
-  if(e.t==='arc'){
-    const at=a=>P(e.cx+e.r*Math.cos(a),e.cy+e.r*Math.sin(a)),sw=arcSweep(e),atEnd=dist(p,at(e.a1))<=dist(p,at(e.a0));
-    const full={k:'c',c:P(e.cx,e.cy),r:e.r};let bd=Infinity;
-    others.forEach(o=>inter(full,o).forEach(c=>{const a=Math.atan2(c.y-e.cy,c.x-e.cx);const d=atEnd?normA(a-e.a1):normA(e.a0-a);
-      if(d>1e-7&&d<TAU-sw-1e-7&&d<bd)bd=d;}));
-    if(bd===Infinity){flash('延ばした先に交わる線がありません');return false;}
-    if(atEnd)e.a1=normA(e.a1+bd);else e.a0=normA(e.a0-bd);return true;
-  }
-  return false;
+// end points of a line / arc
+function entEnds(e){return e.t==='line'?[P(e.x1,e.y1),P(e.x2,e.y2)]:[P(e.cx+e.r*Math.cos(e.a0),e.cy+e.r*Math.sin(e.a0)),P(e.cx+e.r*Math.cos(e.a1),e.cy+e.r*Math.sin(e.a1))];}
+// e with one end (endB: the 2nd end) moved to where q says: along the line / around the arc. null when it would vanish
+function stretched(e,endB,q){
+  if(e.t==='line'){const A=P(e.x1,e.y1),B=P(e.x2,e.y2),F=endB?A:B,M=endB?B:A,L=dist(A,B);if(L<1e-12)return null;
+    const u=P((M.x-F.x)/L,(M.y-F.y)/L),t=(q.x-F.x)*u.x+(q.y-F.y)*u.y;if(t<1e-9)return null;
+    const N=P(F.x+u.x*t,F.y+u.y*t);return endB?{x2:N.x,y2:N.y}:{x1:N.x,y1:N.y};}
+  if(e.t==='arc'){const a=normA(Math.atan2(q.y-e.cy,q.x-e.cx));
+    if(endB){if(normA(a-e.a0)<1e-6)return null;return {a1:a};}
+    if(normA(e.a1-a)<1e-6)return null;return {a0:a};}
+  return null;
 }
 /* ── corner / corner R / chamfer ── */
 function polyVertexAt(p){
@@ -1032,6 +1024,10 @@ function typed(str){
   // tool-specific single values
   if(T.name==='cross'&&(m=s.match(new RegExp('^'+N+'$')))){const v=Math.abs(+m[1]);if(v>0){crossSize=v;updPrompt();draw();}return;}
   if((T.name==='fillet'||T.name==='chamfer')&&(m=s.match(new RegExp('^[rRcC]?\\s*'+N+'$')))){const v=Math.abs(+m[1]);if(T.name==='fillet')filletR=v;else chamferC=v;updPrompt();return;}
+  if(T.name==='extend'&&T.ent&&T.ent.t==='line'&&(m=s.match(new RegExp('^'+N+'$')))){const v=+m[1];
+    const e=T.ent,A=P(e.x1,e.y1),B=P(e.x2,e.y2),F=T.endB?A:B,M=T.endB?B:A,L=dist(A,B);
+    if(!(v>0)||L<1e-12){flash('長さを正しく入力してください');return;}
+    const q=P(F.x+(M.x-F.x)/L*v,F.y+(M.y-F.y)/L*v);snapshot();Object.assign(e,stretched(e,T.endB,q));save();T.ent=null;updPrompt();refresh();return;}
   if(T.name==='offset'&&(m=s.match(new RegExp('^'+N+'$')))){const v=Math.abs(+m[1]);if(v>0){T.dist=v;updPrompt();draw();}return;}
   if(T.name==='circle'&&n===1){
     if(m=s.match(new RegExp('^[dDφΦ]\\s*'+N+'$'))){makeCircle(Math.abs(+m[1])/2);return;}
@@ -1077,6 +1073,7 @@ function draw(){
   }
   ents.forEach(e=>drawEnt(e,sel.has(e.id)?SELC:e.col?colOf(e.col).c:['dim','dimd','dima','text'].includes(e.t)?DIMC:LCOL[0].c,sel.has(e.id)?2.4:1.6));
   if(['offset','corner','fillet','chamfer'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
+  if(T.name==='extend'&&T.ent){drawEnt(T.ent,'#f08a24',2.6);const q=entEnds(T.ent)[T.endB?1:0],s=toS(q.x,q.y);ctx.fillStyle='#f08a24';ctx.beginPath();ctx.arc(s.x,s.y,5,0,TAU);ctx.fill();}
   // what the first point was taken on (stays visible after the finger is lifted)
   if(T.name==='line'&&T.tan)drawEnt(T.tan.e,'#f08a24',2.2);
   if(T.name==='arc'&&T.atan&&T.abase)T.abase.forEach(e=>drawEnt(e,'#f08a24',2.2));
@@ -1097,6 +1094,7 @@ function draw(){
     if(T.name==='dim'&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if(T.name==='dim'&&pts.length===2){ctx.setLineDash([]);drawEnt({t:'dim',k:dimKind,x1:pts[0].x,y1:pts[0].y,x2:pts[1].x,y2:pts[1].y,qx:c.x,qy:c.y},col,1.4);}
     if(T.name==='dima'&&T.s2){const d=makeDima(T.s1,T.s2,c);if(d){ctx.setLineDash([]);drawEnt(d,col,1.4);ctx.setLineDash([5,4]);}}
+    if(T.name==='extend'&&T.ent){const n2=stretched(T.ent,T.endB,c);if(n2)pv({...T.ent,...n2,lt:''});}
     if(T.name==='cross'){const h=crossSize/2;pv({t:'line',x1:c.x-h,y1:c.y,x2:c.x+h,y2:c.y});pv({t:'line',x1:c.x,y1:c.y-h,x2:c.x,y2:c.y+h});}
     if(T.name==='measure'&&pts.length)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if((T.name==='move'||T.name==='copy')&&pts.length){const f=fMove(c.x-pts[0].x,c.y-pts[0].y);ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f)));}
