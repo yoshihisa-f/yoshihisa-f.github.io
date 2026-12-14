@@ -322,6 +322,7 @@ function snapCands(e){
 let lastPt=null;      // reference for relative input / ortho
 function gridStep(){const raw=24/V.s;const p=10**Math.floor(Math.log10(raw));const m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
 function snap(w,touch){
+  if(['corner','fillet','chamfer'].includes(T.name))return {x:w.x,y:w.y,k:''};
   const tol=(touch?22:12)/V.s;
   let best=null,bd=tol;
   if(opt.osnap){
@@ -401,6 +402,9 @@ const TOOLS=[
   ['cross','十字','<path d="M12 3v18M3 12h18"/>'],
   ['line','線','<path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/>'],
   ['offset','オフセット','<path d="M4 16L16 4M8 20L20 8"/>'],
+  ['corner','角','<path d="M5 20V5h15"/><circle cx="5" cy="5" r="1.6" fill="currentColor"/>'],
+  ['fillet','コーナーR','<path d="M5 20v-8a7 7 0 0 1 7-7h8"/>'],
+  ['chamfer','C面取り','<path d="M5 20v-9l6-6h9"/>'],
   ['rect','長方形','<rect x="4" y="6" width="16" height="12" rx="1"/>'],
   ['circle','円','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'],
   ['arc','円弧','<path d="M4 18a10 10 0 0 1 16 0"/>'],
@@ -451,6 +455,9 @@ function updPrompt(){
     dim:['1点目','2点目','寸法線の位置（または離す距離を入力）'][n],
     dimd:'直径を入れる円・円弧をタップ',
     measure:n?'2点目':(measureRes?`距離 <b>${fmt(measureRes.d,3)}</b>（X ${fmt(measureRes.dx,3)} / Y ${fmt(measureRes.dy,3)} / 角度 ${fmt(measureRes.a,2)}°）`:'1点目をタップ'),
+    corner:T.ent?'2本目の線をタップ（残す側）':'1本目の線をタップ（残す側）。長方形などは角の近くを1回タップ',
+    fillet:T.ent?'2本目の線をタップ（残す側）':`R <b>${fmt(filletR,3)}</b>（数値で変更）。1本目の線（残す側）、または長方形などの角をタップ`,
+    chamfer:T.ent?'2本目の線をタップ（残す側）':`C <b>${fmt(chamferC,3)}</b>（数値で変更）。1本目の線（残す側）、または長方形などの角をタップ`,
     offset:T.ent?'どちら側にオフセットするかタップ':`距離 <b>${fmt(T.dist??(T.dist=lastOffset),3)}</b>（入力で変更）。オフセットする図形をタップ`,
     move:n?'移動先の点（または @dx,dy）':'基点をタップ',
     copy:n?'コピー先の点（または @dx,dy）':'基点をタップ',
@@ -464,7 +471,7 @@ function updPrompt(){
   $('dimK').hidden=T.name!=='dim';
   $('dimK').textContent={a:'平行',h:'水平',v:'垂直'}[dimKind];
 }
-let lastOffset=1,crossSize=10;
+let lastOffset=1,crossSize=10,filletR=5,chamferC=1;
 function point(p){ // a point was entered (tap or typed)
   const n=T.pts.length;
   switch(T.name){
@@ -499,6 +506,30 @@ function point(p){ // a point was entered (tap or typed)
       if(!n){T.pts.push(p);measureRes=null;break;}
       {const a=T.pts[0];measureRes={a1:a,a2:p,d:dist(a,p),dx:p.x-a.x,dy:p.y-a.y,a:Math.atan2(p.y-a.y,p.x-a.x)*180/Math.PI};}
       T.pts=[];break;
+    case 'corner':case 'fillet':case 'chamfer':{
+      const mode=T.name,val=mode==='fillet'?filletR:mode==='chamfer'?chamferC:0;
+      if(!T.ent){
+        // a corner of a rectangle / polyline: one tap does it
+        const pv=polyVertexAt(p);
+        if(pv){const snap0=JSON.stringify(ents);const ls=explodePoly(pv.e);const n=ls.length,i=pv.i,closed=pv.e.closed;
+          const la=ls[(i-1+n)%n],lb=ls[i%n];
+          if(!doCorner(la,P((la.x1+la.x2)/2,(la.y1+la.y2)/2),lb,P((lb.x1+lb.x2)/2,(lb.y1+lb.y2)/2),mode,val)){ents=JSON.parse(snap0);refresh();return;}
+          undoS.push(snap0);redoS=[];updUndo();save();break;}
+        // two lines meeting at the tapped corner: one tap does it too
+        const lc=lineCornerAt(p);
+        if(lc){const snap0=JSON.stringify(ents);
+          if(!doCorner(lc[0],lc[1],lc[2],lc[3],mode,val)){ents=JSON.parse(snap0);refresh();return;}
+          undoS.push(snap0);redoS=[];updUndo();save();break;}
+        let e=pick(p,e=>e.t==='line'||e.t==='poly');if(!e){flash('線をタップしてください');return;}
+        if(e.t==='poly'){snapshot();T.exploded=true;explodePoly(e);e=pick(p,e=>e.t==='line');if(!e)return;}
+        T.ent=e;T.p1=P(p.x,p.y);break;
+      }
+      let e2=pick(p,e=>(e.t==='line'||e.t==='poly')&&e!==T.ent);if(!e2){flash('2本目の線をタップしてください');return;}
+      if(e2.t==='poly'){if(!T.exploded){snapshot();T.exploded=true;}explodePoly(e2);e2=pick(p,e=>e.t==='line'&&e!==T.ent);if(!e2)return;}
+      const snap0=T.exploded?null:JSON.stringify(ents);
+      const ok=doCorner(T.ent,T.p1,e2,p,mode,val);
+      if(ok){if(snap0){undoS.push(snap0);redoS=[];updUndo();}save();}
+      T.ent=null;T.exploded=false;if(!ok){refresh();return;}break;}
     case 'offset':
       if(!T.ent){const e=pick(p,e=>['line','circle','arc','poly'].includes(e.t));if(e)T.ent=e;break;}
       {const o=offsetEnt(T.ent,T.dist,p);if(o){snapshot();add(o);save();}T.ent=null;}break;
@@ -525,6 +556,62 @@ function centerCross(){
   snapshot();
   add({t:'line',x1:cx-hw,y1:cy,x2:cx+hw,y2:cy});add({t:'line',x1:cx,y1:cy-hh,x2:cx,y2:cy+hh});
   save();refresh();
+}
+/* ── corner / corner R / chamfer ── */
+function polyVertexAt(p){
+  const tol=22/V.s;let best=null,bd=tol;
+  ents.forEach(e=>{if(e.t!=='poly')return;e.pts.forEach((q,i)=>{
+    if(!e.closed&&(i===0||i===e.pts.length-1))return;
+    const d=Math.hypot(q[0]-p.x,q[1]-p.y);if(d<bd){bd=d;best={e,i};}});});
+  return best;
+}
+// two lines whose end points meet near p → [line1, keep-point1, line2, keep-point2]
+function lineCornerAt(p){
+  const tol=22/V.s,hits=[];
+  ents.forEach(e=>{if(e.t!=='line')return;
+    [[e.x1,e.y1,e.x2,e.y2],[e.x2,e.y2,e.x1,e.y1]].forEach(([x,y,fx,fy])=>{const d=Math.hypot(x-p.x,y-p.y);if(d<tol)hits.push({e,x,y,far:P((x+fx)/2,(y+fy)/2),d});});});
+  hits.sort((a,b)=>a.d-b.d);
+  for(let i=0;i<hits.length;i++)for(let j=i+1;j<hits.length;j++){const a=hits[i],b=hits[j];
+    if(a.e!==b.e&&Math.hypot(a.x-b.x,a.y-b.y)<1e-6)return [a.e,a.far,b.e,b.far];}
+  return null;
+}
+// replace a polyline by its line segments (returns them in order)
+function explodePoly(e){
+  const idx=ents.indexOf(e);if(idx<0)return [];
+  const ls=prims(e).map(q=>({t:'line',x1:q.a.x,y1:q.a.y,x2:q.b.x,y2:q.b.y,id:uid++}));
+  ents.splice(idx,1,...ls);sel.delete(e.id);return ls;
+}
+// l1/l2: lines, p1/p2: tapped points (the side to keep). mode corner|fillet|chamfer
+function doCorner(l1,p1,l2,p2,mode,val){
+  const a1=P(l1.x1,l1.y1),b1=P(l1.x2,l1.y2),a2=P(l2.x1,l2.y1),b2=P(l2.x2,l2.y2);
+  const r=P(b1.x-a1.x,b1.y-a1.y),q=P(b2.x-a2.x,b2.y-a2.y),den=r.x*q.y-r.y*q.x;
+  if(Math.abs(den)<1e-12*(Math.hypot(r.x,r.y)*Math.hypot(q.x,q.y)||1)){flash('平行な線は角にできません');return false;}
+  const t=((a2.x-a1.x)*q.y-(a2.y-a1.y)*q.x)/den,X=P(a1.x+t*r.x,a1.y+t*r.y);
+  const side=(a,b,pp)=>{const L=dist(a,b)||1;let u=P((b.x-a.x)/L,(b.y-a.y)/L);
+    let sg=(pp.x-X.x)*u.x+(pp.y-X.y)*u.y;
+    if(Math.abs(sg)<1e-9){const ta=(a.x-X.x)*u.x+(a.y-X.y)*u.y,tb=(b.x-X.x)*u.x+(b.y-X.y)*u.y;sg=Math.abs(ta)>Math.abs(tb)?ta:tb;}
+    if(sg<0)u=P(-u.x,-u.y);
+    const ta=(a.x-X.x)*u.x+(a.y-X.y)*u.y,tb=(b.x-X.x)*u.x+(b.y-X.y)*u.y;
+    return ta>=tb?{u,K:a,k:ta}:{u,K:b,k:tb};};
+  const s1=side(a1,b1,p1),s2=side(a2,b2,p2);
+  if(s1.k<=1e-9||s2.k<=1e-9){flash('残す側をタップしてください');return false;}
+  const set=(l,K,E)=>{l.x1=K.x;l.y1=K.y;l.x2=E.x;l.y2=E.y;};
+  if(mode==='corner'||!(val>0)){set(l1,s1.K,X);set(l2,s2.K,X);return true;}
+  if(mode==='chamfer'){
+    if(val>=s1.k-1e-9||val>=s2.k-1e-9){flash('Cが大きすぎます');return false;}
+    const T1=P(X.x+s1.u.x*val,X.y+s1.u.y*val),T2=P(X.x+s2.u.x*val,X.y+s2.u.y*val);
+    set(l1,s1.K,T1);set(l2,s2.K,T2);add({t:'line',x1:T1.x,y1:T1.y,x2:T2.x,y2:T2.y});return true;
+  }
+  const cs=Math.max(-1,Math.min(1,s1.u.x*s2.u.x+s1.u.y*s2.u.y)),th=Math.acos(cs);
+  if(th<1e-6||th>Math.PI-1e-6){flash('この2本ではRを付けられません');return false;}
+  const d=val/Math.tan(th/2);
+  if(d>=s1.k-1e-9||d>=s2.k-1e-9){flash('Rが大きすぎます');return false;}
+  const T1=P(X.x+s1.u.x*d,X.y+s1.u.y*d),T2=P(X.x+s2.u.x*d,X.y+s2.u.y*d);
+  const bx=s1.u.x+s2.u.x,by=s1.u.y+s2.u.y,bl=Math.hypot(bx,by),h=val/Math.sin(th/2);
+  const C=P(X.x+bx/bl*h,X.y+by/bl*h);
+  let A=normA(Math.atan2(T1.y-C.y,T1.x-C.x)),B=normA(Math.atan2(T2.y-C.y,T2.x-C.x));
+  if(normA(B-A)>Math.PI)[A,B]=[B,A];
+  set(l1,s1.K,T1);set(l2,s2.K,T2);add({t:'arc',cx:C.x,cy:C.y,r:val,a0:A,a1:B});return true;
 }
 function makeCircle(r){if(!(r>0))return;snapshot();add({t:'circle',cx:T.pts[0].x,cy:T.pts[0].y,r});save();T.pts=[];lastPt=null;updPrompt();refresh();}
 function rotateBy(a){snapshot();applySel(fRot(T.pts[0],a),false);setTool('select');}
@@ -609,6 +696,7 @@ function typed(str){
   let m;
   // tool-specific single values
   if(T.name==='cross'&&(m=s.match(new RegExp('^'+N+'$')))){const v=Math.abs(+m[1]);if(v>0){crossSize=v;updPrompt();draw();}return;}
+  if((T.name==='fillet'||T.name==='chamfer')&&(m=s.match(new RegExp('^[rRcC]?\\s*'+N+'$')))){const v=Math.abs(+m[1]);if(T.name==='fillet')filletR=v;else chamferC=v;updPrompt();return;}
   if(T.name==='offset'&&(m=s.match(new RegExp('^'+N+'$')))){const v=Math.abs(+m[1]);if(v>0){T.dist=lastOffset=v;updPrompt();}return;}
   if(T.name==='circle'&&n===1){
     if(m=s.match(new RegExp('^[dDφΦ]\\s*'+N+'$'))){makeCircle(Math.abs(+m[1])/2);return;}
@@ -653,7 +741,7 @@ function draw(){
     ctx.strokeStyle='#b5d3f3';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
   }
   ents.forEach(e=>drawEnt(e,sel.has(e.id)?'#1a7fe8':(e.t==='dim'||e.t==='dimd')?'#0e9e8a':'#1a2333',sel.has(e.id)?2.4:1.6));
-  if(T.name==='offset'&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
+  if(['offset','corner','fillet','chamfer'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
   // preview
   if(cursor){
     ctx.setLineDash([5,4]);
@@ -742,18 +830,52 @@ function drawEnt(e,col,lw){
 
 /* ═════════ selection panel ═════════ */
 function selEnts(){return ents.filter(e=>sel.has(e.id));}
+// closed outlines among lines/arcs/polylines (chained end to end) and circles
+function loopsOf(geo){
+  const segs=[],loops=[],tol=1e-5;
+  geo.forEach(e=>{
+    if(e.t==='circle'){const pts=[];for(let k=0;k<32;k++){const a=k/32*TAU;pts.push([e.cx+e.r*Math.cos(a),e.cy+e.r*Math.sin(a)]);}loops.push({area:Math.PI*e.r*e.r,pts});}
+    else if(e.t==='arc')segs.push({a:P(e.cx+e.r*Math.cos(e.a0),e.cy+e.r*Math.sin(e.a0)),b:P(e.cx+e.r*Math.cos(e.a1),e.cy+e.r*Math.sin(e.a1)),arc:e});
+    else prims(e).forEach(q=>segs.push({a:q.a,b:q.b}));
+  });
+  const same=(p,q)=>Math.abs(p.x-q.x)<tol&&Math.abs(p.y-q.y)<tol;
+  const used=new Array(segs.length).fill(false);
+  const piece=(sg,fwd)=>{ // signed area contribution and sample points
+    if(!sg.arc){const a=fwd?sg.a:sg.b,b=fwd?sg.b:sg.a;return {A:(a.x*b.y-b.x*a.y)/2,pts:[[a.x,a.y]]};}
+    const e=sg.arc,sw=arcSweep(e),r=e.r;
+    let A=(r*r*sw+e.cx*r*(Math.sin(e.a0+sw)-Math.sin(e.a0))-e.cy*r*(Math.cos(e.a0+sw)-Math.cos(e.a0)))/2;
+    const pts=[];for(let k=0;k<8;k++){const a=fwd?e.a0+sw*k/8:e.a0+sw*(1-k/8);pts.push([e.cx+r*Math.cos(a),e.cy+r*Math.sin(a)]);}
+    return {A:fwd?A:-A,pts};
+  };
+  for(let i=0;i<segs.length;i++){
+    if(used[i])continue;
+    const chain=[[i,true]],start=segs[i].a;let cur=segs[i].b;const inChain=new Set([i]);let closed=same(cur,start);
+    while(!closed){
+      let nx=-1,fw=true;
+      for(let j=0;j<segs.length;j++){if(used[j]||inChain.has(j))continue;
+        if(same(segs[j].a,cur)){nx=j;fw=true;break;}if(same(segs[j].b,cur)){nx=j;fw=false;break;}}
+      if(nx<0)break;
+      chain.push([nx,fw]);inChain.add(nx);cur=fw?segs[nx].b:segs[nx].a;closed=same(cur,start);
+    }
+    if(!closed||chain.length<1)continue;
+    chain.forEach(([k])=>used[k]=true);
+    let A=0;const pts=[];chain.forEach(([k,fw])=>{const pc=piece(segs[k],fw);A+=pc.A;pts.push(...pc.pts);});
+    if(Math.abs(A)>1e-12)loops.push({area:Math.abs(A),pts});
+  }
+  return loops;
+}
 function metrics(list){
   const geo=list.filter(e=>['line','poly','circle','arc'].includes(e.t));
   const L=geo.reduce((a,e)=>a+entLen(e),0);
-  const closed=geo.filter(isClosed);let area=null;
-  if(closed.length){
-    // biggest closed shape = outline; closed shapes inside it = holes
-    const outer=closed.reduce((a,e)=>entArea(e)>entArea(a)?e:a);
-    area=entArea(outer);
-    closed.forEach(e=>{if(e!==outer){const [x,y]=anyPt(e);if(ptInside(x,y,outer))area-=entArea(e);}});
+  const loops=loopsOf(geo);let area=null;
+  if(loops.length){
+    // biggest closed outline = blank; closed outlines inside it = holes
+    const outer=loops.reduce((a,l)=>l.area>a.area?l:a);
+    area=outer.area;
+    loops.forEach(l=>{if(l!==outer&&inPoly(l.pts[0][0],l.pts[0][1],outer.pts))area-=l.area;});
   }
   const b=bboxOf(geo);
-  return {L,area,b,geo:geo.length,closed:closed.length};
+  return {L,area,b,geo:geo.length,closed:loops.length};
 }
 const TN={line:'線',poly:'連続線',circle:'円',arc:'円弧',text:'文字',dim:'寸法',dimd:'直径寸法'};
 function updSel(){
