@@ -112,6 +112,15 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #pressOv{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;background:var(--accent);
   padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);}
 #pressOv.open{display:flex;}
+#warpOv{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;background:#111;}
+#warpOv.open{display:flex;}
+#warpOv .wtop{color:#fff;font-size:13px;font-weight:700;text-align:center;padding:calc(10px + env(safe-area-inset-top)) 10px 6px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;}
+#warpOv select{font:inherit;font-size:13px;border-radius:8px;padding:4px 6px;border:none;}
+#warpCv{flex:1;min-height:0;width:100%;touch-action:none;}
+#warpOv .wbar{display:flex;gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));}
+#warpOv .wbar button{flex:1;padding:12px 6px;border:none;border-radius:10px;background:#2c3442;color:#fff;font:inherit;font-size:14px;font-weight:700;}
+#warpOv .wbar button.ok{background:var(--accent);}
+.mi.bgop{display:flex;align-items:center;gap:10px;cursor:default;}.mi.bgop input{flex:1;}
 #pressWrap{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#f5f7fa;}
 #pressFr{display:block;width:100%;height:100%;border:0;background:#f5f7fa;}
 /* menu */
@@ -217,12 +226,24 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 </div>
 <div class="tools" id="tools"></div>
 <div id="pressOv"><div id="pressWrap"><iframe id="pressFr" title="プレス計算"></iframe></div></div>
+<div id="warpOv"><div class="wtop">紙の四隅に ● を合わせてください<select id="warpR"><option value="a">A判・B判の紙（1 : 1.41）</option><option value="auto">紙以外（縦横比を推定）</option></select></div><canvas id="warpCv"></canvas>
+  <div class="wbar"><button data-w="cancel">やめる</button><button data-w="raw">補正しない</button><button data-w="ok" class="ok">補正して使う</button></div></div>
+<div class="mask" id="bgMask"><div class="sheet">
+  <h3>下絵の設定</h3>
+  <button class="mi" data-b="cal">縮尺を合わせる<small>長さの分かる2点をタップして、実際の長さを入力</small></button>
+  <button class="mi" data-b="move">下絵を移動<small>基点と移動先をタップ</small></button>
+  <div class="mi bgop">下絵の濃さ<input type="range" id="bgOp" min="10" max="100" step="5"></div>
+  <button class="mi" data-b="del">下絵を消す<small>描いた図形は残ります</small></button>
+  <button class="mi" data-b="close">閉じる</button>
+</div></div>
 <div class="mask" id="stMask"><div class="sheet" id="stSheet"></div></div>
 <div class="mask" id="mask"><div class="sheet">
   <h3>メニュー</h3>
   <button class="mi" data-a="new">新規<small>今の図面を消して新しく描く</small></button>
   <label class="mi">DXFを開く<small>DXFファイルを読み込む（今の図面は置き換え）</small><input type="file" id="dxfIn" accept=".dxf" style="display:none"></label>
   <label class="mi">PDFを開く<small>CADから出力したPDFの線・円・文字を読み込む（今の図面は置き換え）</small><input type="file" id="pdfIn" accept="application/pdf,.pdf" style="display:none"></label>
+  <label class="mi">写真を下絵にする<small>カメラで撮った図面を敷いて、なぞって図形にする</small><input type="file" id="photoIn" accept="image/*" style="display:none"></label>
+  <button class="mi" data-a="bg" id="bgB" hidden>下絵の設定<small>縮尺合わせ・移動・濃さ・下絵を消す</small></button>
   <button class="mi" data-a="save">DXFで保存<small>ほかのCADで開ける形式で書き出す</small></button>
   <button class="mi" data-a="grid">グリッド表示 切替</button>
   <button class="mi" data-a="hand" id="handB">タッチのずらし</button>
@@ -277,7 +298,8 @@ function zoomAt(sx,sy,f){
   V.x=w.x-(sx-W/2)/V.s;V.y=w.y+(sy-H/2)/V.s;
 }
 function fit(){
-  const b=bboxOf(ents.filter(e=>e.t!=='text'||true));
+  let b=bboxOf(ents.filter(e=>e.t!=='text'||true));
+  if(BG){const g={x1:BG.x,y1:BG.y,x2:BG.x+BG.w*BG.k,y2:BG.y+BG.h*BG.k};b=b?{x1:Math.min(b.x1,g.x1),y1:Math.min(b.y1,g.y1),x2:Math.max(b.x2,g.x2),y2:Math.max(b.y2,g.y2)}:g;}
   // empty drawing: origin in the middle, 100 mm fits across the shorter side
   if(!b){V={x:0,y:0,s:(Math.min(W,H)-24)/100};draw();save();return;}
   const w=Math.max(b.x2-b.x1,1),h=Math.max(b.y2-b.y1,1);
@@ -444,13 +466,15 @@ function snapCands(e){
 let lastPt=null;      // reference for relative input / ortho
 function gridStep(){const raw=24/V.s;const p=10**Math.floor(Math.log10(raw));const m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
 function snap(w,touch){
-  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd','dimpos','area','pdfcal'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
+  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd','dimpos','area','pdfcal','trace'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
   const tol=(touch?22:12)/V.s;
   let best=null,bd=tol;
   if(opt.osnap){
     const near=ents.filter(e=>e.t!=='dim'&&e.t!=='dimd'&&e.t!=='dima'&&entDist(w,e)<tol*3);
     near.forEach(e=>snapCands(e).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best=c;}}));
-    const ps=near.flatMap(prims);
+    // the photo underlay: detected lines and circles snap like shapes
+    const bn=bgNear(w,tol*3);bn.forEach(e=>snapCands(e).forEach(c=>{const d=dist(c,w);if(d<bd*0.999){bd=d;best=c;}}));
+    const ps=near.flatMap(prims).concat(bn.flatMap(prims));
     for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)inter(ps[i],ps[j]).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best={...c,k:'int'};}});
     // line end point: tangent points from the start point to nearby circles/arcs
     if(T.name==='line'&&T.pts.length&&!T.tan)near.filter(e=>e.t==='circle'||e.t==='arc').forEach(e=>
@@ -492,6 +516,11 @@ function snap(w,touch){
         if(e.t==='circle'||onArcPt(e,c)){bdq=dist(c,w);bq=c;}}});
     if(bq)return {...bq,k:'tan'};
   }
+  // on a detected line / circle of the photo
+  if(opt.osnap){let bq=null,bdq=tol;bgNear(w,tol).forEach(e=>prims(e).forEach(q=>{let c;
+      if(q.k==='s')c=projSeg(w,q.a,q.b);else{const a=Math.atan2(w.y-q.c.y,w.x-q.c.x);c=P(q.c.x+q.r*Math.cos(a),q.c.y+q.r*Math.sin(a));}
+      const d=dist(c,w);if(d<bdq){bdq=d;bq=c;}}));
+    if(bq)return {x:bq.x,y:bq.y,k:'on'};}
   let p={x:w.x,y:w.y,k:''};
   if(opt.gsnap){const g=gridStep()/2;p.x=Math.round(p.x/g)*g;p.y=Math.round(p.y/g)*g;}
   if(opt.osnap&&!T.tan&&!T.per){const g=guideAt(w,(touch?12:7)/V.s);
@@ -597,6 +626,7 @@ const TOOLS=[
   ['dimd','φ R C','<circle cx="12" cy="12" r="8"/><path d="M6 18L18 6"/>'],
   ['dima','角度','<path d="M4 20h16M4 20L16 6"/><path d="M12 20a8 8 0 0 0-2.6-5.9"/>'],
   ['text','文字','<path d="M5 6h14M12 6v13"/>'],
+  ['trace','なぞり','<path d="M4 18L18 4" stroke-dasharray="2 2.5"/><path d="M4 18l5-1.5L18 7.5 16.5 6 7 15.5z" fill="currentColor" fill-opacity=".15"/><path d="M14 20h6"/>'],
   ['area','面積','<path d="M5 5h14v14H5z" fill="currentColor" fill-opacity=".18"/><path d="M9 15l6-6M12 15l3-3M9 12l3-3" stroke-width="1.3"/>'],
   ['|'],
   ['T:osnap','スナップ','<rect x="9" y="9" width="6" height="6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'],
@@ -666,6 +696,9 @@ function updPrompt(){
     select:'タップで選択・ドラッグで範囲選択',
     area:'閉じた図形の内側をタップで面積・重量',
     pdfcal:T.ent?(T.ent.t==='circle'?'この円の実際の直径を入力':'この線の実際の長さを入力'):'縮尺合わせ：長さの分かる線（円）をタップ／「1:2」などを入力',
+    trace:BG?(BG.det?'水色の線・円をタップすると図形になります':'写真を解析中…'):'メニューの「写真を下絵にする」で写真を読み込んでください',
+    bgcal:n<2?`下絵の縮尺：長さの分かる2点をタップ（${n+1}点目）`:`2点間の実際の長さを入力（下絵上 ${fmt(dist(T.pts[0],T.pts[1]),2)}）`,
+    bgmove:n?'移動先をタップ':'下絵の基点をタップ',
     erase:'タップで削除・ドラッグで範囲削除（左へは触れたものも）',
     line:n?(T.tan?'接線が通る点をタップ':T.per&&lineAng()==null?'垂直線の終点をタップ／長さを入力':lineAng()!=null&&!$('lenIn').value.trim()?`角度${fmt(lineAng()*180/Math.PI,2)}°固定：長さはタップ`:'終点をタップ／長さ・角度を入力'):'始点をタップ（円で接線・線で垂直）',
     rect:n?'対角をタップ／@幅,高さ':'1つ目の角をタップ',
@@ -737,6 +770,10 @@ function point(p){ // a point was entered (tap or typed)
         if(T.s1){if(!makeDima(T.s1,sg,p)&&!makeDima(T.s1,sg,P(p.x+1e-3,p.y+1e-3))){flash('平行な線には角度を付けられません');return;}T.s2=sg;}else T.s1=sg;break;}
       const d=makeDima(T.s1,T.s2,p);if(d){snapshot();add(d);save();}T.s1=T.s2=null;break;}
     case 'area':areaAt(p);return;
+    case 'trace':traceAt(p);return;
+    case 'bgcal':if(n<2){T.pts.push(P(p.x,p.y));updPrompt();draw();return;}T.pts=[P(p.x,p.y)];updPrompt();draw();return;
+    case 'bgmove':if(!n){T.pts.push(P(p.x,p.y));break;}
+      {const dx=p.x-T.pts[0].x,dy=p.y-T.pts[0].y;if(BG){BG.x+=dx;BG.y+=dy;bgSave();}setTool('select');return;}
     case 'pdfcal':{const e=pick(p,e=>e.t==='line'||e.t==='circle');if(!e){flash('線か円をタップしてください');return;}T.ent=e;updPrompt();draw();return;}
     case 'dimpos':{const e=T.ent;if(e&&ents.includes(e)){snapshot();Object.assign(e,dimMoved(e,p));save();}setTool('select');if(e)sel.add(e.id);refresh();return;}
     case 'dimd':{
@@ -1157,6 +1194,9 @@ function typed(str){
   if(T.name==='arc'&&n===2&&!T.atan&&(m=s.match(new RegExp('^[rR]?\\s*'+N+'$')))){
     const a=arc2R(T.pts[0],T.pts[1],+m[1],T.side);if(!a){flash('Rは2点間の半分以上にしてください');return;}
     snapshot();add(a);save();T.pts=[];T.side=null;updPrompt();refresh();return;}
+  if(T.name==='bgcal'){
+    if(n===2&&BG&&(m=s.match(new RegExp('^'+N+'$')))){const L=dist(T.pts[0],T.pts[1]);if(+m[1]>0&&L>1e-9){bgScaleBy(+m[1]/L,T.pts[0]);return;}}
+    flash(n<2?'先に2点をタップしてください':'長さを数字で入力してください');return;}
   if(T.name==='pdfcal'){
     if(m=s.match(/^1\s*[:：\/]\s*(\d*\.?\d+)$/)){pdfScale(+m[1]);return;}
     if(T.ent&&(m=s.match(new RegExp('^[φΦdDrR]?\\s*'+N+'$')))){const v=+m[1],L=T.ent.t==='circle'?T.ent.r*2:dist(P(T.ent.x1,T.ent.y1),P(T.ent.x2,T.ent.y2));
@@ -1200,6 +1240,7 @@ function draw(){
     const o=toS(0,0);ctx.strokeStyle='#f3b5bd';ctx.beginPath();ctx.moveTo(o.x,0);ctx.lineTo(o.x,H);ctx.stroke();
     ctx.strokeStyle='#b5d3f3';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
   }
+  drawBg();
   ents.forEach(e=>drawEnt(e,sel.has(e.id)?SELC:e.col?colOf(e.col).c:['dim','dimd','dima','text'].includes(e.t)?DIMC:LCOL[0].c,sel.has(e.id)?2.4:1.6));
   if(['offset','corner','fillet','chamfer','dimd','pdfcal'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
   if(T.name==='extend'&&T.ent){drawEnt(T.ent,'#f08a24',2.6);const q=entEnds(T.ent)[T.endB?1:0],s=toS(q.x,q.y);ctx.fillStyle='#f08a24';ctx.beginPath();ctx.arc(s.x,s.y,5,0,TAU);ctx.fill();}
@@ -1299,6 +1340,7 @@ function snapMark(k,s){ // snap kind symbol at screen point s (stroke style set 
   else if(k==='qua'){ctx.beginPath();ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x+7,s.y);ctx.lineTo(s.x,s.y+7);ctx.lineTo(s.x-7,s.y);ctx.closePath();ctx.stroke();}
   else if(k==='tan'){ctx.beginPath();ctx.arc(s.x,s.y,6,0,TAU);ctx.moveTo(s.x-9,s.y-6);ctx.lineTo(s.x+9,s.y-6);ctx.stroke();}
   else if(k==='per'){ctx.beginPath();ctx.moveTo(s.x-8,s.y+6);ctx.lineTo(s.x+8,s.y+6);ctx.moveTo(s.x,s.y+6);ctx.lineTo(s.x,s.y-8);ctx.moveTo(s.x,s.y+1);ctx.lineTo(s.x+5,s.y+1);ctx.lineTo(s.x+5,s.y+6);ctx.stroke();}
+  else if(k==='on'){ctx.beginPath();ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+6,s.y-6);ctx.lineTo(s.x-6,s.y+6);ctx.lineTo(s.x+6,s.y+6);ctx.closePath();ctx.stroke();}
   else if(k==='int'){ctx.beginPath();ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+6,s.y+6);ctx.moveTo(s.x+6,s.y-6);ctx.lineTo(s.x-6,s.y+6);ctx.stroke();}
   else{ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(s.x-10,s.y);ctx.lineTo(s.x+10,s.y);ctx.moveTo(s.x,s.y-10);ctx.lineTo(s.x,s.y+10);ctx.stroke();}
 }
@@ -1510,6 +1552,248 @@ function toPress(list,tab){
   S.tab=tab;
   try{localStorage.setItem('press_calc_v1',JSON.stringify(S));}catch(e){}
   openPress(S.tab);
+}
+
+/* ═════════ 写真の下絵 ═════════ */
+// A photo of a drawing laid under the CAD: perspective corrected (4 corners), scaled by two points of known distance,
+// and searched for straight lines and circles. Those snap like shapes and become shapes with the なぞり tool.
+// BG: {img, url, x, y (world of the image's lower-left corner), k (mm per image px), w, h (px), op, det:[prims in image px, y down]}
+let BG=null,bgWorld=null,bgKey='';
+const BGKEY='cad_bg_v1';
+function bgSave(){if(!BG)return localStorage.removeItem(BGKEY);
+  try{localStorage.setItem(BGKEY,JSON.stringify({url:BG.url,x:BG.x,y:BG.y,k:BG.k,op:BG.op}));}catch(e){flash('写真が大きく保存できません（再読み込みで消えます）');}}
+function bgSet(o){ // o: {url, w, h, x?, y?, k?, op?}
+  const img=new Image();img.onload=()=>{BG={img,url:o.url,w:img.naturalWidth,h:img.naturalHeight,x:o.x??0,y:o.y??0,k:o.k??297/Math.max(img.naturalWidth,img.naturalHeight),op:o.op??0.45,det:null};
+    if(o.place)o.place();bgSave();updBgMenu();draw();
+    setTimeout(()=>{try{BG.det=bgDetect(img);}catch(e){BG.det=[];}bgWorld=null;draw();if(o.after)o.after();},30);};
+  img.src=o.url;
+}
+function bgLoad(){try{const d=JSON.parse(localStorage.getItem(BGKEY)||'null');if(d&&d.url)bgSet(d);}catch(e){}}
+function updBgMenu(){$('bgB').hidden=!BG;}
+const bgW=(px,py)=>P(BG.x+px*BG.k,BG.y+(BG.h-py)*BG.k); // image px → world
+// detected shapes in world coordinates (cached until the photo is moved or rescaled)
+function bgPrims(){
+  if(!BG||!BG.det)return [];
+  const key=[BG.x,BG.y,BG.k,BG.det.length].join();if(bgWorld&&bgKey===key)return bgWorld;
+  bgKey=key;bgWorld=BG.det.map(d=>{
+    if(d.t==='line'){const a=bgW(d.x1,d.y1),b=bgW(d.x2,d.y2);return {t:'line',x1:a.x,y1:a.y,x2:b.x,y2:b.y};}
+    const c=bgW(d.cx,d.cy),r=d.r*BG.k;
+    if(d.t==='circle')return {t:'circle',cx:c.x,cy:c.y,r};
+    return {t:'arc',cx:c.x,cy:c.y,r,a0:normA(-d.b1),a1:normA(-d.b0)}; // image angles run clockwise on screen
+  });
+  bgWorld.forEach(e=>{const b=bboxOf([e]);e.bb=b;});
+  return bgWorld;
+}
+function bgNear(w,tol){return bgPrims().filter(e=>w.x>e.bb.x1-tol&&w.x<e.bb.x2+tol&&w.y>e.bb.y1-tol&&w.y<e.bb.y2+tol&&entDist(w,e)<tol);}
+function drawBg(){
+  if(!BG)return;
+  const s=toS(BG.x,BG.y+BG.h*BG.k),sz=BG.k*V.s;
+  ctx.save();ctx.globalAlpha=BG.op;ctx.imageSmoothingQuality='high';ctx.drawImage(BG.img,s.x,s.y,BG.w*sz,BG.h*sz);ctx.restore();
+  if(T.name==='trace'&&BG.det){ctx.save();ctx.globalAlpha=.9;ctx.setLineDash([]);
+    bgPrims().forEach(e=>drawEnt(e,'#13a8c8',1.4));ctx.restore();}
+  if(T.name==='bgcal'&&T.pts.length){const q=T.pts.map(p=>toS(p.x,p.y));ctx.strokeStyle='#f08a24';ctx.lineWidth=2;
+    if(q[1]){ctx.beginPath();ctx.moveTo(q[0].x,q[0].y);ctx.lineTo(q[1].x,q[1].y);ctx.stroke();}
+    q.forEach(c=>{ctx.beginPath();ctx.arc(c.x,c.y,5,0,TAU);ctx.stroke();});}
+}
+// なぞり: the tapped detected line / circle becomes a shape. Ends close to existing ends are joined; nearly level/plumb lines are straightened.
+function traceAt(p){
+  if(!BG){flash('先にメニューの「写真を下絵にする」で写真を読み込んでください');return;}
+  if(!BG.det){flash('写真を解析中です…');return;}
+  let best=null,bd=22/V.s;bgNear(p,bd).forEach(e=>{const d=entDist(p,e);if(d<bd){bd=d;best=e;}});
+  if(!best){flash('水色の線・円をタップしてください');return;}
+  const n=JSON.parse(JSON.stringify(best));delete n.bb;
+  const tj=Math.max(3*BG.k,4/V.s),ends=ents.flatMap(e=>e.t==='line'?[P(e.x1,e.y1),P(e.x2,e.y2)]:e.t==='arc'?entEnds(e):e.t==='poly'?e.pts.map(q=>P(q[0],q[1])):[]);
+  const join=q=>{let b=null,d=tj;ends.forEach(c=>{const x=dist(c,q);if(x<d){d=x;b=c;}});return b;};
+  if(n.t==='line'){
+    const a=Math.atan2(n.y2-n.y1,n.x2-n.x1),m=P((n.x1+n.x2)/2,(n.y1+n.y2)/2),L=dist(P(n.x1,n.y1),P(n.x2,n.y2))/2;
+    for(const t of [0,Math.PI/2,Math.PI,-Math.PI/2,-Math.PI]){if(Math.abs(a-t)<1.5*Math.PI/180){n.x1=m.x-L*Math.cos(t);n.y1=m.y-L*Math.sin(t);n.x2=m.x+L*Math.cos(t);n.y2=m.y+L*Math.sin(t);break;}}
+    const j1=join(P(n.x1,n.y1)),j2=join(P(n.x2,n.y2));if(j1){n.x1=j1.x;n.y1=j1.y;}if(j2){n.x2=j2.x;n.y2=j2.y;}
+    if(dist(P(n.x1,n.y1),P(n.x2,n.y2))<1e-9)return;
+  }
+  const same=ents.some(e=>e.t===n.t&&(n.t==='line'?Math.max(dist(P(e.x1,e.y1),P(n.x1,n.y1)),dist(P(e.x2,e.y2),P(n.x2,n.y2)))<tj||Math.max(dist(P(e.x1,e.y1),P(n.x2,n.y2)),dist(P(e.x2,e.y2),P(n.x1,n.y1)))<tj
+    :dist(P(e.cx,e.cy),P(n.cx,n.cy))<tj&&Math.abs(e.r-n.r)<tj));
+  if(same){flash('すでに図形になっています');return;}
+  snapshot();add(n);save();refresh();
+}
+// 下絵の縮尺: two points and their real distance; 下絵の移動: base point → destination
+function bgScaleBy(k,c){snapshot();BG.x=c.x+(BG.x-c.x)*k;BG.y=c.y+(BG.y-c.y)*k;BG.k*=k;bgSave();setTool('select');flash('下絵の縮尺を合わせました');}
+
+/* ── image processing ── */
+// gray levels of an image drawn at most `max` px on its long side
+function grayOf(src,max){
+  const sc=Math.min(1,max/Math.max(src.width||src.naturalWidth,src.height||src.naturalHeight));
+  const w=Math.round((src.width||src.naturalWidth)*sc),h=Math.round((src.height||src.naturalHeight)*sc);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(src,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++)g[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
+  return {g,w,h,sc};
+}
+// find straight lines and circles in a photo of a drawing; result in the image's own px (y down)
+function bgDetect(img){
+  const {g,w,h,sc}=grayOf(img,1400),N=w*h;
+  // ink: darker than the neighbourhood (adaptive threshold on an integral image)
+  const I=new Float64Array((w+1)*(h+1));
+  for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=g[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+s;}}
+  const R=Math.max(8,Math.round(Math.max(w,h)/90)),B=new Uint8Array(N);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const x0=Math.max(0,x-R),x1=Math.min(w,x+R+1),y0=Math.max(0,y-R),y1=Math.min(h,y+R+1);
+    const m=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((x1-x0)*(y1-y0));
+    if(g[y*w+x]<m-Math.max(12,m*0.1))B[y*w+x]=1;}
+  for(let x=0;x<w;x++){B[x]=0;B[(h-1)*w+x]=0;}for(let y=0;y<h;y++){B[y*w]=0;B[y*w+w-1]=0;}
+  // thin to 1 px (Zhang–Suen)
+  const nb=i=>[B[i-w],B[i-w+1],B[i+1],B[i+w+1],B[i+w],B[i+w-1],B[i-1],B[i-w-1]];
+  for(let it=0,ch=1;ch&&it<40;it++){ch=0;
+    for(const step of [0,1]){const del=[];
+      for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(!B[i])continue;
+        const p=nb(i),b=p.reduce((a,v)=>a+v,0);if(b<2||b>6)continue;
+        let a=0;for(let k=0;k<8;k++)if(!p[k]&&p[(k+1)%8])a++;if(a!==1)continue;
+        if(step===0?(p[0]&&p[2]&&p[4])||(p[2]&&p[4]&&p[6]):(p[0]&&p[2]&&p[6])||(p[0]&&p[4]&&p[6]))continue;
+        del.push(i);}
+      del.forEach(i=>B[i]=0);if(del.length)ch=1;}}
+  // skeleton → pixel chains between ends and junctions
+  const OFF=[-w,-w+1,1,w+1,w,w-1,-1,-w-1],cnt=i=>OFF.reduce((a,o)=>a+B[i+o],0);
+  const cross=i=>{let a=0;for(let k=0;k<8;k++)if(!B[i+OFF[k]]&&B[i+OFF[(k+1)%8]])a++;return a;};
+  const J=new Uint8Array(N);for(let i=0;i<N;i++)if(B[i]&&cross(i)>=3)J[i]=1;
+  const seen=new Uint8Array(N),chains=[];
+  const walk=s=>{const pts=[];let i=s,prev=-1;
+    const jStart=OFF.map(o=>s+o).find(j=>J[j]);if(jStart!=null)pts.push(jStart);
+    for(;;){seen[i]=1;pts.push(i);let nx=-1;
+      for(const o of [-w,1,w,-1,-w+1,w+1,w-1,-w-1]){const j=i+o;if(B[j]&&!seen[j]&&!J[j]){nx=j;break;}}
+      if(nx<0){const jj=OFF.map(o=>i+o).find(j=>J[j]&&j!==pts[0]);if(jj!=null)pts.push(jj);break;}
+      prev=i;i=nx;}
+    return pts.map(k=>({x:k%w,y:(k/w)|0}));};
+  for(let i=0;i<N;i++)if(B[i]&&!J[i]&&!seen[i]&&(cnt(i)===1||OFF.some(o=>J[i+o])))chains.push(walk(i));
+  for(let i=0;i<N;i++)if(B[i]&&!J[i]&&!seen[i])chains.push(walk(i));
+  // each chain: straight pieces (Douglas–Peucker) and runs of short pieces fitted as arcs
+  const minL=Math.max(10,Math.max(w,h)/120),lines=[],arcs=[];
+  const rdp=(pts,a,b,eps,out)=>{let md=-1,mi=-1;const A=pts[a],Bp=pts[b],L=Math.hypot(Bp.x-A.x,Bp.y-A.y)||1;
+    for(let i=a+1;i<b;i++){const d=Math.abs((Bp.x-A.x)*(A.y-pts[i].y)-(A.x-pts[i].x)*(Bp.y-A.y))/L;if(d>md){md=d;mi=i;}}
+    if(md>eps){rdp(pts,a,mi,eps,out);rdp(pts,mi,b,eps,out);}else out.push([a,b]);};
+  const arcOf=pts=>{if(pts.length<8)return null;const F=fitCircle(pts);if(!F||F.r>Math.max(w,h))return null;
+    const rms=Math.sqrt(pts.reduce((a,p)=>a+(dist(p,F.c)-F.r)**2,0)/pts.length);if(rms>Math.max(1,F.r*0.03))return null;
+    const ang=pts.map(p=>Math.atan2(p.y-F.c.y,p.x-F.c.x));let sw=0;for(let i=1;i<ang.length;i++){let d=ang[i]-ang[i-1];if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;sw+=d;}
+    if(Math.abs(sw)<Math.PI/4)return null;
+    const b0=sw>0?ang[0]:ang[ang.length-1];return {cx:F.c.x,cy:F.c.y,r:F.r,b0,sw:Math.abs(sw)};};
+  chains.forEach(pts=>{
+    if(pts.length<minL)return;
+    const closed=pts.length>12&&Math.hypot(pts[0].x-pts[pts.length-1].x,pts[0].y-pts[pts.length-1].y)<2.5;
+    const whole=arcOf(pts);if(whole&&(closed||whole.sw>Math.PI/3)){arcs.push(whole);return;}
+    const segs=[];rdp(pts,0,pts.length-1,1.4,segs);
+    // pieces joined by gentle turns of one direction are an arc; the rest are straight lines
+    const dir=([a,b])=>Math.atan2(pts[b].y-pts[a].y,pts[b].x-pts[a].x);
+    const turn=i=>{let d=dir(segs[i+1])-dir(segs[i]);if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d;};
+    const smooth=d=>Math.abs(d)>3*Math.PI/180&&Math.abs(d)<40*Math.PI/180;
+    const line=([a,b],m)=>{const L=Math.hypot(pts[b].x-pts[a].x,pts[b].y-pts[a].y);if(L>=m)lines.push({x1:pts[a].x,y1:pts[a].y,x2:pts[b].x,y2:pts[b].y});};
+    for(let i=0;i<segs.length;){
+      let j=i;while(j<segs.length-1&&smooth(turn(j))&&(j===i||Math.sign(turn(j))===Math.sign(turn(j-1))))j++;
+      if(j-i>=2){const A=arcOf(pts.slice(segs[i][0],segs[j][1]+1));if(A){arcs.push(A);i=j+1;continue;}}
+      line(segs[i],minL*0.6);i++;
+    }
+  });
+  // join pieces of one straight line cut by crossings
+  for(let pass=0,ch=1;ch&&pass<6;pass++){ch=0;
+    for(let i=0;i<lines.length;i++){const A=lines[i];if(!A)continue;
+      const ax=A.x2-A.x1,ay=A.y2-A.y1,aL=Math.hypot(ax,ay),ux=ax/aL,uy=ay/aL;
+      for(let j=i+1;j<lines.length;j++){const Bl=lines[j];if(!Bl)continue;
+        const bx=Bl.x2-Bl.x1,by=Bl.y2-Bl.y1,bL=Math.hypot(bx,by);
+        if(Math.abs(ux*by-uy*bx)/bL>Math.sin(2.5*Math.PI/180))continue;
+        const off=q=>Math.abs((q.x-A.x1)*uy-(q.y-A.y1)*ux);
+        if(off({x:Bl.x1,y:Bl.y1})>2||off({x:Bl.x2,y:Bl.y2})>2)continue;
+        const t=q=>(q.x-A.x1)*ux+(q.y-A.y1)*uy,ts=[0,aL,t({x:Bl.x1,y:Bl.y1}),t({x:Bl.x2,y:Bl.y2})];
+        const bl=Math.min(ts[2],ts[3]),bh=Math.max(ts[2],ts[3]);if(bl>aL+minL*1.2||bh<-minL*1.2)continue;
+        const lo=Math.min(...ts),hi=Math.max(...ts);
+        lines[i]={x1:A.x1+ux*lo,y1:A.y1+uy*lo,x2:A.x1+ux*hi,y2:A.y1+uy*hi};lines[j]=null;ch=1;break;}
+      }
+  }
+  // corners: ends of two lines at an angle that nearly meet are moved to the crossing of the lines
+  const LS=lines.filter(Boolean),reach=minL*0.8;
+  for(let i=0;i<LS.length;i++)for(let j=i+1;j<LS.length;j++){const A=LS[i],Bl=LS[j];
+    const ax=A.x2-A.x1,ay=A.y2-A.y1,bx=Bl.x2-Bl.x1,by=Bl.y2-Bl.y1,den=ax*by-ay*bx,la=Math.hypot(ax,ay),lb=Math.hypot(bx,by);
+    if(Math.abs(den)<la*lb*Math.sin(20*Math.PI/180))continue;
+    const t=((Bl.x1-A.x1)*by-(Bl.y1-A.y1)*bx)/den,X=A.x1+ax*t,Y=A.y1+ay*t;
+    const ea=Math.hypot(A.x1-X,A.y1-Y)<Math.hypot(A.x2-X,A.y2-Y)?1:2,eb=Math.hypot(Bl.x1-X,Bl.y1-Y)<Math.hypot(Bl.x2-X,Bl.y2-Y)?1:2;
+    if(Math.hypot(A['x'+ea]-X,A['y'+ea]-Y)>reach||Math.hypot(Bl['x'+eb]-X,Bl['y'+eb]-Y)>reach)continue;
+    A['x'+ea]=X;A['y'+ea]=Y;Bl['x'+eb]=X;Bl['y'+eb]=Y;}
+  lines.length=0;LS.filter(l=>Math.hypot(l.x2-l.x1,l.y2-l.y1)>=minL*0.6).forEach(l=>lines.push(l));
+  // join arcs of one circle (cut by centre lines etc.)
+  const groups=[];
+  arcs.forEach(a=>{const gp=groups.find(q=>Math.hypot(q.cx-a.cx,q.cy-a.cy)<Math.max(2.5,a.r*0.05)&&Math.abs(q.r-a.r)<Math.max(2.5,a.r*0.05));
+    if(gp){gp.list.push(a);const n=gp.list.length;gp.cx+=(a.cx-gp.cx)/n;gp.cy+=(a.cy-gp.cy)/n;gp.r+=(a.r-gp.r)/n;}else groups.push({cx:a.cx,cy:a.cy,r:a.r,list:[a]});});
+  const out=lines.filter(Boolean).map(l=>({t:'line',...l}));
+  groups.forEach(gp=>{if(gp.r<minL*0.4)return; // letters and specks
+    const bins=new Uint8Array(72);
+    gp.list.forEach(a=>{for(let k=0;k<=Math.ceil(a.sw/TAU*72);k++){const an=normA(a.b0+Math.min(a.sw,k*TAU/72));bins[Math.floor(an/TAU*72)%72]=1;}});
+    const on=bins.reduce((s,v)=>s+v,0);
+    if(on>=66){out.push({t:'circle',cx:gp.cx,cy:gp.cy,r:gp.r});return;}
+    // the arc = the bins outside the largest gap
+    let bg=0,bs=0;for(let s=0;s<72;s++){if(bins[s])continue;let l=0;while(l<72&&!bins[(s+l)%72])l++;if(l>bg){bg=l;bs=s;}}
+    const b0=(bs+bg)/72*TAU,sw=(72-bg)/72*TAU;out.push({t:'arc',cx:gp.cx,cy:gp.cy,r:gp.r,b0,b1:b0+sw});});
+  // back to the image's own px
+  const k=1/sc;out.forEach(d=>{['x1','y1','x2','y2','cx','cy','r'].forEach(f=>{if(d[f]!=null)d[f]*=k;});});
+  return out;
+}
+// perspective correction: the quad q (4 image points TL,TR,BR,BL) → a rectangle
+function homog(src,dst){ // 3x3 matrix mapping 4 src points to 4 dst points
+  const A=[],b=[];
+  for(let i=0;i<4;i++){const [x,y]=src[i],[u,v]=dst[i];
+    A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v);}
+  for(let c=0;c<8;c++){let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];[b[c],b[p]]=[b[p],b[c]];
+    for(let r=0;r<8;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let k=c;k<8;k++)A[r][k]-=f*A[c][k];b[r]-=f*b[c];}}
+  const h=b.map((v,i)=>v/A[i][i]);return [...h,1];
+}
+function warpImage(img,q,max,ratio){ // ratio: long/short side of the real rectangle (else estimated from the quad)
+  const iw=img.naturalWidth,ih=img.naturalHeight,d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  let ow=(d(q[0],q[1])+d(q[3],q[2]))/2,oh=(d(q[0],q[3])+d(q[1],q[2]))/2;
+  if(ratio){if(ow>=oh)oh=ow/ratio;else ow=oh/ratio;}const s=Math.min(1,max/Math.max(ow,oh));ow=Math.round(ow*s);oh=Math.round(oh*s);
+  const sc=Math.min(1,2400/Math.max(iw,ih)),sw=Math.round(iw*sc),sh=Math.round(ih*sc);
+  const c0=document.createElement('canvas');c0.width=sw;c0.height=sh;const x0=c0.getContext('2d');x0.drawImage(img,0,0,sw,sh);
+  const S=x0.getImageData(0,0,sw,sh).data;
+  const H=homog([[0,0],[ow,0],[ow,oh],[0,oh]],q.map(p=>[p[0]*sc,p[1]*sc]));
+  const c=document.createElement('canvas');c.width=ow;c.height=oh;const x=c.getContext('2d'),O=x.createImageData(ow,oh),D=O.data;
+  for(let v=0;v<oh;v++)for(let u=0;u<ow;u++){
+    const z=H[6]*u+H[7]*v+1,px=(H[0]*u+H[1]*v+H[2])/z,py=(H[3]*u+H[4]*v+H[5])/z,o=(v*ow+u)*4;
+    const x1=Math.floor(px),y1=Math.floor(py);if(x1<0||y1<0||x1>=sw-1||y1>=sh-1){D[o]=D[o+1]=D[o+2]=255;D[o+3]=255;continue;}
+    const fx=px-x1,fy=py-y1,i=(y1*sw+x1)*4;
+    for(let k=0;k<3;k++)D[o+k]=(S[i+k]*(1-fx)+S[i+4+k]*fx)*(1-fy)+(S[i+sw*4+k]*(1-fx)+S[i+sw*4+4+k]*fx)*fy;D[o+3]=255;}
+  x.putImageData(O,0,0);return c;
+}
+function scaledCanvas(img,max){const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c;}
+
+/* ── 四隅合わせ（ゆがみ補正）の画面 ── */
+let WP=null; // {img, q:[[x,y]×4] image px, fit:{s,ox,oy}, drag}
+function openWarp(img){
+  const iw=img.naturalWidth,ih=img.naturalHeight,m=0.06;
+  WP={img,q:[[iw*m,ih*m],[iw*(1-m),ih*m],[iw*(1-m),ih*(1-m)],[iw*m,ih*(1-m)]],drag:-1};
+  $('warpOv').classList.add('open');requestAnimationFrame(drawWarp);
+}
+function closeWarp(){$('warpOv').classList.remove('open');WP=null;}
+function drawWarp(){
+  if(!WP)return;const cv2=$('warpCv'),r=cv2.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  cv2.width=r.width*dpr;cv2.height=r.height*dpr;const x=cv2.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+  const iw=WP.img.naturalWidth,ih=WP.img.naturalHeight,s=Math.min((r.width-40)/iw,(r.height-40)/ih),ox=(r.width-iw*s)/2,oy=(r.height-ih*s)/2;
+  WP.fit={s,ox,oy};x.fillStyle='#111';x.fillRect(0,0,r.width,r.height);x.drawImage(WP.img,ox,oy,iw*s,ih*s);
+  const S=WP.q.map(p=>[ox+p[0]*s,oy+p[1]*s]);
+  x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.rect(0,0,r.width,r.height);x.moveTo(...S[0]);S.slice(1).forEach(p=>x.lineTo(...p));x.closePath();x.fill('evenodd');
+  x.strokeStyle='#1a7fe8';x.lineWidth=2;x.beginPath();x.moveTo(...S[0]);S.slice(1).forEach(p=>x.lineTo(...p));x.closePath();x.stroke();
+  S.forEach((p,i)=>{x.fillStyle=i===WP.drag?'#f08a24':'#1a7fe8';x.beginPath();x.arc(p[0],p[1],11,0,TAU);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();});
+  if(WP.drag>=0){ // magnifier above the finger
+    const p=WP.q[WP.drag],sp=S[WP.drag],R=56,Z=3,cx=Math.min(Math.max(sp[0],R+6),r.width-R-6),cy=sp[1]-R-40<R+6?sp[1]+R+40:sp[1]-R-40;
+    x.save();x.beginPath();x.arc(cx,cy,R,0,TAU);x.clip();x.fillStyle='#111';x.fillRect(cx-R,cy-R,2*R,2*R);
+    x.drawImage(WP.img,cx-p[0]*s*Z,cy-p[1]*s*Z,iw*s*Z,ih*s*Z);
+    x.strokeStyle='#f08a24';x.lineWidth=1.5;x.beginPath();x.moveTo(cx-12,cy);x.lineTo(cx+12,cy);x.moveTo(cx,cy-12);x.lineTo(cx,cy+12);x.stroke();x.restore();
+    x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(cx,cy,R,0,TAU);x.stroke();}
+}
+function useWarp(correct){
+  if(!WP)return;const img=WP.img,q=WP.q;closeWarp();flash('写真を処理中…');
+  setTimeout(()=>{
+    const c=correct?warpImage(img,q,1800,$('warpR').value==='a'?Math.SQRT2:0):scaledCanvas(img,1800),url=c.toDataURL('image/jpeg',0.85);
+    const b=bboxOf(ents.filter(e=>e.t!=='text'));
+    bgSet({url,place(){if(b){BG.x=b.x2+20;BG.y=b.y1;}else{BG.x=0;BG.y=0;}
+        const vb={x1:Math.min(BG.x,b?b.x1:BG.x),y1:Math.min(BG.y,b?b.y1:BG.y),x2:BG.x+BG.w*BG.k,y2:Math.max(BG.y+BG.h*BG.k,b?b.y2:0)};
+        V.s=Math.min((W-40)/(vb.x2-vb.x1),(H-60)/(vb.y2-vb.y1));V.x=(vb.x1+vb.x2)/2;V.y=(vb.y1+vb.y2)/2;save();},
+      after(){setTool('bgcal');}});
+  },30);
 }
 
 /* ═════════ pointer input ═════════ */
@@ -1850,8 +2134,31 @@ document.querySelectorAll('.mi[data-a]').forEach(b=>b.onclick=()=>{
   if(a==='save')saveDXF();
   if(a==='grid'){opt.grid=!opt.grid;save();draw();}
   if(a==='dimset')openDimSet();
+  if(a==='bg'){$('bgOp').value=Math.round((BG?BG.op:.45)*100);$('bgMask').classList.add('open');}
   if(a==='hand'){opt.hand=opt.hand==='l'?'r':'l';save();updHand();flash(opt.hand==='l'?'左手用：点は指の右上に出ます':'右手用：点は指の左上に出ます');}
 });
+$('photoIn').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;$('mask').classList.remove('open');
+  const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>openWarp(img);img.onerror=()=>alert('この写真は読み込めませんでした');img.src=r.result;};r.readAsDataURL(f);
+});
+document.querySelectorAll('#warpOv [data-w]').forEach(b=>b.onclick=()=>{const w=b.dataset.w;if(w==='cancel')closeWarp();else useWarp(w==='ok');});
+{const c=$('warpCv');
+  const at=e=>{const r=c.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+  c.addEventListener('pointerdown',e=>{if(!WP||!WP.fit)return;const [x,y]=at(e),f=WP.fit;let bi=-1,bd=48;
+    WP.q.forEach((p,i)=>{const d=Math.hypot(f.ox+p[0]*f.s-x,f.oy+p[1]*f.s-y);if(d<bd){bd=d;bi=i;}});
+    if(bi<0)return;WP.drag=bi;WP.grab=[x,y,...WP.q[bi]];c.setPointerCapture(e.pointerId);drawWarp();});
+  c.addEventListener('pointermove',e=>{if(!WP||WP.drag<0)return;const [x,y]=at(e),g=WP.grab,f=WP.fit;
+    // the handle moves by the finger's travel (not jumping under the finger), and stays on the photo
+    WP.q[WP.drag]=[Math.min(Math.max(g[2]+(x-g[0])/f.s,0),WP.img.naturalWidth),Math.min(Math.max(g[3]+(y-g[1])/f.s,0),WP.img.naturalHeight)];drawWarp();});
+  const up=()=>{if(WP&&WP.drag>=0){WP.drag=-1;drawWarp();}};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+  window.addEventListener('resize',()=>{if(WP)drawWarp();});}
+$('bgMask').addEventListener('click',e=>{if(e.target===$('bgMask'))$('bgMask').classList.remove('open');});
+document.querySelectorAll('#bgMask [data-b]').forEach(b=>b.onclick=()=>{const a=b.dataset.b;$('bgMask').classList.remove('open');if(!BG)return;
+  if(a==='cal')setTool('bgcal');
+  if(a==='move')setTool('bgmove');
+  if(a==='del'&&confirm('下絵の写真を消しますか？')){BG=null;bgWorld=null;bgSave();updBgMenu();if(['trace','bgcal','bgmove'].includes(T.name))setTool('select');draw();}});
+$('bgOp').addEventListener('input',e=>{if(BG){BG.op=+e.target.value/100;draw();}});
+$('bgOp').addEventListener('change',()=>bgSave());
 $('pdfIn').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;$('mask').classList.remove('open');
   flash('PDFを読み込み中…');
@@ -1889,7 +2196,7 @@ if(matchMedia('(orientation:portrait) and (pointer:coarse)').matches){
   const r=$('rot');r.classList.add('show');
   const hide=()=>r.classList.remove('show');setTimeout(hide,3500);matchMedia('(orientation:landscape)').addEventListener('change',hide);
 }
-load();buildTools();setTool('select');updUndo();resize();
+load();buildTools();setTool('select');updUndo();resize();bgLoad();updBgMenu();
 if(!ents.length)fit();
 </script>
 </body>
