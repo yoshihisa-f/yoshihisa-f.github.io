@@ -157,8 +157,9 @@ input[type=date]{text-align:left;min-height:38px;}
 <script>
 const KEY='loan_sim_v1';
 const $=id=>document.getElementById(id);
-const DEF={amt:1000,rate:1.5,yrs:10,mos:0,grace:0,m:'eq',v:'y',by:'term',fixEq:100000,fixPr:100000,rt:'fixed',vk:'once',vY:5,vR:2.5,sK:5,sD:0.25,sMax:'',rules:false,ip:'pre',id:'day',d0:'',d1:'',dday:'end',wknd:true,r1000:false};
+const DEF={amt:1000,rate:1.5,yrs:10,mos:0,grace:0,m:'pr',v:'y',by:'term',fixEq:100000,fixPr:100000,rt:'fixed',vk:'once',vY:5,vR:2.5,sK:5,sD:0.25,sMax:'',rules:false,ip:'pre',id:'day',d0:'',d1:'',dday:'end',wknd:true,r1000:false};
 let S;try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch(e){S={...DEF};}
+S.m='pr'; // 開いたときは毎回 元金均等 から
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
 const yen=v=>isFinite(v)?Math.round(v).toLocaleString('ja-JP')+'円':'–';
 const man=v=>{ // 1,234,567円 → 123.5万円
