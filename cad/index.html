@@ -31,7 +31,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .hb svg{width:20px;height:20px;}
 .hb:disabled{opacity:.35;}
 .hb:active{background:rgba(255,255,255,.15);}
-#wrap{position:relative;flex:1;min-height:0;background:#fff;}
+#wrap{position:relative;flex:1;min-height:0;background:#000;}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;}
 #selp{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,255,255,.96);border:1px solid var(--border2);border-radius:12px;
   padding:7px 10px 8px;box-shadow:0 -2px 14px rgba(26,35,51,.12);display:none;font-size:12px;max-height:46%;overflow:auto;}
@@ -46,13 +46,13 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #selp .acts[hidden]{display:none;}
 #selp .sty button{display:inline-flex;align-items:center;gap:4px;font-weight:500;}
 #selp .sty button.on{border-color:var(--accent);color:var(--accent);background:#eef5ff;}
-#selp .sty i{width:12px;height:12px;border-radius:3px;display:inline-block;}
+#selp .sty i{width:12px;height:12px;border-radius:3px;display:inline-block;box-shadow:0 0 0 1px #8894a3;}
 #selp .sty svg{width:26px;height:6px;}
 #selp .acts button{flex:1 0 auto;white-space:nowrap;padding:6px 9px;border:1px solid var(--border2);border-radius:8px;background:#fff;font:inherit;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;}
 #selp .acts button.del{color:var(--red);}
 #selp .acts button.go{background:var(--accent);border-color:var(--accent);color:#fff;}
-#coord{position:absolute;right:8px;top:6px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:6px;pointer-events:none;}
-#fitb{position:absolute;left:8px;top:6px;border:1px solid var(--border2);background:rgba(255,255,255,.95);border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;color:var(--text);cursor:pointer;}
+#coord{position:absolute;right:8px;top:6px;font-size:11px;color:#aab4c0;font-variant-numeric:tabular-nums;background:rgba(0,0,0,.6);padding:1px 6px;border-radius:6px;pointer-events:none;}
+#fitb{position:absolute;left:8px;top:6px;border:1px solid #3a424e;background:rgba(20,24,30,.9);border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;color:#e6eaf0;cursor:pointer;}
 .cmd{flex-shrink:0;background:var(--s1);border-top:1px solid var(--border);padding:6px 8px;}
 #prompt{font-size:12px;color:var(--text);min-height:17px;margin-bottom:5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #prompt b{color:var(--accent);}
@@ -99,7 +99,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .stc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
 .stc button{display:inline-flex;align-items:center;gap:5px;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--bg);font:inherit;font-size:13px;color:var(--text);cursor:pointer;}
 .stc button.on{border-color:var(--accent);color:var(--accent);background:#eef5ff;font-weight:700;}
-.stc i{width:13px;height:13px;border-radius:3px;display:inline-block;}
+.stc i{width:13px;height:13px;border-radius:3px;display:inline-block;box-shadow:0 0 0 1px #8894a3;}
 .stc svg{width:28px;height:6px;}
 /* landscape: tools in a left column, slim header */
 @media (orientation:landscape) and (max-height:560px){
@@ -227,7 +227,7 @@ function redo(){if(!redoS.length)return;undoS.push(JSON.stringify(ents));ents=JS
 function updUndo(){$('undoB').disabled=!undoS.length;$('redoB').disabled=!redoS.length;}
 // raw: keep e as it is (file import). Otherwise a newly drawn line / circle / arc gets the current line colour & type
 function add(e,raw){
-  if(!raw&&e.id==null&&['line','poly','circle','arc'].includes(e.t)){delete e.col;delete e.lt;if(opt.col)e.col=opt.col;if(opt.lt)e.lt=opt.lt;}
+  if(!raw&&e.id==null&&!e.col&&!e.lt&&['line','poly','circle','arc'].includes(e.t)){if(opt.col)e.col=opt.col;if(opt.lt)e.lt=opt.lt;}
   e.id=uid++;ents.push(e);return e;}
 
 /* ═════════ view ═════════ */
@@ -1063,20 +1063,20 @@ function flash(msg){const el=$('prompt');el.innerHTML=`<span style="color:var(--
 function textW(s){ctx.save();ctx.font='13px "Noto Sans JP",sans-serif';const w=ctx.measureText(s).width;ctx.restore();return w;}
 function draw(){
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
   if(opt.grid){
     const g=gridStep(),a=toW(0,H),b=toW(W,0);
     ctx.lineWidth=1;
-    for(const [step,col] of [[g,'#eef1f6'],[g*5,'#dde2ec']]){
+    for(const [step,col] of [[g,'#161a20'],[g*5,'#262c36']]){
       ctx.strokeStyle=col;ctx.beginPath();
       for(let x=Math.ceil(a.x/step)*step;x<=b.x;x+=step){const s=toS(x,0).x;ctx.moveTo(Math.round(s)+.5,0);ctx.lineTo(Math.round(s)+.5,H);}
       for(let y=Math.ceil(a.y/step)*step;y<=b.y;y+=step){const s=toS(0,y).y;ctx.moveTo(0,Math.round(s)+.5);ctx.lineTo(W,Math.round(s)+.5);}
       ctx.stroke();
     }
-    const o=toS(0,0);ctx.strokeStyle='#f3b5bd';ctx.beginPath();ctx.moveTo(o.x,0);ctx.lineTo(o.x,H);ctx.stroke();
-    ctx.strokeStyle='#b5d3f3';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
+    const o=toS(0,0);ctx.strokeStyle='#6b2a33';ctx.beginPath();ctx.moveTo(o.x,0);ctx.lineTo(o.x,H);ctx.stroke();
+    ctx.strokeStyle='#24476b';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
   }
-  ents.forEach(e=>drawEnt(e,sel.has(e.id)?'#1a7fe8':e.col?colOf(e.col).c:(e.t==='dim'||e.t==='dimd'||e.t==='dima')?'#0e9e8a':'#1a2333',sel.has(e.id)?2.4:1.6));
+  ents.forEach(e=>drawEnt(e,sel.has(e.id)?SELC:e.col?colOf(e.col).c:['dim','dimd','dima','text'].includes(e.t)?DIMC:LCOL[0].c,sel.has(e.id)?2.4:1.6));
   if(['offset','corner','fillet','chamfer'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
   // what the first point was taken on (stays visible after the finger is lifted)
   if(T.name==='line'&&T.tan)drawEnt(T.tan.e,'#f08a24',2.2);
@@ -1086,7 +1086,7 @@ function draw(){
   // preview
   if(cursor){
     ctx.setLineDash([5,4]);
-    const c=cursor,pts=T.pts,col='#1a7fe8';
+    const c=cursor,pts=T.pts,col=SELC;
     const pv=e=>drawEnt(e,col,1.4);
     if(T.name==='line'&&pts.length){const s0=lineStart(c);if(s0)pv({t:'line',x1:s0.x,y1:s0.y,x2:c.x,y2:c.y});}
     if(T.name==='rect'&&pts.length){const a=pts[0];pv({t:'poly',closed:true,pts:[[a.x,a.y],[c.x,a.y],[c.x,c.y],[a.x,c.y]]});}
@@ -1113,7 +1113,7 @@ function draw(){
   if(T.name==='measure'&&measureRes){ctx.setLineDash([3,3]);drawEnt({t:'line',x1:measureRes.a1.x,y1:measureRes.a1.y,x2:measureRes.a2.x,y2:measureRes.a2.y},'#f08a24',1.6);ctx.setLineDash([]);}
   // picked points
   const tanS=T.name==='line'&&(T.tan||T.per)?(cursor&&lineStart(cursor))||(T.tan?T.tan.ref:T.pts[0]):null;
-  (T.name==='line'&&(T.tan||T.per)?[tanS]:T.pts).forEach(p=>{const s=toS(p.x,p.y);ctx.fillStyle='#1a7fe8';ctx.fillRect(s.x-3,s.y-3,6,6);});
+  (T.name==='line'&&(T.tan||T.per)?[tanS]:T.pts).forEach(p=>{const s=toS(p.x,p.y);ctx.fillStyle=SELC;ctx.fillRect(s.x-3,s.y-3,6,6);});
   // the first point was taken as tangent / perpendicular: mark it with a tag so it is clear
   {let st=null,kind=null;
     if(T.name==='line'&&T.tan){st=tanS;kind='tan';}
@@ -1124,7 +1124,7 @@ function draw(){
       const x=Math.min(s.x+12,W-w-4),y=Math.max(s.y-30,4);ctx.fillStyle='#e0661a';ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,18,5):ctx.rect(x,y,w,18);ctx.fill();
       ctx.fillStyle='#fff';ctx.fillText(t,x+5,y+13.5);}}
   // box selection
-  if(box){ctx.fillStyle=box.cross?'rgba(24,168,90,.08)':'rgba(26,127,232,.08)';ctx.strokeStyle=box.cross?'#18a85a':'#1a7fe8';ctx.setLineDash(box.cross?[4,3]:[]);
+  if(box){ctx.fillStyle=box.cross?'rgba(81,207,102,.12)':'rgba(77,171,247,.12)';ctx.strokeStyle=box.cross?'#51cf66':SELC;ctx.setLineDash(box.cross?[4,3]:[]);
     const x=Math.min(box.x0,box.x1),y=Math.min(box.y0,box.y1),w=Math.abs(box.x1-box.x0),h=Math.abs(box.y1-box.y0);ctx.fillRect(x,y,w,h);ctx.strokeRect(x+.5,y+.5,w,h);ctx.setLineDash([]);}
   // cursor & snap marker
   if(cursor&&T.name!=='select'){
@@ -1144,7 +1144,9 @@ function draw(){
   $('coord').textContent=cursor?`X ${fmt(cursor.x,2)}  Y ${fmt(cursor.y,2)}`:'';
 }
 // line colours / line types (k is stored on the entity as col / lt; '' = default)
-const LCOL=[{k:'',n:'黒',c:'#1a2333',aci:7},{k:'r',n:'赤',c:'#e03131',aci:1},{k:'b',n:'青',c:'#1c62d6',aci:5},{k:'g',n:'緑',c:'#2b9a3e',aci:3},{k:'o',n:'橙',c:'#e8590c',aci:30},{k:'m',n:'紫',c:'#9c36b5',aci:6}];
+const SELC='#3bc9db',DIMC='#ffd43b'; // selection / dimension & text colour on the black canvas
+const LCOL=[{k:'',n:'白',c:'#f1f3f5',aci:7},{k:'y',n:'黄',c:'#ffd43b',aci:7},{k:'r',n:'赤',c:'#ff6b6b',aci:1},{k:'b',n:'青',c:'#4dabf7',aci:5},
+  {k:'g',n:'緑',c:'#51cf66',aci:3},{k:'o',n:'橙',c:'#ff922b',aci:30},{k:'m',n:'紫',c:'#da77f2',aci:6}];
 const LTYP=[{k:'',n:'実線',d:[],dxf:'CONTINUOUS',pat:[]},{k:'da',n:'破線',d:[9,5],dxf:'DASHED',pat:[3,-1.5]},
   {k:'ce',n:'一点鎖線',d:[16,4,2,4],dxf:'CENTER',pat:[8,-1.5,1,-1.5]},{k:'ph',n:'二点鎖線',d:[16,4,2,3,2,4],dxf:'PHANTOM',pat:[8,-1.5,1,-1.5,1,-1.5]}];
 const colOf=k=>(LCOL.find(c=>c.k===k)||LCOL[0]);
@@ -1167,7 +1169,7 @@ function arrow(s,ang,col){ // filled arrow head at screen point s pointing along
 function label(txt,s,ang,col){
   ctx.save();ctx.translate(s.x,s.y);let a=ang;if(a>Math.PI/2||a<-Math.PI/2)a+=Math.PI;ctx.rotate(a);
   ctx.font='13px "Noto Sans JP",sans-serif';const w=ctx.measureText(txt).width;
-  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(-w/2-2,-17,w+4,15);ctx.fillStyle=col;ctx.fillText(txt,-w/2,-5);ctx.restore();
+  ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(-w/2-2,-17,w+4,15);ctx.fillStyle=col;ctx.fillText(txt,-w/2,-5);ctx.restore();
 }
 function drawEnt(e,col,lw){
   if(!e.lt)return drawEnt0(e,col,lw);
@@ -1401,7 +1403,7 @@ function toDXF(){
   const f=v=>(+v).toFixed(6);
   g(0,'SECTION');g(2,'HEADER');g(9,'$ACADVER');g(1,'AC1009');g(9,'$INSUNITS');g(70,4);g(0,'ENDSEC');
   g(0,'SECTION');g(2,'TABLES');g(0,'TABLE');g(2,'LAYER');g(70,2);
-  [['0',7],['DIM',3]].forEach(([n,c])=>{g(0,'LAYER');g(2,n);g(70,0);g(62,c);g(6,'CONTINUOUS');});
+  [['0',7],['DIM',7]].forEach(([n,c])=>{g(0,'LAYER');g(2,n);g(70,0);g(62,c);g(6,'CONTINUOUS');});
   g(0,'ENDTAB');
   g(0,'TABLE');g(2,'LTYPE');g(70,LTYP.length);
   LTYP.forEach(t=>{g(0,'LTYPE');g(2,t.dxf);g(70,0);g(3,t.n);g(72,65);g(73,t.pat.length);g(40,f(t.pat.reduce((a,b)=>a+Math.abs(b),0)));t.pat.forEach(x=>g(49,f(x)));});
@@ -1460,7 +1462,7 @@ function fromDXF(txt){
       if(pts.length>1)out.push({t:'poly',pts,closed});}
     else if(v==='TEXT'||v==='MTEXT'){const s=gets(pr,1).replace(/\\P/g,' ').replace(/%%[cC]/g,'φ');if(s)out.push({t:'text',x:get(pr,10),y:get(pr,20),s,h:get(pr,40,3.5)});}
     if(out.length>n0){const e=out[out.length-1],ci=get(pr,62,0),lt=gets(pr,6).toUpperCase();
-      const c=LCOL.find(c=>c.aci===ci&&c.k);if(c)e.col=c.k;const t=LTYP.find(t=>t.k&&t.dxf===lt);if(t)e.lt=t.k;}
+      const c=ci===2?LCOL[1]:LCOL.find(c=>c.aci===ci&&c.k&&c.aci!==7);if(c)e.col=c.k;const t=LTYP.find(t=>t.k&&t.dxf===lt);if(t)e.lt=t.k;}
   }
   return out;
 }
