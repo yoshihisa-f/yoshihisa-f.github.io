@@ -104,9 +104,9 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   .hb svg{width:17px;height:17px;}
   #wrap{grid-area:wrap;}
   .cmd{grid-area:cmd;display:flex;align-items:center;gap:8px;padding:3px 6px calc(3px + env(safe-area-inset-bottom)*.5);}
-  #prompt{flex:1 1 40%;min-width:0;font-size:11px;min-height:0;margin:0;line-height:1.3;white-space:nowrap;text-overflow:ellipsis;
+  #prompt{flex:0 1 auto;max-width:62%;min-width:0;font-size:11px;min-height:0;margin:0;line-height:1.3;white-space:nowrap;text-overflow:ellipsis;
     display:block;overflow:hidden;}
-  .cmd-row{flex:1 1 60%;min-width:0;}
+  .cmd-row{flex:1 1 0;min-width:150px;}
   #cin,#la input{font-size:16px;padding:3px 7px;}
   #la label{font-size:11px;}
   .cb{padding:4px 9px;font-size:12px;}
