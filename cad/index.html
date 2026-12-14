@@ -49,7 +49,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #coord{position:absolute;right:8px;top:6px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:6px;pointer-events:none;}
 #fitb{position:absolute;left:8px;top:6px;border:1px solid var(--border2);background:rgba(255,255,255,.95);border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;color:var(--text);cursor:pointer;}
 .cmd{flex-shrink:0;background:var(--s1);border-top:1px solid var(--border);padding:6px 8px;}
-#prompt{font-size:12px;color:var(--text);min-height:17px;margin-bottom:5px;line-height:1.4;}
+#prompt{font-size:12px;color:var(--text);min-height:17px;margin-bottom:5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #prompt b{color:var(--accent);}
 .cmd-row{display:flex;gap:6px;align-items:center;}
 #cin{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 9px;border:1px solid var(--border2);border-radius:8px;background:var(--bg);outline:none;-webkit-user-select:text;user-select:text;}
@@ -104,8 +104,8 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   .hb svg{width:17px;height:17px;}
   #wrap{grid-area:wrap;}
   .cmd{grid-area:cmd;display:flex;align-items:center;gap:8px;padding:3px 6px calc(3px + env(safe-area-inset-bottom)*.5);}
-  #prompt{flex:1 1 40%;min-width:0;font-size:10.5px;min-height:0;margin:0;line-height:1.3;
-    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  #prompt{flex:1 1 40%;min-width:0;font-size:11px;min-height:0;margin:0;line-height:1.3;white-space:nowrap;text-overflow:ellipsis;
+    display:block;overflow:hidden;}
   .cmd-row{flex:1 1 60%;min-width:0;}
   #cin,#la input{font-size:16px;padding:3px 7px;}
   #la label{font-size:11px;}
@@ -465,27 +465,27 @@ function setTool(name,extra){
 }
 function updPrompt(){
   const n=T.pts.length;let p='';
-  const H={
-    select:'タップで選択（もう一度タップで解除）。ドラッグで範囲選択。2本指で移動・拡大。',
-    line:n?(T.tan?'接線：線が通る点をタップ（接点は自動）、または長さ・角度を入力':lineAng()!=null&&!$('lenIn').value.trim()?`角度 <b>${fmt(lineAng()*180/Math.PI,2)}°</b> で固定。長さは図面をタップして決めます`:'長さと角度を入れて確定（角度は右が0°、反時計回り。空欄なら指の方向）。角度だけ入れると長さはタップで決めます'):'始点をタップ（円周をタップすると接線）、または座標 x,y を入力',
-    rect:n?'対角の点、または @幅,高さ':'1つ目の角をタップ、または x,y',
-    circle:n?'直径を入力、または円周上の点をタップ':'中心をタップ、または x,y',
-    arc:['円弧の始点','円弧の途中の点','円弧の終点'][n],
-    text:'文字を置く位置をタップ',
-    cross:`画面の中心に十字線を追加しました。別の位置はタップで追加（大きさ <b>${fmt(crossSize,3)}</b>、数値で変更）`,
-    dim:['1点目','2点目','寸法線の位置（または離す距離を入力）'][n],
-    dimd:'直径を入れる円・円弧をタップ',
-    measure:n?'2点目':(measureRes?`距離 <b>${fmt(measureRes.d,3)}</b>（X ${fmt(measureRes.dx,3)} / Y ${fmt(measureRes.dy,3)} / 角度 ${fmt(measureRes.a,2)}°）`:'1点目をタップ'),
-    corner:T.ent?'2本目の線をタップ（残す側）':'1本目の線をタップ（残す側）。長方形などは角の近くを1回タップ',
-    fillet:T.ent?'2本目の線をタップ（残す側）':`R <b>${fmt(filletR,3)}</b>（数値で変更）。1本目の線（残す側）、または長方形などの角をタップ`,
-    chamfer:T.ent?'2本目の線をタップ（残す側）':`C <b>${fmt(chamferC,3)}</b>（数値で変更）。1本目の線（残す側）、または長方形などの角をタップ`,
-    trimdel:'消したい区間をタップ（交点や端点で区切られた部分だけ消えます）',
-    trimkeep:'残したい区間をタップ（その図形の、交点で区切られた外側は消えます）',
-    offset:(T.dist==null?'距離：指の位置に合わせる（数値を入れると固定）。':`距離 <b>${fmt(T.dist,3)}</b>（数値で変更）。`)+(T.ent?'置きたい位置をタップ':'平行線を引く元の線・円・円弧をタップ'),
-    move:n?'移動先の点（または @dx,dy）':'基点をタップ',
-    copy:n?'コピー先の点（または @dx,dy）':'基点をタップ',
-    rotate:n?'回転角度（度、反時計回り）を入力、または方向をタップ':'回転の中心をタップ',
-    mirror:n?'対称軸の2点目':'対称軸の1点目（元の図形は残ります）',
+  const H={ // keep each to one short line
+    select:'タップで選択・ドラッグで範囲選択',
+    line:n?(T.tan?'接線が通る点をタップ':lineAng()!=null&&!$('lenIn').value.trim()?`角度${fmt(lineAng()*180/Math.PI,2)}°固定：長さはタップ`:'終点をタップ／長さ・角度を入力'):'始点をタップ（円周で接線）',
+    rect:n?'対角をタップ／@幅,高さ':'1つ目の角をタップ',
+    circle:n?'直径を入力／円周をタップ':'中心をタップ',
+    arc:['始点','通過点','終点'][n]+'をタップ',
+    text:'文字の位置をタップ',
+    cross:`タップで十字を追加（大きさ${fmt(crossSize,3)}）`,
+    dim:['1点目をタップ','2点目をタップ','寸法線の位置をタップ'][n],
+    dimd:'円・円弧をタップ',
+    measure:n?'2点目をタップ':(measureRes?`距離<b>${fmt(measureRes.d,3)}</b> X${fmt(measureRes.dx,2)} Y${fmt(measureRes.dy,2)} ${fmt(measureRes.a,1)}°`:'1点目をタップ'),
+    corner:T.ent?'2本目の線をタップ':'角の近く／1本目の線をタップ',
+    fillet:T.ent?'2本目の線をタップ':`R${fmt(filletR,3)}：角の近く／1本目の線`,
+    chamfer:T.ent?'2本目の線をタップ':`C${fmt(chamferC,3)}：角の近く／1本目の線`,
+    trimdel:'消したい区間をタップ',
+    trimkeep:'残したい区間をタップ',
+    offset:T.ent?(T.dist==null?'置く位置をタップ':`距離${fmt(T.dist,3)}：側をタップ`):(T.dist==null?'元の線・円をタップ':`距離${fmt(T.dist,3)}：元の線・円をタップ`),
+    move:n?'移動先をタップ／@dx,dy':'基点をタップ',
+    copy:n?'コピー先をタップ／@dx,dy':'基点をタップ',
+    rotate:n?'角度を入力／方向をタップ':'回転の中心をタップ',
+    mirror:n?'対称軸の2点目をタップ':'対称軸の1点目をタップ',
   };
   p=H[T.name]||'';
   $('prompt').innerHTML=p;
@@ -520,7 +520,7 @@ function point(p){ // a point was entered (tap or typed)
       const s=prompt('文字を入力してください');if(s){snapshot();add({t:'text',x:p.x,y:p.y,s,h:3.5});save();}break;}
     case 'dim':
       T.pts.push(p);
-      if(T.pts.length===3){const [a,b,q]=T.pts;const d={t:'dim',k:dimKind,x1:a.x,y1:a.y,x2:b.x,y2:b.y,qx:q.x,qy:q.y};if(dimGeom(d).val>1e-9){snapshot();add(d);save();}else flash('寸法が0です（水平・垂直の切替を確認してください）');T.pts=[];}
+      if(T.pts.length===3){const [a,b,q]=T.pts;const d={t:'dim',k:dimKind,x1:a.x,y1:a.y,x2:b.x,y2:b.y,qx:q.x,qy:q.y};if(dimGeom(d).val>1e-9){snapshot();add(d);save();}else flash('寸法が0です（水平/垂直を確認）');T.pts=[];}
       break;
     case 'dimd':{
       const c=pick(p,e=>e.t==='circle'||e.t==='arc');if(!c)return;
@@ -561,7 +561,7 @@ function point(p){ // a point was entered (tap or typed)
       T.ent=null;T.exploded=false;if(!ok){refresh();return;}break;}
     case 'offset':
       if(!T.ent){const e=pick(p,e=>['line','circle','arc','poly'].includes(e.t));if(e)T.ent=e;break;}
-      {const d=T.dist??offDist(T.ent,p);if(!(d>1e-9)){flash('図形から離れた位置をタップしてください');return;}
+      {const d=T.dist??offDist(T.ent,p);if(!(d>1e-9)){flash('図形から離れた所をタップ');return;}
        const o=offsetEnt(T.ent,d,p);if(o){snapshot();add(o);save();}T.ent=null;}break;
     case 'move':case 'copy':
       if(!n){T.pts.push(p);break;}
@@ -606,7 +606,7 @@ function trimAt(e,p,keep){
   const arcOf=(a,b)=>({t:'arc',cx:e.cx,cy:e.cy,r:e.r,a0:normA(a),a1:normA(b)});
   if(e.t==='circle'){
     const as=[...new Set(xs.map(c=>+angOf(c).toFixed(9)))].sort((a,b)=>a-b);
-    if(as.length<2){if(keep){flash('交わる線が2か所以上ないと区切れません');return false;}replace([]);return true;}
+    if(as.length<2){if(keep){flash('交点が2つ以上必要です');return false;}replace([]);return true;}
     const ta=angOf(p);let lo=as[as.length-1],hi=as[0];
     for(let i=0;i<as.length;i++){const a=as[i],b=as[(i+1)%as.length];if(normA(ta-a)<=normA(b-a)){lo=a;hi=b;break;}}
     replace([keep?arcOf(lo,hi):arcOf(hi,lo)]);return true;
@@ -719,10 +719,10 @@ function lineLA(){
   if(T.name!=='line'||!T.pts.length)return;
   const L=num($('lenIn').value.replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)));
   const as=$('angIn').value.replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[°度]/g,'').trim();
-  if(!(L>0)){flash(lineAng()!=null?'角度だけのときは、長さを図面のタップで決めてください':'長さを入力してください');return;}
+  if(!(L>0)){flash(lineAng()!=null?'長さは図面をタップして決めます':'長さを入力してください');return;}
   let o=T.pts[0],a;
   if(as!==''){a=num(as);if(!isFinite(a)){flash('角度を読み取れませんでした');return;}a*=Math.PI/180;}
-  else if(T.tan){const s0=cursor&&lineStart(cursor);if(!s0){flash('角度を入れるか、方向を指で示してください');return;}a=Math.atan2(cursor.y-s0.y,cursor.x-s0.x);}
+  else if(T.tan){const s0=cursor&&lineStart(cursor);if(!s0){flash('角度を入力してください');return;}a=Math.atan2(cursor.y-s0.y,cursor.x-s0.x);}
   else if(cursor&&dist(cursor,o)>1e-9){a=Math.atan2(cursor.y-o.y,cursor.x-o.x);if(opt.ortho)a=Math.round(a/(Math.PI/2))*(Math.PI/2);}
   else a=0;
   if(T.tan){ // tangent line at angle a, starting at the touching point
@@ -783,7 +783,7 @@ function typed(str){
     if(opt.ortho&&T.wantsOrtho)dir=Math.abs(dir.x)>=Math.abs(dir.y)?P(Math.sign(dir.x)||1,0):P(0,Math.sign(dir.y));
     const L=Math.hypot(dir.x,dir.y)||1;point(P(lastPt.x+dir.x/L*+m[1],lastPt.y+dir.y/L*+m[1]));return;
   }
-  flash('入力を読み取れませんでした（例：10,20 / @30,0 / @50<45 / 25）');
+  flash('読み取れません（例 10,20 / @30,0）');
 }
 function flash(msg){const el=$('prompt');el.innerHTML=`<span style="color:var(--red)">${msg}</span>`;setTimeout(updPrompt,2200);}
 
