@@ -41,7 +41,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #selp .kv{display:flex;gap:6px;padding:1px 0;color:var(--muted);}
 #selp .kv b{color:var(--text);}
 #selp .kv b{font-variant-numeric:tabular-nums;}
-#selp .acts{display:flex;gap:5px;margin-top:7px;overflow-x:auto;scrollbar-width:none;}
+#selp .acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:0;overflow-x:auto;scrollbar-width:none;}
 #selp .acts::-webkit-scrollbar{display:none;}
 #selp .acts[hidden]{display:none;}
 #selp .sty button{display:inline-flex;align-items:center;gap:4px;font-weight:500;}
@@ -506,6 +506,7 @@ const TOOLS=[
   ['rect','長方形','<rect x="4" y="6" width="16" height="12" rx="1"/>'],
   ['circle','円','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'],
   ['arc','円弧','<path d="M4 18a10 10 0 0 1 16 0"/>'],
+  ['S:style','線種','<path d="M3 12h18"/>'],
   ['|'],
   ['corner','角','<path d="M5 20V5h15"/><circle cx="5" cy="5" r="1.6" fill="currentColor"/>'],
   ['fillet','コーナーR','<path d="M5 20v-8a7 7 0 0 1 7-7h8"/>'],
@@ -517,13 +518,11 @@ const TOOLS=[
   ['dim','寸法','<path d="M4 8v10M20 8v10M4 14h16M4 14l3-2M4 14l3 2M20 14l-3-2M20 14l-3 2"/>'],
   ['dimd','φ R C','<circle cx="12" cy="12" r="8"/><path d="M6 18L18 6"/>'],
   ['dima','角度','<path d="M4 20h16M4 20L16 6"/><path d="M12 20a8 8 0 0 0-2.6-5.9"/>'],
-  ['measure','測定','<rect x="3" y="9" width="18" height="7" rx="1"/><path d="M7 9v3M11 9v4M15 9v3M19 9v4"/>'],
   ['text','文字','<path d="M5 6h14M12 6v13"/>'],
   ['|'],
   ['T:osnap','スナップ','<rect x="9" y="9" width="6" height="6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'],
   ['T:ortho','直交','<path d="M5 4v15h15"/>'],
   ['T:gsnap','グリッド','<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>'],
-  ['S:style','線種','<path d="M3 12h18"/>'],
 ];
 let T={name:'select',pts:[]};
 let selStyle=null; // 'col' | 'lt' while choosing a line colour / type for the selection
@@ -544,7 +543,7 @@ function updTools(){
   $('tools').querySelectorAll('.tb').forEach(b=>{const t=b.dataset.t;b.classList.toggle('on',t.startsWith('T:')?!!opt[t.slice(2)]:t===T.name);});
   const sb=$('tools').querySelector('[data-t="S:style"]');
   if(sb){const lt=ltOf(opt.lt),c=colOf(opt.col);
-    sb.innerHTML=`<svg viewBox="0 0 24 24" fill="none"><path d="M2 12h20" stroke="${c.c}" stroke-width="2.4" stroke-dasharray="${lt.d.map(x=>x/2.2).join(' ')}"/></svg>${lt.n}`;}
+    sb.innerHTML=`<svg viewBox="0 0 24 24" fill="none"><path d="M2 12h20" stroke="${opt.col?c.c:'currentColor'}" stroke-width="2.4" stroke-dasharray="${lt.d.map(x=>x/2.2).join(' ')}"/></svg>${lt.n}`;}
 }
 // current line colour / type for new drawing
 function openStyle(){
@@ -1261,30 +1260,14 @@ function updSel(){
   const el=$('selp');const list=selEnts();
   if(!list.length||!['select'].includes(T.name)){el.style.display='none';return;}
   el.style.display='block';
-  const kv=(k,v)=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`;
-  let h=`<div class="ttl"><span>${list.length===1?(list[0].t==='poly'&&list[0].closed&&list[0].pts.length===4?'長方形':TN[list[0].t]):list.length+'個 選択'}</span><button id="selX">✕</button></div><div class="kvs">`;
-  if(list.length===1){
-    const e=list[0];
-    if(e.t==='line')h+=kv('長さ',fmt(entLen(e),3))+kv('角度',fmt(Math.atan2(e.y2-e.y1,e.x2-e.x1)*180/Math.PI,2)+'°');
-    if(e.t==='circle')h+=kv('直径',fmt(e.r*2,3))+kv('円周',fmt(entLen(e),3))+kv('面積',fmt(entArea(e),2));
-    if(e.t==='arc')h+=kv('半径',fmt(e.r,3))+kv('角度',fmt(arcSweep(e)*180/Math.PI,2)+'°')+kv('弧の長さ',fmt(entLen(e),3));
-    if(e.t==='poly')h+=kv('周長',fmt(entLen(e),3))+(isClosed(e)?kv('面積',fmt(entArea(e),2)):'');
-    if(e.t==='dim')h+=kv('寸法',fmt(dimGeom(e).val,3));
-    if(e.t==='dimd')h+=kv('寸法',dimdGeom(e).text);
-    if(e.t==='dima')h+=kv('角度',fmt(dimaVal(e),2)+'°');
-    if(e.t==='text')h+=kv('文字',e.s.replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;'));
-  }
+  // no info rows: only the actions (and ✕ to clear the selection)
   const m=metrics(list);
-  if(m.geo&&(list.length>1||list[0].t==='poly'||list[0].t==='circle')){
-    if(list.length>1)h+=kv('切断長（合計）',fmt(m.L,3));
-    if(list.length>1&&m.area!=null)h+=kv('面積（穴を除く）',fmt(m.area,2));
-    if(m.b)h+=kv('外形 幅×高さ',`${fmt(m.b.x2-m.b.x1,3)} × ${fmt(m.b.y2-m.b.y1,3)}`);
-  }
+  let h='<div hidden>';
   if(selStyle){const cur=list[0][selStyle]||'';
     h+=`</div><div class="acts sty">`+(selStyle==='col'?LCOL.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><i style="background:${c.c}"></i>${c.n}</button>`).join(''):
       LTYP.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><svg viewBox="0 0 30 6"><path d="M1 3h28" stroke="currentColor" stroke-width="1.6" stroke-dasharray="${c.d.map(x=>x/2).join(' ')}"/></svg>${c.n}</button>`).join(''))+`<button data-s="x">戻る</button>`;
   }
-  h+=`</div><div class="acts"${selStyle?' hidden':''}><button data-a="move">移動</button><button data-a="copy">コピー</button><button data-a="rotate">回転</button><button data-a="mirror">ミラー</button>`+
+  h+=`</div><div class="acts"${selStyle?' hidden':''}><button id="selX">✕</button><button data-a="move">移動</button><button data-a="copy">コピー</button><button data-a="rotate">回転</button><button data-a="mirror">ミラー</button>`+
     (list.length===1&&list[0].t==='circle'?'<button data-a="dia">直径変更</button>':'')+
     (list.length===1&&list[0].t==='text'?'<button data-a="edit">文字変更</button>':'')+
     `<button data-a="col">線色</button><button data-a="lt">線種</button><button data-a="del" class="del">削除</button>`+(m.geo?'<button data-a="press" class="go">プレス計算へ</button>':'')+`</div>`;
