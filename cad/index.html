@@ -223,7 +223,6 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   <button class="mi" data-a="save">DXFで保存<small>ほかのCADで開ける形式で書き出す</small></button>
   <button class="mi" data-a="grid">グリッド表示 切替</button>
   <button class="mi" data-a="hand" id="handB">タッチのずらし</button>
-  <button class="mi" data-a="pressc">プレス計算<small>せん断荷重・クリアランス・歩留まり</small></button>
   <button class="mi" data-a="dimset">寸法の設定<small>寸法の文字の大きさ・小数点以下の桁数</small></button>
   <button class="mi" data-a="close">閉じる</button>
 </div></div>
@@ -599,6 +598,7 @@ const TOOLS=[
   ['|'],
   ['T:osnap','スナップ','<rect x="9" y="9" width="6" height="6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'],
   ['T:gsnap','グリッド','<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>'],
+  ['P:press','プレス計算','<rect x="8" y="3" width="8" height="6" rx="1"/><path d="M12 9v4"/><path d="M4 17h16v3H4z"/><path d="M9 13h6v4H9z"/>'],
 ];
 let T={name:'select',pts:[]};
 let hoverE=null; // shape under the mouse (select / erase)
@@ -610,6 +610,7 @@ function buildTools(){
     `<button class="tb${t[0].startsWith('T:')?' tog':''}" data-t="${t[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg>${t[1]}</button>`).join('');
   const act=b=>{const t=b.dataset.t;
     if(t.startsWith('T:')){const k=t.slice(2);opt[k]=!opt[k];save();updTools();draw();return;}
+    if(t==='P:press'){openPress();return;}
     setTool(t);
     if(t==='cross')centerCross();
   };
@@ -1683,7 +1684,6 @@ document.querySelectorAll('.mi[data-a]').forEach(b=>b.onclick=()=>{
   if(a==='save')saveDXF();
   if(a==='grid'){opt.grid=!opt.grid;save();draw();}
   if(a==='dimset')openDimSet();
-  if(a==='pressc')openPress();
   if(a==='hand'){opt.hand=opt.hand==='l'?'r':'l';save();updHand();flash(opt.hand==='l'?'左手用：点は指の右上に出ます':'右手用：点は指の左上に出ます');}
 });
 $('dxfIn').addEventListener('change',e=>{
