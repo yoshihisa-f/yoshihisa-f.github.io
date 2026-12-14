@@ -378,7 +378,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 <body>
 
 <div class="hdr">
-  <a class="hdr-back" href="../" aria-label="ポータルへ戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <a class="hdr-back" href="../" aria-label="ポータルへ戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><script>/* show the back-to-portal button only when this page was reached from the portal (in this tab) */(function(){var b=document.currentScript.previousElementSibling,ok=false;try{var u=new URL(document.referrer);ok=u.origin===location.origin&&(u.pathname==='/'||u.pathname==='/index.html');}catch(e){}try{if(ok)sessionStorage.setItem('fromPortal','1');ok=ok||sessionStorage.getItem('fromPortal')==='1';}catch(e){}if(!ok)b.style.display='none';})();</script>
   <div class="hdr-title" id="hdrTitle" onclick="editTitle()" style="cursor:pointer;">題名</div>
   <div class="hdr-right">
     <button onclick="openMenu()" style="background:none;border:1px solid currentColor;border-radius:6px;color:inherit;font-size:16px;padding:1px 9px;cursor:pointer;line-height:1.6;">⋮</button>
