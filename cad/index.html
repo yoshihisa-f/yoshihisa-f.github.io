@@ -355,7 +355,16 @@ function snap(w,touch){
       arcEndTans(e).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best={...c,k:'tan'};}}));
   }
   if(best&&best.k==='qua'&&T.name==='line'&&!T.pts.length)best={...best,k:'tan'}; // quadrant also starts a tangent
-  if(best)return best;
+  const arcBoth=opt.osnap&&T.name==='arc'&&T.atan&&T.pts.length===1;
+  if(best&&!(arcBoth&&best.k==='qua'))return best;
+  // tangent-start arc ended on another line/circle: jump to the nearest point where the arc touches it (tangent at both ends)
+  if(arcBoth){
+    let be=null,bde=tol;
+    ents.forEach(e=>{if(e.t==='line'||e.t==='poly'||e.t==='circle'||e.t==='arc'){const d=entDist(w,e);if(d<bde){bde=d;be=e;}}});
+    const c=be&&nearest(arcEndTans(be),w);
+    if(c)return {x:c.x,y:c.y,k:'tan'};
+    if(best)return best;
+  }
   // line start point on a circle/arc: the line will be tangent to it; on a line: perpendicular to it
   if(opt.osnap&&T.name==='line'&&!T.pts.length){
     let ce=null,cd=tol,sq=null,sd=tol;
