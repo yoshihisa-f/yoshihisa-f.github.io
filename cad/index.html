@@ -510,7 +510,7 @@ function updPrompt(){
     dimd:'円・円弧をタップ',
     measure:n?'2点目をタップ':(measureRes?`距離<b>${fmt(measureRes.d,3)}</b> X${fmt(measureRes.dx,2)} Y${fmt(measureRes.dy,2)} ${fmt(measureRes.a,1)}°`:'1点目をタップ'),
     corner:T.ent?'2本目の線をタップ':'角の近く／1本目の線をタップ',
-    fillet:T.ent?'2本目の線をタップ':`R${fmt(filletR,3)}：角の近く／1本目の線`,
+    fillet:T.ent?'2つ目の線・円をタップ':`R${fmt(filletR,3)}：角の近く／1つ目の線・円`,
     chamfer:T.ent?'2本目の線をタップ':`C${fmt(chamferC,3)}：角の近く／1本目の線`,
     trimdel:'消したい区間をタップ',
     trimkeep:'残したい区間をタップ',
@@ -586,14 +586,15 @@ function point(p){ // a point was entered (tap or typed)
         if(lc){const snap0=JSON.stringify(ents);
           if(!doCorner(lc[0],lc[1],lc[2],lc[3],mode,val)){ents=JSON.parse(snap0);refresh();return;}
           undoS.push(snap0);redoS=[];updUndo();save();break;}
-        let e=pick(p,e=>e.t==='line'||e.t==='poly');if(!e){flash('線をタップしてください');return;}
+        const okT=e=>e.t==='line'||e.t==='poly'||(mode==='fillet'&&(e.t==='circle'||e.t==='arc'));
+        let e=pick(p,okT);if(!e){flash(mode==='fillet'?'線・円をタップしてください':'線をタップしてください');return;}
         if(e.t==='poly'){snapshot();T.exploded=true;explodePoly(e);e=pick(p,e=>e.t==='line');if(!e)return;}
         T.ent=e;T.p1=P(p.x,p.y);break;
       }
-      let e2=pick(p,e=>(e.t==='line'||e.t==='poly')&&e!==T.ent);if(!e2){flash('2本目の線をタップしてください');return;}
+      let e2=pick(p,e=>(e.t==='line'||e.t==='poly'||(mode==='fillet'&&(e.t==='circle'||e.t==='arc')))&&e!==T.ent);if(!e2){flash(mode==='fillet'?'2つ目の線・円をタップしてください':'2本目の線をタップしてください');return;}
       if(e2.t==='poly'){if(!T.exploded){snapshot();T.exploded=true;}explodePoly(e2);e2=pick(p,e=>e.t==='line'&&e!==T.ent);if(!e2)return;}
       const snap0=T.exploded?null:JSON.stringify(ents);
-      const ok=doCorner(T.ent,T.p1,e2,p,mode,val);
+      const ok=T.ent.t==='line'&&e2.t==='line'?doCorner(T.ent,T.p1,e2,p,mode,val):filletAny(T.ent,T.p1,e2,p,val);
       if(ok){if(snap0){undoS.push(snap0);redoS=[];updUndo();}save();}
       T.ent=null;T.exploded=false;if(!ok){refresh();return;}break;}
     case 'offset':
@@ -713,6 +714,40 @@ function doCorner(l1,p1,l2,p2,mode,val){
   let A=normA(Math.atan2(T1.y-C.y,T1.x-C.x)),B=normA(Math.atan2(T2.y-C.y,T2.x-C.x));
   if(normA(B-A)>Math.PI)[A,B]=[B,A];
   set(l1,s1.K,T1);set(l2,s2.K,T2);add({t:'arc',cx:C.x,cy:C.y,r:val,a0:A,a1:B});return true;
+}
+// corner R between any two of line / circle / arc. p1,p2: tapped points (which side, which solution)
+function filletAny(e1,p1,e2,p2,R){
+  if(!(R>0)){flash('Rを入力してください');return false;}
+  const BIG=2000;
+  const offs=e=>{ // curves the fillet centre can lie on
+    if(e.t==='line'){const L=Math.hypot(e.x2-e.x1,e.y2-e.y1),ux=(e.x2-e.x1)/L,uy=(e.y2-e.y1)/L;
+      return [1,-1].map(k=>{const ox=-uy*R*k,oy=ux*R*k;return {k:'s',a:P(e.x1-ux*BIG+ox,e.y1-uy*BIG+oy),b:P(e.x2+ux*BIG+ox,e.y2+uy*BIG+oy)};});}
+    const c=P(e.cx,e.cy);return [e.r+R,e.r-R,R-e.r].filter(r=>r>1e-9).map(r=>({k:'c',c,r}));
+  };
+  const touch=(e,C)=>{ // tangent point of the fillet circle (centre C) on e
+    if(e.t==='line')return footLine(C,P(e.x1,e.y1),P(e.x2,e.y2));
+    const D=Math.hypot(C.x-e.cx,C.y-e.cy);if(D<1e-12)return null;
+    return [1,-1].map(k=>P(e.cx+k*e.r*(C.x-e.cx)/D,e.cy+k*e.r*(C.y-e.cy)/D)).find(t=>Math.abs(dist(t,C)-R)<1e-5*Math.max(1,R))||null;
+  };
+  let best=null,bs=Infinity;
+  offs(e1).forEach(a=>offs(e2).forEach(b=>inter(a,b).forEach(C=>{
+    const t1=touch(e1,C),t2=touch(e2,C);if(!t1||!t2||dist(t1,t2)<1e-9)return;
+    const sc=dist(t1,p1)+dist(t2,p2);if(sc<bs){bs=sc;best={C,t1,t2};}})));
+  if(!best){flash('このRでは付けられません');return false;}
+  const {C,t1,t2}=best;
+  const trim=(e,t,pp)=>{ // shorten / lengthen e so it ends at t, keeping the tapped side
+    if(e.t==='line'){const a=P(e.x1,e.y1),b=P(e.x2,e.y2),dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy,pr=q=>((q.x-a.x)*dx+(q.y-a.y)*dy)/L2;
+      const tt=pr(t),tp=pr(pp);const K=tp>=tt?(pr(b)>=pr(a)?b:a):(pr(b)>=pr(a)?a:b);
+      e.x1=K.x;e.y1=K.y;e.x2=t.x;e.y2=t.y;return;}
+    if(e.t==='arc'){const aT=normA(Math.atan2(t.y-e.cy,t.x-e.cx)),sw=arcSweep(e),uT=normA(aT-e.a0),uP=normA(Math.atan2(pp.y-e.cy,pp.x-e.cx)-e.a0);
+      if(uT<=sw){if(uP<=uT)e.a1=aT;else e.a0=aT;}
+      else if(normA(aT-e.a1)<normA(e.a0-aT))e.a1=aT;else e.a0=aT;}
+    // whole circles are kept as they are
+  };
+  trim(e1,t1,p1);trim(e2,t2,p2);
+  let A=normA(Math.atan2(t1.y-C.y,t1.x-C.x)),B=normA(Math.atan2(t2.y-C.y,t2.x-C.x));
+  if(normA(B-A)>Math.PI)[A,B]=[B,A];
+  add({t:'arc',cx:C.x,cy:C.y,r:R,a0:A,a1:B});return true;
 }
 function makeCircle(r){if(!(r>0))return;snapshot();add({t:'circle',cx:T.pts[0].x,cy:T.pts[0].y,r});save();T.pts=[];lastPt=null;updPrompt();refresh();}
 function rotateBy(a){snapshot();applySel(fRot(T.pts[0],a),false);setTool('select');}
