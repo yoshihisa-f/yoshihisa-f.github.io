@@ -34,7 +34,7 @@ main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;
 .f2 .lb{font-size:13px;margin-bottom:4px;}
 .f2 .in{display:flex;align-items:center;gap:5px;}
 .f2 .u{flex-shrink:0;font-size:12px;color:var(--muted);}
-.f label{flex:0 0 6.5em;font-size:13px;}
+.f label{flex:0 0 7.5em;font-size:13px;}
 .f .in{flex:1;min-width:0;display:flex;align-items:center;gap:6px;}
 .f .u{flex-shrink:0;font-size:12px;color:var(--muted);min-width:2.2em;}
 input{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--bg);text-align:right;
@@ -83,11 +83,14 @@ td.i{color:var(--int);}
       <div><div class="lb">借入額</div><div class="in"><input id="amt" type="text" inputmode="numeric"><span class="u">万円</span></div></div>
       <div><div class="lb">金利（年）</div><div class="in"><input id="rate" type="number" inputmode="decimal" step="any"><span class="u">%</span></div></div>
     </div>
-    <div class="f"><label>返済期間</label><div class="in"><input id="yrs" type="number" inputmode="numeric" step="1" min="0"><span style="font-size:12px;color:var(--muted)">年</span><input id="mos" type="number" inputmode="numeric" step="1" min="0" max="11"></div><span class="u">か月</span></div>
+    <div class="seg" id="by" style="margin-bottom:10px"><button data-b="term">返済期間を指定</button><button data-b="fix">返済額を指定</button></div>
+    <div class="f" id="termRow"><label>返済期間</label><div class="in"><input id="yrs" type="number" inputmode="numeric" step="1" min="0"><span style="font-size:12px;color:var(--muted)">年</span><input id="mos" type="number" inputmode="numeric" step="1" min="0" max="11"></div><span class="u">か月</span></div>
+    <div class="f" id="fixRow"><label id="fixLb">毎月の返済額</label><div class="in"><input id="fix" type="text" inputmode="numeric"></div><span class="u">円</span></div>
+    <div class="hint" id="byHint"></div>
   </div>
   <div class="card">
     <h2>返済方式</h2>
-    <div class="seg" id="method"><button data-m="eq">元利均等</button><button data-m="pr">元金均等</button></div>
+    <div class="seg" id="method"><button data-m="eq">元利均等（標準）</button><button data-m="pr">元金均等</button></div>
     <div class="hint" id="mhint"></div>
   </div>
 
@@ -122,7 +125,7 @@ td.i{color:var(--int);}
 <script>
 const KEY='loan_sim_v1';
 const $=id=>document.getElementById(id);
-const DEF={amt:1000,rate:1.5,yrs:10,mos:0,grace:0,m:'eq',v:'y'};
+const DEF={amt:1000,rate:1.5,yrs:10,mos:0,grace:0,m:'eq',v:'y',by:'term',fixEq:100000,fixPr:100000};
 let S;try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch(e){S={...DEF};}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
 const yen=v=>isFinite(v)?Math.round(v).toLocaleString('ja-JP')+'円':'–';
@@ -151,9 +154,34 @@ function seg(id,key,attr){
   btns.forEach(b=>b.addEventListener('click',()=>{S[key]=b.dataset[attr];save();upd();calc();}));
   upd();
 }
-seg('method','m','m');seg('tview','v','v');
+seg('method','m','m');seg('tview','v','v');seg('by','by','b');
+// fixed monthly amount (separate value for each method), shown with thousands separators
+const fixEl=$('fix');
+const fixKey=()=>S.m==='eq'?'fixEq':'fixPr';
+const showFix=()=>{const v=S[fixKey()];fixEl.value=isFinite(v)&&v!==''?Number(v).toLocaleString('ja-JP'):'';};
+fixEl.addEventListener('focus',()=>{const v=S[fixKey()];fixEl.value=isFinite(v)&&v!==''?String(v):'';setTimeout(()=>fixEl.select(),0);});
+fixEl.addEventListener('blur',showFix);
+fixEl.addEventListener('input',()=>{S[fixKey()]=num(fixEl.value);save();calc();});
+showFix();
 
 /* ── schedule ── */
+// fixed: pay this much every month (元利均等: 元本＋利息 / 元金均等: 元本) and let the term follow
+const MAX_N=1200;
+function scheduleFixed(P,annual,method,fixed){
+  const r=annual/100/12;
+  const rows=[];let bal=P;
+  for(let i=1;bal>0;i++){
+    if(i>MAX_N)return null;
+    const it=Math.floor(bal*r);
+    let pr=method==='eq'?Math.round(fixed)-it:Math.round(fixed);
+    if(pr<=0)return null; // never pays anything back
+    pr=Math.min(pr,bal);
+    if(bal-pr<=100)pr=bal; // a few yen left over → settle it in this payment
+    bal-=pr;
+    rows.push({i,pr,it,pay:pr+it,bal});
+  }
+  return rows;
+}
 function schedule(P,annual,n,grace,method){
   const r=annual/100/12;
   const rows=[];let bal=P;
@@ -177,24 +205,41 @@ function schedule(P,annual,n,grace,method){
 
 function calc(){
   const P=num(S.amt)*10000, rate=num(S.rate);
-  const n=Math.round((num(S.yrs)||0)*12+(num(S.mos)||0));
+  const byFix=S.by==='fix';
+  let n=Math.round((num(S.yrs)||0)*12+(num(S.mos)||0));
   const grace=0; // 据置期間は使わない
+  const fixed=num(S[fixKey()]);
+  $('termRow').style.display=byFix?'none':'';
+  $('fixRow').style.display=byFix?'':'none';
+  $('fixLb').textContent=S.m==='eq'?'毎月の返済額':'毎月の元金返済';
+  if(document.activeElement!==fixEl)showFix();
+  $('byHint').textContent=byFix
+    ?(S.m==='eq'?'元本＋利息の合計で毎月いくら払うかを入れると、返済期間を計算します。':'毎月返す元本の額を入れると、返済期間を計算します（利息は別に上乗せ）。')
+    :'';
   $('mhint').textContent=S.m==='eq'
     ?'毎月の返済額（元本＋利息）が一定。最初は利息の割合が大きく、元本の減りがゆっくりです。'
     :'毎月の元本返済が一定。最初の返済額が大きく、だんだん減ります。利息の合計は元利均等より少なくなります。';
-  const bad=!(P>0)||!(rate>=0)||!(n>0)||grace>=n;
-  if(bad){
+  let rows=null,why='';
+  if(P>0&&rate>=0){
+    if(byFix){
+      if(fixed>0){rows=scheduleFixed(P,rate,S.m,fixed);
+        if(!rows){const first=Math.floor(P*rate/100/12);
+          why=S.m==='eq'&&fixed<=first?`返済額が初回の利息（${yen(first)}）以下なので、元本が減りません。`:'返済が100年を超えるため計算できません。返済額を増やしてください。';}}
+    }else if(n>0)rows=schedule(P,rate,n,grace,S.m);
+  }
+  if(!rows){
     ['pay','kPrin','kInt','kTotal','kN'].forEach(id=>$(id).textContent='–');
-    $('note').innerHTML=grace>=n&&n>0?'<span class="warn">据置期間が返済期間以上になっています。</span>':'';
+    $('note').innerHTML=why?`<span class="warn">${why}</span>`:'';
     $('chart').innerHTML='';$('tbl').innerHTML='';$('rP').style.width=$('rI').style.width='0';$('pP').textContent=$('pI').textContent='';
     return;
   }
-  const rows=schedule(P,rate,n,grace,S.m);
+  n=rows.length;
   const totI=rows.reduce((a,r)=>a+r.it,0), totP=rows.reduce((a,r)=>a+r.pr,0);
   const first=rows[grace]||rows[0], last=rows[rows.length-1];
   if(S.m==='eq'){
     $('payLabel').textContent=grace?`毎月の返済額（据置後 ${grace+1}回目から）`:'毎月の返済額';
-    $('pay').innerHTML=`${Math.round(first.pay).toLocaleString('ja-JP')}<small>円</small>`;
+    $('pay').innerHTML=`${Math.round(first.pay).toLocaleString('ja-JP')}<small>円</small>`+
+      (byFix&&n>1&&Math.abs(last.pay-first.pay)>1?` <small style="color:var(--muted)">（最終回 ${Math.round(last.pay).toLocaleString('ja-JP')}円）</small>`:'');
   }else{
     $('payLabel').textContent=grace?`毎月の返済額（据置後 ${grace+1}回目 → 最終回）`:'毎月の返済額（初回 → 最終回）';
     $('pay').innerHTML=`${Math.round(first.pay).toLocaleString('ja-JP')}<small>円</small> <small style="color:var(--muted)">→ ${Math.round(last.pay).toLocaleString('ja-JP')}円</small>`;

@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#151a26">
+<meta name="theme-color" content="#26282d">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'none';">
 <link rel="apple-touch-icon" href="icon.png?v=3">
 <title>ポータル</title>
@@ -17,7 +17,7 @@ if(/^#d=/.test(location.hash))location.replace('shiori/'+location.hash);
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Syne:wght@800&display=swap');
 :root{
-  --bg:#12151c;--card:rgba(255,255,255,.055);--card2:rgba(255,255,255,.09);--line:rgba(255,255,255,.08);
+  --bg:#1d1f23;--card:rgba(255,255,255,.055);--card2:rgba(255,255,255,.09);--line:rgba(255,255,255,.08);
   --text:#f1f3f8;--muted:#9aa3b5;--faint:#5d6678;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
@@ -26,14 +26,14 @@ body{min-height:100vh;color:var(--text);font-family:'Noto Sans JP',sans-serif;-w
 /* soft colour glow behind everything (fixed so it stays put while scrolling) */
 body::before{content:'';position:fixed;inset:0;z-index:-1;
   background:
-    radial-gradient(120% 60% at 0% 0%,#2b3a67 0%,transparent 60%),
-    radial-gradient(90% 50% at 100% 15%,#4a2a5e 0%,transparent 55%),
-    radial-gradient(80% 50% at 50% 110%,#123f4a 0%,transparent 60%),
-    linear-gradient(180deg,#151a26 0%,#0f1218 100%);}
+    radial-gradient(120% 60% at 0% 0%,#3a3f4a 0%,transparent 60%),
+    radial-gradient(90% 50% at 100% 15%,#3d3a44 0%,transparent 55%),
+    radial-gradient(80% 50% at 50% 110%,#2f3638 0%,transparent 60%),
+    linear-gradient(180deg,#26282d 0%,#1a1b1f 100%);}
 .hdr{padding:calc(34px + env(safe-area-inset-top)) 20px 6px;}
 .hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:30px;font-weight:800;letter-spacing:1.5px;
   font-synthesis:none;line-height:1.25;
-  background:linear-gradient(90deg,#ffffff 0%,#c9d6ff 55%,#e3c8ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  background:linear-gradient(90deg,#ffffff 0%,#d9dde4 60%,#b9bec8 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}
 main{padding:14px 16px calc(30px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;}
 .sec{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--muted);margin:6px 4px 10px;text-transform:uppercase;}
 .apps{display:grid;grid-template-columns:1fr;gap:12px;}
