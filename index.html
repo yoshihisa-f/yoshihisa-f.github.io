@@ -16,61 +16,60 @@ if(/^#d=/.test(location.hash))location.replace('shiori/'+location.hash);
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Syne:wght@800&display=swap');
 :root{
-  --bg:#f5f7fa;--s1:#ffffff;--border:#dde2ec;--border2:#c8d0de;
-  --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;
-  --accent:#1a7fe8;--red:#e8334a;--green:#18a85a;
+  --bg:#0d0f12;--s1:#181b20;--border:#2a2f37;--border2:#3a414c;
+  --text:#eef1f5;--muted:#8d98a8;--faint:#5a6472;
+  --accent:#4da3ff;--red:#ff5a6e;--green:#3ccf7f;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-html,body{min-height:100%;}
+html,body{min-height:100%;background:var(--bg);color-scheme:dark;}
 body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;}
-.hdr{padding:calc(30px + env(safe-area-inset-top)) 16px 12px;background:var(--accent);color:#fff;
-  box-shadow:0 2px 8px rgba(26,35,51,.15);}
+.hdr{padding:calc(30px + env(safe-area-inset-top)) 16px 12px;background:#000;color:#fff;
+  border-bottom:1px solid var(--border);}
 .hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:22px;font-weight:800;letter-spacing:1px;
   font-synthesis:none;-webkit-font-smoothing:antialiased;line-height:1.3;}
-.hdr-date{font-size:12px;opacity:.85;margin-top:2px;font-variant-numeric:tabular-nums;}
 main{padding:18px 14px calc(30px + env(safe-area-inset-bottom));}
 .sec{font-size:12px;font-weight:700;color:var(--muted);margin:0 2px 8px;}
 .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;}
 .app{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:var(--s1);
-  border:1px solid var(--border);box-shadow:0 1px 4px rgba(26,35,51,.06);color:inherit;text-decoration:none;
+  border:1px solid var(--border);color:inherit;text-decoration:none;
   transition:transform .12s,border-color .12s;}
 .app:active{transform:scale(.97);border-color:var(--accent);}
 .app.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;}
 .app-ico{flex-shrink:0;width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;
-  background:#1a7fe81a;color:var(--accent);}
+  background:#4da3ff1f;color:var(--accent);overflow:hidden;}
+.app-ico img{width:100%;height:100%;display:block;}
 .app-ico svg{width:30px;height:30px;}
 .app-body{flex:1;min-width:0;}
 .app-name{font-size:16px;font-weight:700;}
 .app-sub{font-size:12px;color:var(--text);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .app-meta{font-size:11px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums;}
 .badge{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;
-  background:#1a7fe814;color:var(--accent);}
-.badge.on{background:#e8334a14;color:var(--red);}
-.badge.done{background:#7a90a814;color:var(--muted);}
+  background:#4da3ff24;color:var(--accent);}
+.badge.on{background:#ff5a6e24;color:var(--red);}
+.badge.done{background:#8d98a824;color:var(--muted);}
 .chev{flex-shrink:0;color:var(--faint);}
 .chev svg{width:18px;height:18px;display:block;}
-.app-group{grid-column:1/-1;background:var(--s1);border:1px solid var(--border);border-radius:14px;box-shadow:0 1px 4px rgba(26,35,51,.06);overflow:hidden;}
+.app-group{grid-column:1/-1;background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
 .app-group .app{border:none;box-shadow:none;border-radius:0;}
-.app-group .app:active{transform:none;background:#1a7fe80a;}
+.app-group .app:active{transform:none;background:#ffffff0d;}
 .subs{display:flex;flex-direction:column;border-top:1px solid var(--border);}
 .sub{display:flex;align-items:center;gap:10px;padding:11px 14px 11px 80px;color:inherit;text-decoration:none;font-size:14px;border-top:1px solid var(--border);}
 .sub:first-child{border-top:none;}
-.sub:active{background:#1a7fe80a;}
+.sub:active{background:#ffffff0d;}
 .sub span{flex:1;min-width:0;}
 .sub small{display:block;font-size:11px;color:var(--muted);margin-top:1px;}
-.ico-press{background:#d95f1a1a;color:#d95f1a;}
+.ico-press{background:#ff8a4c1f;color:#ff8a4c;}
 </style>
 </head>
 <body>
 <div class="hdr">
   <div class="hdr-title">ポータル</div>
-  <div class="hdr-date" id="today"></div>
 </div>
 <main>
   <div class="sec">機能</div>
   <div class="apps">
     <a class="app wide" href="shiori/">
-      <div class="app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M12 7.2c-1.5 0-2.6 1.1-2.6 2.5 0 1.9 2.6 4.3 2.6 4.3s2.6-2.4 2.6-4.3c0-1.4-1.1-2.5-2.6-2.5z"/><circle cx="12" cy="9.7" r=".9" fill="currentColor"/></svg></div>
+      <div class="app-ico"><img src="icon.png?v=3" alt=""></div>
       <div class="app-body">
         <div class="app-name">旅のしおり</div>
         <div class="app-sub" id="tripTitle">旅程をタイムラインで管理</div>
@@ -101,10 +100,6 @@ const p2=n=>String(n).padStart(2,'0');
 const W='日月火水木金土';
 const ymd=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
 const md=s=>{const d=new Date(s+'T00:00');return `${d.getMonth()+1}/${d.getDate()}(${W[d.getDay()]})`;};
-{
-  const n=new Date();
-  document.getElementById('today').textContent=`${n.getFullYear()}年${n.getMonth()+1}月${n.getDate()}日(${W[n.getDay()]})`;
-}
 // summary of the trip saved by 旅のしおり (same site → same storage)
 function showTrip(){
   let data=null;
