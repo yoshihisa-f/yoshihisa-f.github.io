@@ -350,6 +350,9 @@ function snap(w,touch){
     // line end point: tangent points from the start point to nearby circles/arcs
     if(T.name==='line'&&T.pts.length&&!T.tan)near.filter(e=>e.t==='circle'||e.t==='arc').forEach(e=>
       tanPts(e,T.pts[0]).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best={...c,k:'tan'};}}));
+    // arc end point: where the arc being drawn touches a nearby line/circle/arc
+    if(T.name==='arc'&&(T.atan?T.pts.length===1:T.pts.length===2))near.forEach(e=>
+      arcEndTans(e).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best={...c,k:'tan'};}}));
   }
   if(best&&best.k==='qua'&&T.name==='line'&&!T.pts.length)best={...best,k:'tan'}; // quadrant also starts a tangent
   if(best)return best;
@@ -481,7 +484,7 @@ function updPrompt(){
     line:n?(T.tan?'接線が通る点をタップ':lineAng()!=null&&!$('lenIn').value.trim()?`角度${fmt(lineAng()*180/Math.PI,2)}°固定：長さはタップ`:'終点をタップ／長さ・角度を入力'):'始点をタップ（円周で接線）',
     rect:n?'対角をタップ／@幅,高さ':'1つ目の角をタップ',
     circle:n?'直径を入力／円周をタップ':'中心をタップ',
-    arc:n?(T.atan?'終点をタップ（接線の円弧）':['','通過点','終点'][n]+'をタップ'):'始点をタップ（線上で接線）',
+    arc:n?(T.atan?'終点をタップ（線・円で接線）':n===1?'通過点をタップ':'終点をタップ（線・円で接線）'):'始点をタップ（線上で接線）',
     text:'文字の位置をタップ',
     cross:`タップで十字を追加（大きさ${fmt(crossSize,3)}）`,
     dim:['1点目をタップ','2点目をタップ','寸法線の位置をタップ'][n],
@@ -732,6 +735,39 @@ function arcTanTo(c){
   const s=T.pts[0];let bd=null,bv=-Infinity;
   T.atan.forEach(d=>{const v=d.x*(c.x-s.x)+d.y*(c.y-s.y);if(v>bv){bv=v;bd=d;}});
   return bd&&arcTan(s,bd,c);
+}
+// arc end points tangent to entity e. The arcs being drawn form a one-parameter family whose
+// centres lie on a line O+t*u (tangent start: the normal at the start; 3-point: the bisector of start and pass point).
+function arcEndTans(e){
+  const S=T.pts[0];let O,u;
+  if(T.atan){O=S;const d=T.atan[0];u=P(-d.y,d.x);}
+  else{const B=T.pts[1],L=dist(S,B);if(L<1e-9)return [];O=P((S.x+B.x)/2,(S.y+B.y)/2);u=P(-(B.y-S.y)/L,(B.x-S.x)/L);}
+  const C=t=>P(O.x+t*u.x,O.y+t*u.y),R=t=>dist(C(t),S);
+  const targets=[]; // {f(t), touch(c)}
+  if(e.t==='line'||e.t==='poly')prims(e).forEach(q=>{
+    const L=dist(q.a,q.b);if(L<1e-12)return;const nx=-(q.b.y-q.a.y)/L,ny=(q.b.x-q.a.x)/L;
+    const sd=c=>(c.x-q.a.x)*nx+(c.y-q.a.y)*ny;
+    if(Math.abs(sd(S))<1e-9*Math.max(1,L))return; // the line the arc starts on
+    targets.push({f:t=>Math.abs(sd(C(t)))-R(t),touch:c=>{const v=sd(c);const p=P(c.x-v*nx,c.y-v*ny);return dist(projSeg(p,q.a,q.b),p)<1e-6*L?p:null;}});
+  });
+  else if(e.t==='circle'||e.t==='arc'){
+    const c0=P(e.cx,e.cy);
+    const on=p=>{if(e.t!=='arc')return true;const a=normA(Math.atan2(p.y-e.cy,p.x-e.cx)-e.a0);return a<=arcSweep(e)+1e-9;};
+    const touch=c=>{const D=dist(c,c0);if(D<1e-12)return null;const r=dist(c,S);
+      const p=[1,-1].map(k=>P(c.x+k*r*(c0.x-c.x)/D,c.y+k*r*(c0.y-c.y)/D)).find(p=>Math.abs(dist(p,c0)-e.r)<1e-6*Math.max(1,e.r));
+      return p&&on(p)?p:null;};
+    targets.push({f:t=>dist(C(t),c0)-R(t)-e.r,touch},{f:t=>dist(C(t),c0)-Math.abs(R(t)-e.r),touch});
+  }
+  const out=[],sc=200/V.s,N=720;
+  targets.forEach(g=>{
+    const tt=i=>sc*Math.tan(-Math.PI/2+Math.PI*(i+.5)/N);
+    let t0=tt(0),f0=g.f(t0);
+    for(let i=1;i<N;i++){const t1=tt(i),f1=g.f(t1);
+      if(f0===0||f0*f1<0){let a=t0,b=t1,fa=f0;for(let k=0;k<60;k++){const m=(a+b)/2,fm=g.f(m);if(fa*fm<=0)b=m;else{a=m;fa=fm;}}
+        const c=C((a+b)/2),p=g.touch(c);if(p&&dist(p,S)>1e-6)out.push(p);}
+      t0=t1;f0=f1;}
+  });
+  return out;
 }
 // tangents: points on circle e where a line through q touches it
 function tanPts(e,q){
