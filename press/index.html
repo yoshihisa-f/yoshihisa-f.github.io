@@ -46,6 +46,8 @@ input,select{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text
 select{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a90a8' stroke-width='2.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center/16px;padding-right:28px;}
 input:focus,select:focus{border-color:var(--accent);background:#fff;}
 .cadsrc[hidden]{display:none;}
+.only .tabs{display:none;}
+.only .hdr{padding-bottom:2px;}
 .cadsrc{display:flex;gap:10px;align-items:center;border-color:var(--accent);background:#f2f8ff;}
 .cadsrc svg{flex-shrink:0;width:84px;height:64px;background:#fff;border:1px solid var(--border);border-radius:8px;}
 .cadsrc .tx{flex:1;min-width:0;font-size:12px;line-height:1.5;}
@@ -80,7 +82,7 @@ input:focus,select:focus{border-color:var(--accent);background:#fff;}
   </div>
   <div class="tabs">
     <button class="tab" data-tab="shear">せん断荷重</button>
-    <button class="tab" data-tab="yield">歩留まり</button>
+    <button class="tab" data-tab="yield">レイアウト</button>
   </div>
 </div>
 
@@ -124,7 +126,7 @@ input:focus,select:focus{border-color:var(--accent);background:#fff;}
   </div>
 </section>
 
-<!-- ───────── 歩留まり ───────── -->
+<!-- ───────── レイアウト（歩留まり・取り数） ───────── -->
 <section class="pane" id="p-yield">
   <div class="card cadsrc" id="y-cad" hidden></div>
   <div class="seg" id="y-seg"><button data-m="coil">コイル（順送）</button><button data-m="sheet">定尺板</button></div>
@@ -173,6 +175,10 @@ input:focus,select:focus{border-color:var(--accent);background:#fff;}
 </main>
 
 <script>
+// ?only=shear|yield: one calculation on its own (from the CAD selection panel), without the tabs
+{const o=(location.search.match(/[?&]only=(shear|yield)/)||[])[1];
+  if(o){document.documentElement.classList.add('only');const t=o==='shear'?'せん断荷重':'レイアウト';
+    document.querySelector('.hdr-title').textContent=t;document.title=t;}}
 // opened inside the 2D CAD (?embed=1): the back button closes this sheet and returns to the drawing
 if(/[?&]embed=1/.test(location.search)){document.documentElement.classList.add('embed');
   const b=document.querySelector('.hdr-back');if(b){b.style.display='';b.setAttribute('aria-label','CADに戻る');b.href='#';

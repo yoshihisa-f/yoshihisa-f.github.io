@@ -61,6 +61,8 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #selp .sty svg{width:26px;height:6px;}
 #selp .acts button{touch-action:manipulation;flex:1 0 auto;white-space:nowrap;padding:6px 9px;border:1px solid var(--border2);border-radius:8px;background:#fff;font:inherit;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;}
 #selp .acts button.del{color:var(--red);}
+#selp .acts button.ic{display:inline-flex;align-items:center;justify-content:center;gap:4px;}
+#selp .acts button.ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
 #selp .acts button.go{background:var(--accent);border-color:var(--accent);color:#fff;}
 #coord{position:absolute;right:8px;top:50px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:6px;pointer-events:none;}
 #stB{position:absolute;right:8px;top:6px;display:flex;align-items:center;gap:6px;border:1px solid var(--border2);background:rgba(255,255,255,.95);border-radius:8px;
@@ -1432,7 +1434,7 @@ function updSel(){
     (list.length===1&&list[0].t==='circle'?'<button data-a="dia">直径変更</button>':'')+
     (list.length===1&&list[0].t==='text'?'<button data-a="edit">文字変更</button>':'')+
     (list.length===1&&isDim(list[0])?'<button data-a="dimpos">寸法位置</button><button data-a="dimtxt">寸法文字</button>':'')+
-    `<button data-a="col">線色</button><button data-a="lt">線種</button><button data-a="del" class="del">削除</button>`+(m.geo?'<button data-a="press" class="go">プレス計算</button>':'')+`</div>`;
+    `<button data-a="col">線色</button><button data-a="lt">線種</button><button data-a="del" class="del">削除</button>`+(m.geo?`<button data-a="shear" class="go ic"><svg viewBox="0 0 24 24"><path d="M9 3h6v7H9z"/><path d="M12 10v3"/><path d="M3 15h7M14 15h7"/><path d="M3 19h18"/></svg>せん断荷重</button><button data-a="layout" class="go ic"><svg viewBox="0 0 24 24"><path d="M2 5h20v14H2z"/><path d="M5 8h4v8H5zM10 8h4v8h-4zM15 8h4v8h-4z"/></svg>レイアウト</button>`:'')+`</div>`;
   el.innerHTML=h;
   $('selX').onclick=()=>{sel.clear();refresh();};
   el.querySelectorAll('.acts button[data-a]').forEach(b=>b.onclick=()=>selAction(b.dataset.a));
@@ -1449,11 +1451,11 @@ function selAction(a){
   if(a==='dimtxt'){const e=list[0],cur=dimShown(e),s=prompt('寸法の文字（空欄で測った値に戻す）',cur);if(s==null)return;
     snapshot();if(s.trim()&&s.trim()!==dimShown({...e,txt:undefined}))e.txt=s.trim();else delete e.txt;save();refresh();return;}
   if(a==='dimpos'){setTool('dimpos',{ent:list[0]});return;}
-  if(a==='press'){toPress(list);return;}
+  if(a==='shear'||a==='layout'){toPress(list,a==='shear'?'shear':'yield');return;}
   setTool(a);
 }
 // the press calculator (press/) runs inside the CAD; its back button calls closePress()
-function openPress(tab){$('pressFr').src='../press/?embed=1&t='+Date.now()+(tab?'#'+tab:'');$('pressOv').classList.add('open');}
+function openPress(tab){$('pressFr').src='../press/?embed=1'+(tab?'&only='+tab:'')+'&t='+Date.now()+(tab?'#'+tab:'');$('pressOv').classList.add('open');}
 window.closePress=()=>{$('pressOv').classList.remove('open');$('pressFr').src='about:blank';};
 // the selected shapes feed the press calculator: shear rows per punch outline and the blank for the yield
 function pressRows(geo){
@@ -1483,14 +1485,14 @@ function pressShape(geo,b){
   return out;
 }
 function pressState(){let S={};try{S=JSON.parse(localStorage.getItem('press_calc_v1')||'{}')||{};}catch(e){}return S;}
-function toPress(list){
+function toPress(list,tab){
   const m=metrics(list),geo=list.filter(e=>['line','poly','circle','arc'].includes(e.t));
   const S=pressState();
   S.s={...(S.s||{}),rows:pressRows(geo)};
   if(m.b){const w=m.b.x2-m.b.x1,l=m.b.y2-m.b.y1;
     S.y={...(S.y||{}),w:+w.toFixed(3),l:+l.toFixed(3),area:m.area!=null?+m.area.toFixed(2):''};
     S.cad={n:geo.length,w,l,area:m.area,L:m.L,shape:pressShape(geo,m.b)};}
-  if(!['shear','yield'].includes(S.tab))S.tab='shear';
+  S.tab=tab;
   try{localStorage.setItem('press_calc_v1',JSON.stringify(S));}catch(e){}
   openPress(S.tab);
 }
