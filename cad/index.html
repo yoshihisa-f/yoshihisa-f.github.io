@@ -51,7 +51,10 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #selp .acts button{flex:1 0 auto;white-space:nowrap;padding:6px 9px;border:1px solid var(--border2);border-radius:8px;background:#fff;font:inherit;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;}
 #selp .acts button.del{color:var(--red);}
 #selp .acts button.go{background:var(--accent);border-color:var(--accent);color:#fff;}
-#coord{position:absolute;right:8px;top:6px;font-size:11px;color:#aab4c0;font-variant-numeric:tabular-nums;background:rgba(0,0,0,.6);padding:1px 6px;border-radius:6px;pointer-events:none;}
+#coord{position:absolute;right:8px;top:42px;font-size:11px;color:#aab4c0;font-variant-numeric:tabular-nums;background:rgba(0,0,0,.6);padding:1px 6px;border-radius:6px;pointer-events:none;}
+#stB{position:absolute;right:8px;top:6px;display:flex;align-items:center;gap:6px;border:1px solid #3a424e;background:rgba(20,24,30,.9);border-radius:8px;
+  padding:4px 9px;font:inherit;font-size:12px;color:#e6eaf0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+#stB svg{width:34px;height:12px;display:block;}
 #fitb{position:absolute;left:8px;top:6px;border:1px solid #3a424e;background:rgba(20,24,30,.9);border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;color:#e6eaf0;cursor:pointer;}
 .cmd{flex-shrink:0;background:var(--s1);border-top:1px solid var(--border);padding:6px 8px;}
 #prompt{font-size:12px;color:var(--text);min-height:17px;margin-bottom:5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -71,8 +74,9 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   -webkit-overflow-scrolling:touch;scrollbar-width:none;}
 .tools::-webkit-scrollbar{display:none;}
 .tb{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:52px;padding:5px 4px 4px;border:1px solid transparent;border-radius:9px;background:none;
-  font:inherit;font-size:10px;color:var(--text);cursor:pointer;}
-.tb svg{width:22px;height:22px;}
+  font:inherit;font-size:10px;color:var(--text);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}
+.tb svg{width:22px;height:22px;pointer-events:none;}
+.tb:active{background:#dfe8f5;}
 .tb.on{background:#fff;border-color:var(--accent);color:var(--accent);}
 .tb.tog.on{background:#1a7fe81a;}
 .sep{flex:0 0 1px;background:var(--border2);margin:4px 2px;}
@@ -131,7 +135,8 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   .sheet h3{grid-column:1/-1;margin:0;font-size:13px;}
   .mi{margin:0;padding:8px 10px;font-size:13px;}
   .mi small{font-size:10px;}
-  #fitb{padding:2px 7px;font-size:11px;}
+  #fitb,#stB{padding:2px 7px;font-size:11px;}
+  #coord{top:30px;}
   #selp{left:auto;width:min(380px,calc(100% - 16px));max-height:calc(100% - 40px);padding:5px 8px 6px;}
   #selp .acts button{padding:4px 8px;}
 }
@@ -166,6 +171,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   <canvas id="cv"></canvas>
   <div id="selp"></div>
   <button id="fitb" type="button">全体表示</button>
+  <button id="stB" type="button" aria-label="新しく描く線の色・線種"></button>
   <div id="coord"></div>
   <div id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M7 3.5a9 9 0 0 1 10 0M15.5 2l1.5 1.5L15 4.5"/></svg>横向きにすると広く使えます</div>
 </div>
@@ -520,7 +526,6 @@ const TOOLS=[
   ['rect','長方形','<rect x="4" y="6" width="16" height="12" rx="1"/>'],
   ['circle','円','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'],
   ['arc','円弧','<path d="M4 18a10 10 0 0 1 16 0"/>'],
-  ['S:style','線種','<path d="M3 12h18"/>'],
   ['|'],
   ['corner','角','<path d="M5 20V5h15"/><circle cx="5" cy="5" r="1.6" fill="currentColor"/>'],
   ['fillet','コーナーR','<path d="M5 20v-8a7 7 0 0 1 7-7h8"/>'],
@@ -544,19 +549,24 @@ let measureRes=null;
 function buildTools(){
   $('tools').innerHTML=TOOLS.map(t=>t[0]==='|'?'<div class="sep"></div>':
     `<button class="tb${t[0].startsWith('T:')?' tog':''}" data-t="${t[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg>${t[1]}</button>`).join('');
-  $('tools').querySelectorAll('.tb').forEach(b=>b.addEventListener('click',()=>{
-    const t=b.dataset.t;
+  const act=b=>{const t=b.dataset.t;
     if(t.startsWith('T:')){const k=t.slice(2);opt[k]=!opt[k];save();updTools();draw();return;}
-    if(t==='S:style'){openStyle();return;}
     setTool(t);
     if(t==='cross')centerCross();
-  }));
+  };
+  // react on finger lift even if the finger slid a little (a plain click is dropped by iOS when the finger moves)
+  let pd=null;
+  $('tools').addEventListener('pointerdown',e=>{const b=e.target.closest('.tb');pd=b?{b,x:e.clientX,y:e.clientY,id:e.pointerId}:null;});
+  $('tools').addEventListener('pointerup',e=>{if(!pd||pd.id!==e.pointerId)return;const d=pd;pd=null;
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>24)return; // a scroll of the tool list
+    e.preventDefault();act(d.b);});
+  $('tools').addEventListener('pointercancel',()=>{pd=null;});
+  $('tools').querySelectorAll('.tb').forEach(b=>b.addEventListener('click',e=>{if(e.detail===0)act(b);})); // keyboard
 }
 function updTools(){
   $('tools').querySelectorAll('.tb').forEach(b=>{const t=b.dataset.t;b.classList.toggle('on',t.startsWith('T:')?!!opt[t.slice(2)]:t===T.name);});
-  const sb=$('tools').querySelector('[data-t="S:style"]');
-  if(sb){const lt=ltOf(opt.lt),c=colOf(opt.col);
-    sb.innerHTML=`<svg viewBox="0 0 24 24" fill="none"><path d="M2 12h20" stroke="${opt.col?c.c:'currentColor'}" stroke-width="7" stroke-dasharray="${lt.d.map(x=>x/1.6).join(' ')}"/></svg>${lt.n}`;}
+  {const lt=ltOf(opt.lt),c=colOf(opt.col);
+    $('stB').innerHTML=`<svg viewBox="0 0 34 12" fill="none"><path d="M1 6h32" stroke="${c.c}" stroke-width="5" stroke-dasharray="${lt.d.map(x=>x/1.6).join(' ')}"/></svg>${c.n}・${lt.n}`;}
 }
 // current line colour / type for new drawing
 function openStyle(){
@@ -1473,7 +1483,7 @@ function saveDXF(){
 
 /* ═════════ UI wiring ═════════ */
 $('undoB').onclick=undo;$('redoB').onclick=redo;
-$('fitb').onclick=fit;
+$('fitb').onclick=fit;$('stB').onclick=openStyle;
 $('escB').onclick=cancel;
 function kpClose(){$('kp').classList.remove('open');const a=document.activeElement;if(a&&a.tagName==='INPUT')a.blur();}
 $('okB').onclick=()=>{lineLA();if(TOUCH)kpClose();};
