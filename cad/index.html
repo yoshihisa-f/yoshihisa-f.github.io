@@ -432,7 +432,7 @@ function updPrompt(){
   const n=T.pts.length;let p='';
   const H={
     select:'タップで選択（もう一度タップで解除）。ドラッグで範囲選択。2本指で移動・拡大。',
-    line:n?'長さと角度を入れて確定（角度は右が0°、反時計回り。空欄なら指の方向）。次の点のタップも可':'始点をタップ、または座標 x,y を入力',
+    line:n?(lineAng()!=null&&!$('lenIn').value.trim()?`角度 <b>${fmt(lineAng()*180/Math.PI,2)}°</b> で固定。長さは図面をタップして決めます`:'長さと角度を入れて確定（角度は右が0°、反時計回り。空欄なら指の方向）。角度だけ入れると長さはタップで決めます'):'始点をタップ、または座標 x,y を入力',
     rect:n?'対角の点、または @幅,高さ':'1つ目の角をタップ、または x,y',
     circle:n?'直径を入力、または円周上の点をタップ':'中心をタップ、または x,y',
     arc:['円弧の始点','円弧の途中の点','円弧の終点'][n],
@@ -523,11 +523,23 @@ function arc3(a,b,c){
   const ccw=normA(B-A)<=normA(C-A);
   return ccw?{t:'arc',cx:ux,cy:uy,r,a0:A,a1:C}:{t:'arc',cx:ux,cy:uy,r,a0:C,a1:A};
 }
+// angle typed in the line tool (radians), or null when empty/invalid
+function lineAng(){
+  const as=$('angIn').value.replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[°度]/g,'').trim();
+  if(as==='')return null;const a=num(as);return isFinite(a)?a*Math.PI/180:null;
+}
+// line tool with only an angle: keep the tapped point on that direction (length comes from the tap)
+function constrainLine(c){
+  if(T.name!=='line'||!T.pts.length||$('lenIn').value.trim())return c;
+  const a=lineAng();if(a==null)return c;
+  const o=T.pts[0],ux=Math.cos(a),uy=Math.sin(a),t=(c.x-o.x)*ux+(c.y-o.y)*uy;
+  return {x:o.x+t*ux,y:o.y+t*uy,k:c.k};
+}
 function lineLA(){
   if(T.name!=='line'||!T.pts.length)return;
   const L=num($('lenIn').value.replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)));
   const as=$('angIn').value.replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[°度]/g,'').trim();
-  if(!(L>0)){flash('長さを入力してください');return;}
+  if(!(L>0)){flash(lineAng()!=null?'角度だけのときは、長さを図面のタップで決めてください':'長さを入力してください');return;}
   const o=T.pts[0];let a;
   if(as!==''){a=num(as);if(!isFinite(a)){flash('角度を読み取れませんでした');return;}a*=Math.PI/180;}
   else if(cursor&&dist(cursor,o)>1e-9){a=Math.atan2(cursor.y-o.y,cursor.x-o.x);if(opt.ortho)a=Math.round(a/(Math.PI/2))*(Math.PI/2);}
@@ -760,7 +772,7 @@ let gest=null,pinch=null,box=null,touchActive=false,panDrag=null;
 // quick tap: the point goes where the finger is. Press-and-hold or drag (fine positioning):
 // the point moves 50px left and up so the finger does not hide it.
 const TOUCH_OFF=50,HOLD_MS=300;let fingerS=null;
-function snapAt(p,touch,off){const q=off?P(p.x-TOUCH_OFF,p.y-TOUCH_OFF):p;return snap(toW(q.x,q.y),touch);}
+function snapAt(p,touch,off){const q=off?P(p.x-TOUCH_OFF,p.y-TOUCH_OFF):p;return constrainLine(snap(toW(q.x,q.y),touch));}
 function evPt(e){const r=cv.getBoundingClientRect();return P(e.clientX-r.left,e.clientY-r.top);}
 cv.addEventListener('pointerdown',e=>{
   cv.setPointerCapture(e.pointerId);
@@ -904,6 +916,7 @@ $('undoB').onclick=undo;$('redoB').onclick=redo;
 $('fitb').onclick=fit;
 $('escB').onclick=cancel;
 $('okB').onclick=lineLA;
+['lenIn','angIn'].forEach(id=>$(id).addEventListener('input',()=>updPrompt()));
 ['lenIn','angIn'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lineLA();}}));
 ['lenIn','angIn','cin'].forEach(id=>$(id).addEventListener('focus',e=>setTimeout(()=>{if(e.target._noSel){e.target._noSel=false;return;}e.target.select();},0)));
 $('dimK').onclick=()=>{dimKind={a:'h',h:'v',v:'a'}[dimKind];updPrompt();draw();};
@@ -937,8 +950,8 @@ $('kp').querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e
     return;
   }
   const a=el.selectionStart??el.value.length,z=el.selectionEnd??a;
-  if(k==='bs'){const s=a===z?Math.max(0,a-1):a;el.value=el.value.slice(0,s)+el.value.slice(z);el.setSelectionRange(s,s);return;}
-  el.value=el.value.slice(0,a)+k+el.value.slice(z);el.setSelectionRange(a+k.length,a+k.length);
+  if(k==='bs'){const s=a===z?Math.max(0,a-1):a;el.value=el.value.slice(0,s)+el.value.slice(z);el.setSelectionRange(s,s);updPrompt();return;}
+  el.value=el.value.slice(0,a)+k+el.value.slice(z);el.setSelectionRange(a+k.length,a+k.length);updPrompt();
 }));
 $('menuB').onclick=()=>$('mask').classList.add('open');
 $('mask').addEventListener('click',e=>{if(e.target===$('mask'))$('mask').classList.remove('open');});
