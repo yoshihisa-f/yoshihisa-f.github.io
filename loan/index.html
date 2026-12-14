@@ -30,6 +30,10 @@ main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;
 .card h2{font-size:13px;color:var(--muted);font-weight:700;margin-bottom:8px;}
 .f{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
 .f:last-child{margin-bottom:0;}
+.f2{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-bottom:10px;}
+.f2 .lb{font-size:13px;margin-bottom:4px;}
+.f2 .in{display:flex;align-items:center;gap:5px;}
+.f2 .u{flex-shrink:0;font-size:12px;color:var(--muted);}
 .f label{flex:0 0 6.5em;font-size:13px;}
 .f .in{flex:1;min-width:0;display:flex;align-items:center;gap:6px;}
 .f .u{flex-shrink:0;font-size:12px;color:var(--muted);min-width:2.2em;}
@@ -41,12 +45,12 @@ input:focus{border-color:var(--accent);background:#fff;}
 .seg button{flex:1;border:none;background:none;padding:7px 4px;border-radius:7px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;}
 .seg button.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(26,35,51,.12);}
 .res{background:#1a7fe80d;border:1px solid #1a7fe833;}
-.big{font-size:28px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.2;}
+.big{text-align:right;font-size:28px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.2;}
 .big small{font-size:14px;font-weight:500;margin-left:2px;}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
 .kpi{background:#fff;border-radius:10px;padding:8px 10px;border:1px solid var(--border);}
 .kpi .k{font-size:11px;color:var(--muted);}
-.kpi .v{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:1px;}
+.kpi .v{text-align:right;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:1px;}
 .kpi.int .v{color:var(--int);}
 .kpi.prin .v{color:var(--prin);}
 .ratio{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:12px;background:var(--s2);}
@@ -75,11 +79,11 @@ td.i{color:var(--int);}
 <main>
   <div class="card">
     <h2>借入条件</h2>
-    <div class="f"><label>借入額</label><div class="in"><input id="amt" type="text" inputmode="numeric"></div><span class="u">万円</span></div>
-    <div class="f"><label>金利（年）</label><div class="in"><input id="rate" type="number" inputmode="decimal" step="any"></div><span class="u">%</span></div>
+    <div class="f2">
+      <div><div class="lb">借入額</div><div class="in"><input id="amt" type="text" inputmode="numeric"><span class="u">万円</span></div></div>
+      <div><div class="lb">金利（年）</div><div class="in"><input id="rate" type="number" inputmode="decimal" step="any"><span class="u">%</span></div></div>
+    </div>
     <div class="f"><label>返済期間</label><div class="in"><input id="yrs" type="number" inputmode="numeric" step="1" min="0"><span style="font-size:12px;color:var(--muted)">年</span><input id="mos" type="number" inputmode="numeric" step="1" min="0" max="11"></div><span class="u">か月</span></div>
-    <div class="f"><label>据置期間</label><div class="in"><input id="grace" type="number" inputmode="numeric" step="1" min="0"></div><span class="u">か月</span></div>
-    <div class="hint">据置期間は利息だけを払う期間です（返済期間に含みます）。不要なら 0。</div>
   </div>
   <div class="card">
     <h2>返済方式</h2>
@@ -136,7 +140,7 @@ amtEl.value=fmtAmt(S.amt);
 amtEl.addEventListener('focus',()=>{amtEl.value=isFinite(S.amt)?String(S.amt):'';setTimeout(()=>amtEl.select(),0);});
 amtEl.addEventListener('blur',()=>{amtEl.value=fmtAmt(S.amt);});
 amtEl.addEventListener('input',()=>{S.amt=num(amtEl.value);save();calc();});
-[['rate','rate'],['yrs','yrs'],['mos','mos'],['grace','grace']].forEach(([id,k])=>{
+[['rate','rate'],['yrs','yrs'],['mos','mos']].forEach(([id,k])=>{
   const el=$(id);el.value=S[k];
   el.addEventListener('focus',()=>setTimeout(()=>el.select(),0));
   el.addEventListener('input',()=>{S[k]=el.value===''?'':num(el.value);save();calc();});
@@ -174,7 +178,7 @@ function schedule(P,annual,n,grace,method){
 function calc(){
   const P=num(S.amt)*10000, rate=num(S.rate);
   const n=Math.round((num(S.yrs)||0)*12+(num(S.mos)||0));
-  const grace=Math.max(0,Math.round(num(S.grace)||0));
+  const grace=0; // 据置期間は使わない
   $('mhint').textContent=S.m==='eq'
     ?'毎月の返済額（元本＋利息）が一定。最初は利息の割合が大きく、元本の減りがゆっくりです。'
     :'毎月の元本返済が一定。最初の返済額が大きく、だんだん減ります。利息の合計は元利均等より少なくなります。';
@@ -195,7 +199,7 @@ function calc(){
     $('payLabel').textContent=grace?`毎月の返済額（据置後 ${grace+1}回目 → 最終回）`:'毎月の返済額（初回 → 最終回）';
     $('pay').innerHTML=`${Math.round(first.pay).toLocaleString('ja-JP')}<small>円</small> <small style="color:var(--muted)">→ ${Math.round(last.pay).toLocaleString('ja-JP')}円</small>`;
   }
-  $('kPrin').textContent=man(totP);
+  $('kPrin').textContent=yen(totP);
   $('kInt').textContent=yen(totI);
   $('kTotal').textContent=yen(totP+totI);
   $('kN').textContent=`${n}回（${Math.floor(n/12)}年${n%12?n%12+'か月':''}）`;
