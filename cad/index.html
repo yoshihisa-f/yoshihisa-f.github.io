@@ -48,7 +48,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #selp .sty button.on{border-color:var(--accent);color:var(--accent);background:#eef5ff;}
 #selp .sty i{width:12px;height:12px;border-radius:3px;display:inline-block;box-shadow:0 0 0 1px #8894a3;}
 #selp .sty svg{width:26px;height:6px;}
-#selp .acts button{flex:1 0 auto;white-space:nowrap;padding:6px 9px;border:1px solid var(--border2);border-radius:8px;background:#fff;font:inherit;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;}
+#selp .acts button{touch-action:manipulation;flex:1 0 auto;white-space:nowrap;padding:6px 9px;border:1px solid var(--border2);border-radius:8px;background:#fff;font:inherit;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;}
 #selp .acts button.del{color:var(--red);}
 #selp .acts button.go{background:var(--accent);border-color:var(--accent);color:#fff;}
 #coord{position:absolute;right:8px;top:42px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:6px;pointer-events:none;}
@@ -101,7 +101,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .mi small{display:block;color:var(--muted);font-size:11px;margin-top:2px;}
 .mi.red{color:var(--red);}
 .stc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
-.stc button{display:inline-flex;align-items:center;gap:5px;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--bg);font:inherit;font-size:13px;color:var(--text);cursor:pointer;}
+.stc button{touch-action:manipulation;display:inline-flex;align-items:center;gap:5px;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--bg);font:inherit;font-size:13px;color:var(--text);cursor:pointer;}
 .stc button.on{border-color:var(--accent);color:var(--accent);background:#eef5ff;font-weight:700;}
 .stc i{width:13px;height:13px;border-radius:3px;display:inline-block;box-shadow:0 0 0 1px #8894a3;}
 .stc svg{width:28px;height:6px;}
@@ -1544,6 +1544,15 @@ $('dxfIn').addEventListener('change',e=>{
     snapshot();ents=[];sel.clear();list.forEach(e=>add(e,true));save();setTool('select');fit();
   };r.readAsText(f);e.target.value='';
 });
+// buttons on the selection panel / line style sheet / canvas: react on finger lift even after a small slide
+// (iOS drops the click when the finger moves a little, or when the panel is redrawn under the finger)
+{let pd=null,fired=0,fx=0,fy=0;const inZone=b=>b&&!b.classList.contains('tb')&&b.closest('#selp,#stSheet,#stB,#fitb');
+  document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button');pd=inZone(b)&&e.pointerType!=='mouse'?{b,x:e.clientX,y:e.clientY,id:e.pointerId}:null;},true);
+  document.addEventListener('pointerup',e=>{if(!pd||pd.id!==e.pointerId)return;const d=pd;pd=null;
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>24)return;fired=Date.now();fx=e.clientX;fy=e.clientY;d.b.click();},true);
+  document.addEventListener('pointercancel',()=>{pd=null;},true);
+  // swallow the browser's own click that follows (it would run the action twice, or land on a sheet that just opened)
+  document.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-fired<700&&Math.hypot(e.clientX-fx,e.clientY-fy)<40){fired=0;e.stopPropagation();e.preventDefault();}},true);}
 window.addEventListener('resize',resize);
 if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe($('wrap'));
 window.addEventListener('orientationchange',()=>{setTimeout(resize,250);setTimeout(resize,700);});
