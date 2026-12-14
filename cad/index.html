@@ -356,11 +356,19 @@ function snap(w,touch){
   }
   if(best&&best.k==='qua'&&T.name==='line'&&!T.pts.length)best={...best,k:'tan'}; // quadrant also starts a tangent
   if(best)return best;
-  // line start point on a circle/arc: the line will be tangent to it
+  // line start point on a circle/arc: the line will be tangent to it; on a line: perpendicular to it
   if(opt.osnap&&T.name==='line'&&!T.pts.length){
-    let ce=null,cd=tol;
+    let ce=null,cd=tol,sq=null,sd=tol;
     ents.forEach(e=>{if((e.t==='circle'||e.t==='arc')){const d=entDist(w,e);if(d<cd){cd=d;ce=e;}}});
+    segsNear(w).forEach(q=>{const d=dist(projSeg(w,q.a,q.b),w);if(d<sd){sd=d;sq=q;}});
+    if(sq&&sd<cd){const f=projSeg(w,sq.a,sq.b);return {x:f.x,y:f.y,k:'per',q:sq};}
     if(ce){const a=Math.atan2(w.y-ce.cy,w.x-ce.cx);return {x:ce.cx+ce.r*Math.cos(a),y:ce.cy+ce.r*Math.sin(a),k:'tan',e:ce};}
+  }
+  // line end point: foot of the perpendicular from the start point to a nearby line
+  if(opt.osnap&&T.name==='line'&&T.pts.length&&!T.tan&&!T.per){
+    let bq=null,bdq=tol;
+    segsNear(w).forEach(q=>{const f=footLine(T.pts[0],q.a,q.b);if(dist(projSeg(f,q.a,q.b),f)>1e-9)return;const d=dist(f,w);if(d<bdq&&dist(f,T.pts[0])>1e-9){bdq=d;bq=f;}});
+    if(bq)return {x:bq.x,y:bq.y,k:'per'};
   }
   // arc start on a line: put it exactly on the line (the arc will be tangent to it)
   if(opt.osnap&&T.name==='arc'&&!T.pts.length){
@@ -369,9 +377,9 @@ function snap(w,touch){
     if(bq)return {...bq,k:'tan'};
   }
   let p={x:w.x,y:w.y,k:''};
-  if(opt.ortho&&lastPt&&T.wantsOrtho&&!T.tan){if(Math.abs(p.x-lastPt.x)>Math.abs(p.y-lastPt.y))p.y=lastPt.y;else p.x=lastPt.x;}
+  if(opt.ortho&&lastPt&&T.wantsOrtho&&!T.tan&&!T.per){if(Math.abs(p.x-lastPt.x)>Math.abs(p.y-lastPt.y))p.y=lastPt.y;else p.x=lastPt.x;}
   if(opt.gsnap){const g=gridStep()/2;p.x=Math.round(p.x/g)*g;p.y=Math.round(p.y/g)*g;}
-  if(opt.ortho&&lastPt&&T.wantsOrtho&&!T.tan){if(Math.abs(p.x-lastPt.x)>Math.abs(p.y-lastPt.y))p.y=lastPt.y;else p.x=lastPt.x;}
+  if(opt.ortho&&lastPt&&T.wantsOrtho&&!T.tan&&!T.per){if(Math.abs(p.x-lastPt.x)>Math.abs(p.y-lastPt.y))p.y=lastPt.y;else p.x=lastPt.x;}
   return p;
 }
 
@@ -481,7 +489,7 @@ function updPrompt(){
   const n=T.pts.length;let p='';
   const H={ // keep each to one short line
     select:'タップで選択・ドラッグで範囲選択',
-    line:n?(T.tan?'接線が通る点をタップ':lineAng()!=null&&!$('lenIn').value.trim()?`角度${fmt(lineAng()*180/Math.PI,2)}°固定：長さはタップ`:'終点をタップ／長さ・角度を入力'):'始点をタップ（円周で接線）',
+    line:n?(T.tan?'接線が通る点をタップ':T.per&&lineAng()==null?'垂直線の終点をタップ／長さを入力':lineAng()!=null&&!$('lenIn').value.trim()?`角度${fmt(lineAng()*180/Math.PI,2)}°固定：長さはタップ`:'終点をタップ／長さ・角度を入力'):'始点をタップ（円で接線・線で垂直）',
     rect:n?'対角をタップ／@幅,高さ':'1つ目の角をタップ',
     circle:n?'直径を入力／円周をタップ':'中心をタップ',
     arc:n?(T.atan?'終点をタップ（線・円で接線）':n===1?'通過点をタップ':'終点をタップ（線・円で接線）'):'始点をタップ（線上で接線）',
@@ -513,11 +521,11 @@ function point(p){ // a point was entered (tap or typed)
   const n=T.pts.length;
   switch(T.name){
     case 'line':{
-      if(!n){T.tan=p.k==='tan'&&p.e?{e:p.e,ref:P(p.x,p.y)}:null;T.pts=[P(p.x,p.y)];break;}
+      if(!n){T.tan=p.k==='tan'&&p.e?{e:p.e,ref:P(p.x,p.y)}:null;T.per=p.k==='per'&&p.q?p.q:null;T.pts=[P(p.x,p.y)];break;}
       const s0=lineStart(p);
       if(!s0){flash('接線は円の外側の点から引けます');return;}
       if(dist(s0,p)>1e-9){snapshot();add({t:'line',x1:s0.x,y1:s0.y,x2:p.x,y2:p.y});save();}
-      T.tan=null;T.pts=[];break;} // one line at a time (not chained)
+      T.tan=null;T.per=null;T.pts=[];break;} // one line at a time (not chained)
     case 'rect':
       if(!n){T.pts.push(p);break;}
       if(Math.abs(p.x-T.pts[0].x)<1e-9||Math.abs(p.y-T.pts[0].y)<1e-9)return;
@@ -703,6 +711,8 @@ function arc3(a,b,c){
   const ccw=normA(B-A)<=normA(C-A);
   return ccw?{t:'arc',cx:ux,cy:uy,r,a0:A,a1:C}:{t:'arc',cx:ux,cy:uy,r,a0:C,a1:A};
 }
+function footLine(w,a,b){const dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy;const t=L2?((w.x-a.x)*dx+(w.y-a.y)*dy)/L2:0;return P(a.x+t*dx,a.y+t*dy);}
+function segsNear(w){return ents.filter(e=>e.t==='line'||e.t==='poly').flatMap(prims);}
 function projSeg(w,a,b){const dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy;const t=L2?Math.max(0,Math.min(1,((w.x-a.x)*dx+(w.y-a.y)*dy)/L2)):0;return P(a.x+t*dx,a.y+t*dy);}
 // directions an arc starting at s may leave in, tangent to the lines/arcs s lies on
 function arcTanDirs(s){
@@ -780,6 +790,7 @@ const nearest=(list,ref)=>list.reduce((a,c)=>!a||dist(c,ref)<dist(a,ref)?c:a,nul
 function tanAtAng(e,a,ref){return nearest([a+Math.PI/2,a-Math.PI/2].map(t=>P(e.cx+e.r*Math.cos(t),e.cy+e.r*Math.sin(t))),ref);}
 // start of the line being drawn (the tangent point when the start was put on a circle)
 function lineStart(c){
+  if(T.per&&lineAng()==null){const f=footLine(c,T.per.a,T.per.b);return dist(f,c)>1e-9?f:T.pts[0];}
   if(!T.tan)return T.pts[0];
   const a=lineAng();
   if(a!=null&&!$('lenIn').value.trim())return tanAtAng(T.tan.e,a,T.tan.ref);
@@ -807,6 +818,12 @@ function lineLA(){
   else if(T.tan){const s0=cursor&&lineStart(cursor);if(!s0){flash('角度を入力してください');return;}a=Math.atan2(cursor.y-s0.y,cursor.x-s0.x);}
   else if(cursor&&dist(cursor,o)>1e-9){a=Math.atan2(cursor.y-o.y,cursor.x-o.x);if(opt.ortho)a=Math.round(a/(Math.PI/2))*(Math.PI/2);}
   else a=0;
+  if(T.per&&as===''){ // perpendicular to the line the start was put on, toward the finger
+    const q=T.per,dx=q.b.x-q.a.x,dy=q.b.y-q.a.y,Lq=Math.hypot(dx,dy);let nx=-dy/Lq,ny=dx/Lq;
+    const c=cursor||o;o=lineStart(c);if((c.x-o.x)*nx+(c.y-o.y)*ny<0){nx=-nx;ny=-ny;}
+    snapshot();add({t:'line',x1:o.x,y1:o.y,x2:o.x+L*nx,y2:o.y+L*ny});save();
+    T.per=null;T.pts=[];lastPt=null;$('lenIn').value='';updPrompt();refresh();return;
+  }
   if(T.tan){ // tangent line at angle a, starting at the touching point
     o=tanAtAng(T.tan.e,a,T.tan.ref);const q=P(o.x+L*Math.cos(a),o.y+L*Math.sin(a));
     snapshot();add({t:'line',x1:o.x,y1:o.y,x2:q.x,y2:q.y});save();
@@ -828,7 +845,7 @@ function pick(p,filter){
   return best;
 }
 function cancel(){
-  if(T.pts.length||T.ent){T.pts=[];T.ent=null;T.tan=null;T.atan=null;lastPt=null;updPrompt();refresh();return;}
+  if(T.pts.length||T.ent){T.pts=[];T.ent=null;T.tan=null;T.per=null;T.atan=null;lastPt=null;updPrompt();refresh();return;}
   if(T.name!=='select'){setTool('select');return;}
   sel.clear();refresh();
 }
@@ -895,6 +912,7 @@ function draw(){
     const pv=e=>drawEnt(e,col,1.4);
     if(T.name==='line'&&pts.length){const s0=lineStart(c);if(s0)pv({t:'line',x1:s0.x,y1:s0.y,x2:c.x,y2:c.y});}
     if(T.name==='line'&&T.tan)drawEnt(T.tan.e,'#f08a24',2.2);
+    if(T.name==='line'&&T.per)drawEnt({t:'line',x1:T.per.a.x,y1:T.per.a.y,x2:T.per.b.x,y2:T.per.b.y},'#f08a24',2.2);
     if(T.name==='rect'&&pts.length){const a=pts[0];pv({t:'poly',closed:true,pts:[[a.x,a.y],[c.x,a.y],[c.x,c.y],[a.x,c.y]]});}
     if(T.name==='circle'&&pts.length)pv({t:'circle',cx:pts[0].x,cy:pts[0].y,r:dist(pts[0],c)});
     if(T.name==='arc'&&pts.length===2){const a=arc3(pts[0],pts[1],c);if(a)pv(a);}
@@ -916,8 +934,8 @@ function draw(){
   // measured line
   if(T.name==='measure'&&measureRes){ctx.setLineDash([3,3]);drawEnt({t:'line',x1:measureRes.a1.x,y1:measureRes.a1.y,x2:measureRes.a2.x,y2:measureRes.a2.y},'#f08a24',1.6);ctx.setLineDash([]);}
   // picked points
-  const tanS=T.name==='line'&&T.tan&&cursor?lineStart(cursor):null;
-  (T.name==='line'&&T.tan?(tanS?[tanS]:[]):T.pts).forEach(p=>{const s=toS(p.x,p.y);ctx.fillStyle='#1a7fe8';ctx.fillRect(s.x-3,s.y-3,6,6);});
+  const tanS=T.name==='line'&&(T.tan||T.per)&&cursor?lineStart(cursor):null;
+  (T.name==='line'&&(T.tan||T.per)?(tanS?[tanS]:[]):T.pts).forEach(p=>{const s=toS(p.x,p.y);ctx.fillStyle='#1a7fe8';ctx.fillRect(s.x-3,s.y-3,6,6);});
   // box selection
   if(box){ctx.fillStyle=box.cross?'rgba(24,168,90,.08)':'rgba(26,127,232,.08)';ctx.strokeStyle=box.cross?'#18a85a':'#1a7fe8';ctx.setLineDash(box.cross?[4,3]:[]);
     const x=Math.min(box.x0,box.x1),y=Math.min(box.y0,box.y1),w=Math.abs(box.x1-box.x0),h=Math.abs(box.y1-box.y0);ctx.fillRect(x,y,w,h);ctx.strokeRect(x+.5,y+.5,w,h);ctx.setLineDash([]);}
@@ -931,6 +949,7 @@ function draw(){
     else if(k==='cen'){ctx.beginPath();ctx.arc(s.x,s.y,7,0,TAU);ctx.stroke();}
     else if(k==='qua'){ctx.beginPath();ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x+7,s.y);ctx.lineTo(s.x,s.y+7);ctx.lineTo(s.x-7,s.y);ctx.closePath();ctx.stroke();}
     else if(k==='tan'){ctx.beginPath();ctx.arc(s.x,s.y,6,0,TAU);ctx.moveTo(s.x-9,s.y-6);ctx.lineTo(s.x+9,s.y-6);ctx.stroke();}
+    else if(k==='per'){ctx.beginPath();ctx.moveTo(s.x-8,s.y+6);ctx.lineTo(s.x+8,s.y+6);ctx.moveTo(s.x,s.y+6);ctx.lineTo(s.x,s.y-8);ctx.moveTo(s.x,s.y+1);ctx.lineTo(s.x+5,s.y+1);ctx.lineTo(s.x+5,s.y+6);ctx.stroke();}
     else if(k==='int'){ctx.beginPath();ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+6,s.y+6);ctx.moveTo(s.x+6,s.y-6);ctx.lineTo(s.x-6,s.y+6);ctx.stroke();}
     else{ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(s.x-10,s.y);ctx.lineTo(s.x+10,s.y);ctx.moveTo(s.x,s.y-10);ctx.lineTo(s.x,s.y+10);ctx.stroke();}
     // label above the finger
