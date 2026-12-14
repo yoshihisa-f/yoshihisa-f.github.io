@@ -322,7 +322,7 @@ function snapCands(e){
 let lastPt=null;      // reference for relative input / ortho
 function gridStep(){const raw=24/V.s;const p=10**Math.floor(Math.log10(raw));const m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
 function snap(w,touch){
-  if(['corner','fillet','chamfer'].includes(T.name))return {x:w.x,y:w.y,k:''};
+  if(['corner','fillet','chamfer','trimdel','trimkeep'].includes(T.name))return {x:w.x,y:w.y,k:''};
   const tol=(touch?22:12)/V.s;
   let best=null,bd=tol;
   if(opt.osnap){
@@ -405,6 +405,8 @@ const TOOLS=[
   ['corner','角','<path d="M5 20V5h15"/><circle cx="5" cy="5" r="1.6" fill="currentColor"/>'],
   ['fillet','コーナーR','<path d="M5 20v-8a7 7 0 0 1 7-7h8"/>'],
   ['chamfer','C面取り','<path d="M5 20v-9l6-6h9"/>'],
+  ['trimdel','節間消し','<path d="M3 12h5M16 12h5M8 5v14M16 5v14"/><path d="M10 10l4 4M14 10l-4 4" stroke-width="1.4"/>'],
+  ['trimkeep','節間残し','<path d="M8 12h8" stroke-width="2.6"/><path d="M8 5v14M16 5v14"/><path d="M3 12h3M18 12h3" stroke-dasharray="1 2"/>'],
   ['rect','長方形','<rect x="4" y="6" width="16" height="12" rx="1"/>'],
   ['circle','円','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'],
   ['arc','円弧','<path d="M4 18a10 10 0 0 1 16 0"/>'],
@@ -458,6 +460,8 @@ function updPrompt(){
     corner:T.ent?'2本目の線をタップ（残す側）':'1本目の線をタップ（残す側）。長方形などは角の近くを1回タップ',
     fillet:T.ent?'2本目の線をタップ（残す側）':`R <b>${fmt(filletR,3)}</b>（数値で変更）。1本目の線（残す側）、または長方形などの角をタップ`,
     chamfer:T.ent?'2本目の線をタップ（残す側）':`C <b>${fmt(chamferC,3)}</b>（数値で変更）。1本目の線（残す側）、または長方形などの角をタップ`,
+    trimdel:'消したい区間をタップ（交点や端点で区切られた部分だけ消えます）',
+    trimkeep:'残したい区間をタップ（その図形の、交点で区切られた外側は消えます）',
     offset:T.ent?'どちら側にオフセットするかタップ':`距離 <b>${fmt(T.dist??(T.dist=lastOffset),3)}</b>（入力で変更）。オフセットする図形をタップ`,
     move:n?'移動先の点（または @dx,dy）':'基点をタップ',
     copy:n?'コピー先の点（または @dx,dy）':'基点をタップ',
@@ -506,6 +510,12 @@ function point(p){ // a point was entered (tap or typed)
       if(!n){T.pts.push(p);measureRes=null;break;}
       {const a=T.pts[0];measureRes={a1:a,a2:p,d:dist(a,p),dx:p.x-a.x,dy:p.y-a.y,a:Math.atan2(p.y-a.y,p.x-a.x)*180/Math.PI};}
       T.pts=[];break;
+    case 'trimdel':case 'trimkeep':{
+      let e=pick(p,e=>['line','arc','circle','poly'].includes(e.t));if(!e){flash('線・円・円弧をタップしてください');return;}
+      const snap0=JSON.stringify(ents);
+      if(e.t==='poly'){explodePoly(e);e=pick(p,e=>e.t==='line');if(!e){ents=JSON.parse(snap0);return;}}
+      if(!trimAt(e,p,T.name==='trimkeep')){ents=JSON.parse(snap0);refresh();return;}
+      undoS.push(snap0);if(undoS.length>100)undoS.shift();redoS=[];updUndo();save();break;}
     case 'corner':case 'fillet':case 'chamfer':{
       const mode=T.name,val=mode==='fillet'?filletR:mode==='chamfer'?chamferC:0;
       if(!T.ent){
@@ -556,6 +566,40 @@ function centerCross(){
   snapshot();
   add({t:'line',x1:cx-hw,y1:cy,x2:cx+hw,y2:cy});add({t:'line',x1:cx,y1:cy-hh,x2:cx,y2:cy+hh});
   save();refresh();
+}
+/* ── 節間消し / 節間残し: cut an entity at its crossings with the others ── */
+function trimAt(e,p,keep){
+  const others=ents.filter(o=>o!==e&&['line','poly','circle','arc'].includes(o.t)).flatMap(prims);
+  const xs=[];prims(e).forEach(q=>others.forEach(o=>inter(q,o).forEach(c=>xs.push(c))));
+  const idx=ents.indexOf(e);
+  const replace=list=>{ents.splice(idx,1,...list.map(n=>({...n,id:uid++})));sel.delete(e.id);};
+  if(e.t==='line'){
+    const dx=e.x2-e.x1,dy=e.y2-e.y1,L2=dx*dx+dy*dy;if(!L2)return false;
+    const tOf=c=>((c.x-e.x1)*dx+(c.y-e.y1)*dy)/L2,t0=tOf(p),eps=1e-9;
+    let lo=0,hi=1;xs.map(tOf).forEach(t=>{if(t>eps&&t<1-eps){if(t<=t0&&t>lo)lo=t;if(t>t0&&t<hi)hi=t;}});
+    const at=t=>P(e.x1+dx*t,e.y1+dy*t),seg=(a,b)=>{const A=at(a),B=at(b);return {t:'line',x1:A.x,y1:A.y,x2:B.x,y2:B.y};};
+    if(keep){if(lo<=0&&hi>=1){flash('交わる線がないので、そのままです');return false;}replace([seg(lo,hi)]);}
+    else{const r=[];if(lo>eps)r.push(seg(0,lo));if(hi<1-eps)r.push(seg(hi,1));replace(r);}
+    return true;
+  }
+  const angOf=c=>normA(Math.atan2(c.y-e.cy,c.x-e.cx));
+  const arcOf=(a,b)=>({t:'arc',cx:e.cx,cy:e.cy,r:e.r,a0:normA(a),a1:normA(b)});
+  if(e.t==='circle'){
+    const as=[...new Set(xs.map(c=>+angOf(c).toFixed(9)))].sort((a,b)=>a-b);
+    if(as.length<2){if(keep){flash('交わる線が2か所以上ないと区切れません');return false;}replace([]);return true;}
+    const ta=angOf(p);let lo=as[as.length-1],hi=as[0];
+    for(let i=0;i<as.length;i++){const a=as[i],b=as[(i+1)%as.length];if(normA(ta-a)<=normA(b-a)){lo=a;hi=b;break;}}
+    replace([keep?arcOf(lo,hi):arcOf(hi,lo)]);return true;
+  }
+  if(e.t==='arc'){
+    const sw=arcSweep(e),u=c=>normA(angOf(c)-e.a0),u0=u(p),eps=1e-9;
+    let lo=0,hi=sw;xs.map(u).forEach(t=>{if(t>eps&&t<sw-eps){if(t<=u0&&t>lo)lo=t;if(t>u0&&t<hi)hi=t;}});
+    const part=(a,b)=>arcOf(e.a0+a,e.a0+b);
+    if(keep){if(lo<=0&&hi>=sw){flash('交わる線がないので、そのままです');return false;}replace([part(lo,hi)]);}
+    else{const r=[];if(lo>eps)r.push(part(0,lo));if(hi<sw-eps)r.push(part(hi,sw));replace(r);}
+    return true;
+  }
+  return false;
 }
 /* ── corner / corner R / chamfer ── */
 function polyVertexAt(p){
