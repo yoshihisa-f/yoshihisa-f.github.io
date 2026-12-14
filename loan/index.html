@@ -62,6 +62,8 @@ table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:ta
 th,td{padding:6px 4px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;}
 th{color:var(--muted);font-weight:500;position:sticky;top:0;background:var(--s1);}
 th:first-child,td:first-child{text-align:left;}
+table.var{font-size:11px;}
+table.var th,table.var td{padding:6px 3px;}
 td.p{color:var(--prin);}
 td.i{color:var(--int);}
 .tbl{max-height:420px;overflow:auto;margin-top:8px;-webkit-overflow-scrolling:touch;}
@@ -69,6 +71,8 @@ td.i{color:var(--int);}
 .tbl-head .seg{flex:0 0 auto;}
 .tbl-head .seg button{padding:5px 12px;font-size:12px;}
 .warn{color:var(--red);}
+.chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;cursor:pointer;}
+.chk input{width:20px;height:20px;flex:0 0 20px;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--accent);}
 </style>
 </head>
 <body>
@@ -81,7 +85,7 @@ td.i{color:var(--int);}
     <h2>借入条件</h2>
     <div class="f2">
       <div><div class="lb">借入額</div><div class="in"><input id="amt" type="text" inputmode="numeric"><span class="u">万円</span></div></div>
-      <div><div class="lb">金利（年）</div><div class="in"><input id="rate" type="number" inputmode="decimal" step="any"><span class="u">%</span></div></div>
+      <div><div class="lb" id="rateLb">金利（年）</div><div class="in"><input id="rate" type="number" inputmode="decimal" step="any"><span class="u">%</span></div></div>
     </div>
     <div class="seg" id="by" style="margin-bottom:10px"><button data-b="term">返済期間を指定</button><button data-b="fix">返済額を指定</button></div>
     <div class="f" id="termRow"><label>返済期間</label><div class="in"><input id="yrs" type="number" inputmode="numeric" step="1" min="0"><span style="font-size:12px;color:var(--muted)">年</span><input id="mos" type="number" inputmode="numeric" step="1" min="0" max="11"></div><span class="u">か月</span></div>
@@ -92,6 +96,26 @@ td.i{color:var(--int);}
     <h2>返済方式</h2>
     <div class="seg" id="method"><button data-m="eq">元利均等（標準）</button><button data-m="pr">元金均等</button></div>
     <div class="hint" id="mhint"></div>
+  </div>
+  <div class="card">
+    <h2>金利タイプ</h2>
+    <div class="seg" id="rt"><button data-t="fixed">固定金利</button><button data-t="var">変動金利（想定）</button></div>
+    <div id="varBox" style="margin-top:10px">
+      <div class="seg" id="vk" style="margin-bottom:10px"><button data-k="once">ある時点で変わる</button><button data-k="step">少しずつ上がる</button></div>
+      <div id="vOnce">
+        <div class="f"><label>変わる時期</label><div class="in"><input id="vY" type="number" inputmode="decimal" step="any" min="0"></div><span class="u">年後</span></div>
+        <div class="f"><label>変わった後の金利</label><div class="in"><input id="vR" type="number" inputmode="decimal" step="any"></div><span class="u">%</span></div>
+      </div>
+      <div id="vStep">
+        <div class="f"><label>上がる間隔</label><div class="in"><input id="sK" type="number" inputmode="numeric" step="1" min="1"></div><span class="u">年ごと</span></div>
+        <div class="f"><label>上がる幅</label><div class="in"><input id="sD" type="number" inputmode="decimal" step="any"></div><span class="u">%</span></div>
+        <div class="f"><label>上限</label><div class="in"><input id="sMax" type="number" inputmode="decimal" step="any" placeholder="なし"></div><span class="u">%</span></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="rules"><span>5年ルール・125%ルールを使う</span></label>
+      <div class="hint">5年ルール：金利が変わっても返済額は5年間そのまま（中の元本と利息の割合だけ変わる）。125%ルール：見直しのとき返済額は前の1.25倍まで。どちらも元利均等の一般的なルールですが、ない商品もあります。</div>
+      <div class="hint warn" id="rulesHint"></div>
+      <div class="hint">変動金利の将来は誰にも分からないので、ここで入れるのは「もしこうなったら」の想定です。</div>
+    </div>
   </div>
 
   <div class="card res">
@@ -125,7 +149,7 @@ td.i{color:var(--int);}
 <script>
 const KEY='loan_sim_v1';
 const $=id=>document.getElementById(id);
-const DEF={amt:1000,rate:1.5,yrs:10,mos:0,grace:0,m:'eq',v:'y',by:'term',fixEq:100000,fixPr:100000};
+const DEF={amt:1000,rate:1.5,yrs:10,mos:0,grace:0,m:'eq',v:'y',by:'term',fixEq:100000,fixPr:100000,rt:'fixed',vk:'once',vY:5,vR:2.5,sK:5,sD:0.25,sMax:'',rules:false};
 let S;try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch(e){S={...DEF};}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
 const yen=v=>isFinite(v)?Math.round(v).toLocaleString('ja-JP')+'円':'–';
@@ -143,7 +167,7 @@ amtEl.value=fmtAmt(S.amt);
 amtEl.addEventListener('focus',()=>{amtEl.value=isFinite(S.amt)?String(S.amt):'';setTimeout(()=>amtEl.select(),0);});
 amtEl.addEventListener('blur',()=>{amtEl.value=fmtAmt(S.amt);});
 amtEl.addEventListener('input',()=>{S.amt=num(amtEl.value);save();calc();});
-[['rate','rate'],['yrs','yrs'],['mos','mos']].forEach(([id,k])=>{
+[['rate','rate'],['yrs','yrs'],['mos','mos'],['vY','vY'],['vR','vR'],['sK','sK'],['sD','sD'],['sMax','sMax']].forEach(([id,k])=>{
   const el=$(id);el.value=S[k];
   el.addEventListener('focus',()=>setTimeout(()=>el.select(),0));
   el.addEventListener('input',()=>{S[k]=el.value===''?'':num(el.value);save();calc();});
@@ -154,7 +178,8 @@ function seg(id,key,attr){
   btns.forEach(b=>b.addEventListener('click',()=>{S[key]=b.dataset[attr];save();upd();calc();}));
   upd();
 }
-seg('method','m','m');seg('tview','v','v');seg('by','by','b');
+seg('method','m','m');seg('tview','v','v');seg('by','by','b');seg('rt','rt','t');seg('vk','vk','k');
+$('rules').checked=!!S.rules;$('rules').addEventListener('change',e=>{S.rules=e.target.checked;save();calc();});
 // fixed monthly amount (separate value for each method), shown with thousands separators
 const fixEl=$('fix');
 const fixKey=()=>S.m==='eq'?'fixEq':'fixPr';
@@ -164,50 +189,64 @@ fixEl.addEventListener('blur',showFix);
 fixEl.addEventListener('input',()=>{S[fixKey()]=num(fixEl.value);save();calc();});
 showFix();
 
-/* ── schedule ── */
-// fixed: pay this much every month (元利均等: 元本＋利息 / 元金均等: 元本) and let the term follow
-const MAX_N=1200;
-function scheduleFixed(P,annual,method,fixed){
-  const r=annual/100/12;
-  const rows=[];let bal=P;
-  for(let i=1;bal>0;i++){
-    if(i>MAX_N)return null;
-    const it=Math.floor(bal*r);
-    let pr=method==='eq'?Math.round(fixed)-it:Math.round(fixed);
-    if(pr<=0)return null; // never pays anything back
-    pr=Math.min(pr,bal);
-    if(bal-pr<=100)pr=bal; // a few yen left over → settle it in this payment
-    bal-=pr;
-    rows.push({i,pr,it,pay:pr+it,bal});
+/* ── interest rate over time ── */
+// month i (1-based) → annual rate %
+function rateFn(base){
+  if(S.rt!=='var')return ()=>base;
+  if(S.vk==='once'){
+    const after=Math.round((num(S.vY)||0)*12), r1=num(S.vR);
+    if(!isFinite(r1))return ()=>base;
+    return i=>i>after?r1:base;
   }
-  return rows;
+  const k=Math.max(1,Math.round(num(S.sK)||1)), d=num(S.sD)||0, cap=num(S.sMax);
+  return i=>{
+    const steps=Math.floor(Math.floor((i-1)/12)/k);
+    let r=base+steps*d;
+    if(isFinite(cap)&&S.sMax!=='')r=d>=0?Math.min(r,cap):Math.max(r,cap);
+    return Math.max(0,r);
+  };
 }
-function schedule(P,annual,n,grace,method){
-  const r=annual/100/12;
-  const rows=[];let bal=P;
-  const k=n-grace; // months that repay principal
-  let pay=0;
-  if(method==='eq')pay=r===0?P/k:P*r/(1-Math.pow(1+r,-k));
-  const prinEach=P/k;
-  for(let i=1;i<=n;i++){
-    const it=Math.floor(bal*r);
-    let pr;
-    if(i<=grace)pr=0;
-    else if(i===n)pr=bal;
-    else if(method==='eq')pr=Math.round(pay)-it;
-    else pr=Math.round(prinEach);
-    pr=Math.max(0,Math.min(pr,bal));
-    bal-=pr;
-    rows.push({i,pr,it,pay:pr+it,bal});
+
+/* ── schedule ── */
+const MAX_N=1200;
+const annuity=(bal,r,k)=>k<=0?bal:r===0?bal/k:bal*r/(1-Math.pow(1+r,-k));
+// n: number of payments (term mode) / fixed: monthly amount (amount mode; 元利均等=元本＋利息, 元金均等=元本)
+// rules: 5年ルール（返済額は5年ごとに見直し）＋125%ルール（見直し時の増加は1.25倍まで）— 元利均等の期間指定のみ
+function simulate({P,n,fixed,method,rateAt,rules}){
+  const rows=[];let bal=P,unpaid=0,pay=0,prevR=null;
+  const byFix=fixed!=null;
+  for(let i=1;bal>0||unpaid>0;i++){
+    if(i>MAX_N||(!byFix&&i>n))return null;
+    const ra=rateAt(i), r=ra/100/12;
+    const lastTerm=!byFix&&i===n;
+    let it=Math.floor(bal*r), pr=0, u=0, paid;
+    if(method==='eq'){
+      if(byFix)pay=Math.round(fixed);
+      else if(i===1)pay=Math.round(annuity(bal,r,n));
+      else if(rules){ if((i-1)%60===0)pay=Math.min(Math.round(annuity(bal+unpaid,r,n-i+1)),Math.floor(pay*1.25)); }
+      else if(ra!==prevR)pay=Math.round(annuity(bal,r,n-i+1));
+      let avail=pay-it;
+      if(avail<0){unpaid+=-avail;avail=0;}
+      u=Math.min(unpaid,avail);unpaid-=u;avail-=u;
+      pr=Math.min(avail,bal);
+      paid=pay-(avail-pr); // less than pay only when the loan is cleared this month
+      if(lastTerm||byFix&&bal-pr<=100){paid+=bal-pr+unpaid;u+=unpaid;unpaid=0;pr=bal;}
+      if(byFix&&i>24&&pr===0&&u===0)return null; // interest is above the payment: never ends
+    }else{
+      pr=lastTerm?bal:Math.min(bal,Math.round(byFix?fixed:P/n));
+      if(byFix&&bal-pr<=100)pr=bal;
+      paid=pr+it;
+    }
+    bal-=pr;prevR=ra;
+    rows.push({i,pr,it,pay:paid,bal,rate:ra,unpaid});
   }
   return rows;
 }
 
 function calc(){
   const P=num(S.amt)*10000, rate=num(S.rate);
-  const byFix=S.by==='fix';
+  const byFix=S.by==='fix', isVar=S.rt==='var';
   let n=Math.round((num(S.yrs)||0)*12+(num(S.mos)||0));
-  const grace=0; // 据置期間は使わない
   const fixed=num(S[fixKey()]);
   $('termRow').style.display=byFix?'none':'';
   $('fixRow').style.display=byFix?'':'none';
@@ -219,13 +258,25 @@ function calc(){
   $('mhint').textContent=S.m==='eq'
     ?'毎月の返済額（元本＋利息）が一定。最初は利息の割合が大きく、元本の減りがゆっくりです。'
     :'毎月の元本返済が一定。最初の返済額が大きく、だんだん減ります。利息の合計は元利均等より少なくなります。';
+  // variable-rate panel
+  $('varBox').style.display=isVar?'':'none';
+  $('vOnce').style.display=S.vk==='once'?'':'none';
+  $('vStep').style.display=S.vk==='step'?'':'none';
+  const rulesOn=isVar&&S.rules&&S.m==='eq'&&!byFix;
+  $('rulesHint').textContent=S.m!=='eq'?'元金均等には 5年ルール・125%ルールはありません（使いません）。'
+    :byFix?'返済額を指定しているときは使いません。':'';
+  $('rateLb').textContent=isVar?'当初金利':'金利（年）';
+
+  const rateAt=rateFn(rate);
   let rows=null,why='';
   if(P>0&&rate>=0){
     if(byFix){
-      if(fixed>0){rows=scheduleFixed(P,rate,S.m,fixed);
+      if(fixed>0){rows=simulate({P,fixed,method:S.m,rateAt});
         if(!rows){const first=Math.floor(P*rate/100/12);
-          why=S.m==='eq'&&fixed<=first?`返済額が初回の利息（${yen(first)}）以下なので、元本が減りません。`:'返済が100年を超えるため計算できません。返済額を増やしてください。';}}
-    }else if(n>0)rows=schedule(P,rate,n,grace,S.m);
+          why=S.m==='eq'&&fixed<=first?`返済額が初回の利息（${yen(first)}）以下なので、元本が減りません。`
+            :S.m==='eq'&&isVar?'金利が上がった後、返済額が利息を下回って返し終わりません。返済額を増やしてください。'
+            :'返済が100年を超えるため計算できません。返済額を増やしてください。';}}
+    }else if(n>0)rows=simulate({P,n,method:S.m,rateAt,rules:rulesOn});
   }
   if(!rows){
     ['pay','kPrin','kInt','kTotal','kN'].forEach(id=>$(id).textContent='–');
@@ -235,14 +286,19 @@ function calc(){
   }
   n=rows.length;
   const totI=rows.reduce((a,r)=>a+r.it,0), totP=rows.reduce((a,r)=>a+r.pr,0);
-  const first=rows[grace]||rows[0], last=rows[rows.length-1];
-  if(S.m==='eq'){
-    $('payLabel').textContent=grace?`毎月の返済額（据置後 ${grace+1}回目から）`:'毎月の返済額';
-    $('pay').innerHTML=`${Math.round(first.pay).toLocaleString('ja-JP')}<small>円</small>`+
-      (byFix&&n>1&&Math.abs(last.pay-first.pay)>1?` <small style="color:var(--muted)">（最終回 ${Math.round(last.pay).toLocaleString('ja-JP')}円）</small>`:'');
+  const first=rows[0], last=rows[rows.length-1];
+  const c=v=>Math.round(v).toLocaleString('ja-JP');
+  const maxPay=Math.max(...rows.slice(0,-1).map(r=>r.pay),first.pay);
+  if(isVar){
+    $('payLabel').textContent='毎月の返済額（当初 → いちばん高い月）';
+    $('pay').innerHTML=`${c(first.pay)}<small>円</small> <small style="color:var(--muted)">→ ${c(maxPay)}円</small>`;
+  }else if(S.m==='eq'){
+    $('payLabel').textContent='毎月の返済額';
+    $('pay').innerHTML=`${c(first.pay)}<small>円</small>`+
+      (byFix&&n>1&&Math.abs(last.pay-first.pay)>1?` <small style="color:var(--muted)">（最終回 ${c(last.pay)}円）</small>`:'');
   }else{
-    $('payLabel').textContent=grace?`毎月の返済額（据置後 ${grace+1}回目 → 最終回）`:'毎月の返済額（初回 → 最終回）';
-    $('pay').innerHTML=`${Math.round(first.pay).toLocaleString('ja-JP')}<small>円</small> <small style="color:var(--muted)">→ ${Math.round(last.pay).toLocaleString('ja-JP')}円</small>`;
+    $('payLabel').textContent='毎月の返済額（初回 → 最終回）';
+    $('pay').innerHTML=`${c(first.pay)}<small>円</small> <small style="color:var(--muted)">→ ${c(last.pay)}円</small>`;
   }
   $('kPrin').textContent=yen(totP);
   $('kInt').textContent=yen(totI);
@@ -252,21 +308,32 @@ function calc(){
   $('rP').style.width=(totP/tot*100)+'%';$('rI').style.width=(totI/tot*100)+'%';
   $('pP').textContent=(totP/tot*100).toFixed(1)+'%';$('pI').textContent=(totI/tot*100).toFixed(1)+'%';
   const notes=[`利息の合計は借入額の ${(totI/totP*100).toFixed(1)}% です。`];
-  if(grace)notes.push(`据置期間中（${grace}か月）は毎月 ${yen(rows[0].it)} の利息のみ。`);
-  if(S.m==='eq'){
-    const alt=schedule(P,rate,n,grace,'pr').reduce((a,r)=>a+r.it,0);
-    if(totI-alt>0)notes.push(`元金均等にすると利息は ${yen(totI-alt)} 少なくなります。`);
+  const sumI=rs=>rs?rs.reduce((a,r)=>a+r.it,0):NaN;
+  if(isVar){
+    const base=byFix?simulate({P,fixed,method:S.m,rateAt:()=>rate}):simulate({P,n,method:S.m,rateAt:()=>rate});
+    const d=totI-sumI(base);
+    if(isFinite(d))notes.push(`金利が ${rate}% のまま変わらない場合より、利息は ${yen(Math.abs(d))} ${d>=0?'多く':'少なく'}なります${byFix&&base&&base.length!==n?`（返済回数も ${base.length}回 → ${n}回）`:''}。`);
+    const maxR=Math.max(...rows.map(r=>r.rate));
+    if(maxR!==rate)notes.push(`最高金利は ${maxR.toFixed(3).replace(/\.?0+$/,'')}%。`);
+    if(rulesOn){
+      if(rows.some(r=>r.unpaid>0))notes.push(`125%ルールで返済額が追いつかず、利息を払いきれない月（未払利息）があります。`);
+      if(n>1&&last.pay>rows[n-2].pay*1.5)notes.push(`最終回に ${yen(last.pay)} をまとめて払う必要があります（返済額の上限で返しきれなかった分）。`);
+    }
   }else{
-    const alt=schedule(P,rate,n,grace,'eq').reduce((a,r)=>a+r.it,0);
-    if(alt-totI>0)notes.push(`元利均等より利息は ${yen(alt-totI)} 少なくなります。`);
+    const other=S.m==='eq'?'pr':'eq';
+    const alt=sumI(byFix?null:simulate({P,n,method:other,rateAt}));
+    if(isFinite(alt)){
+      if(S.m==='eq'&&totI-alt>0)notes.push(`元金均等にすると利息は ${yen(totI-alt)} 少なくなります。`);
+      if(S.m==='pr'&&alt-totI>0)notes.push(`元利均等より利息は ${yen(alt-totI)} 少なくなります。`);
+    }
   }
   $('note').textContent=notes.join(' ');
 
   // yearly aggregation
   const years=[];
-  rows.forEach(r=>{const y=Math.ceil(r.i/12);(years[y-1]=years[y-1]||{y,pr:0,it:0,bal:0});years[y-1].pr+=r.pr;years[y-1].it+=r.it;years[y-1].bal=r.bal;});
+  rows.forEach(r=>{const y=Math.ceil(r.i/12);(years[y-1]=years[y-1]||{y,pr:0,it:0,bal:0,pay:0,rate:0});const Y=years[y-1];Y.pr+=r.pr;Y.it+=r.it;Y.pay+=r.pay;Y.bal=r.bal;Y.rate=r.rate;});
   drawChart(years,P);
-  drawTable(rows,years);
+  drawTable(rows,years,isVar);
 }
 
 function drawChart(years,P){
@@ -296,14 +363,17 @@ function drawChart(years,P){
   $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" font-family="Noto Sans JP,sans-serif">${g}</svg>`;
 }
 
-function drawTable(rows,years){
+function drawTable(rows,years,isVar){
   const c=v=>Math.round(v).toLocaleString('ja-JP');
+  const rc=v=>isVar?`<td>${(+v.toFixed(3))}%</td>`:'';
+  const rh=isVar?'<th>金利</th>':'';
+  $('tbl').classList.toggle('var',!!isVar);
   if(S.v==='y'){
-    $('tbl').innerHTML='<tr><th>年</th><th>元本</th><th>利息</th><th>返済計</th><th>残高</th></tr>'+
-      years.map(y=>`<tr><td>${y.y}年目</td><td class="p">${c(y.pr)}</td><td class="i">${c(y.it)}</td><td>${c(y.pr+y.it)}</td><td>${c(y.bal)}</td></tr>`).join('');
+    $('tbl').innerHTML=`<tr><th>年</th>${rh}<th>元本</th><th>利息</th><th>返済計</th><th>残高</th></tr>`+
+      years.map(y=>`<tr><td>${y.y}年目</td>${rc(y.rate)}<td class="p">${c(y.pr)}</td><td class="i">${c(y.it)}</td><td>${c(y.pay)}</td><td>${c(y.bal)}</td></tr>`).join('');
   }else{
-    $('tbl').innerHTML='<tr><th>回</th><th>元本</th><th>利息</th><th>返済額</th><th>残高</th></tr>'+
-      rows.map(r=>`<tr><td>${r.i}</td><td class="p">${c(r.pr)}</td><td class="i">${c(r.it)}</td><td>${c(r.pay)}</td><td>${c(r.bal)}</td></tr>`).join('');
+    $('tbl').innerHTML=`<tr><th>回</th>${rh}<th>元本</th><th>利息</th><th>返済額</th><th>残高</th></tr>`+
+      rows.map(r=>`<tr><td>${r.i}</td>${rc(r.rate)}<td class="p">${c(r.pr)}</td><td class="i">${c(r.it)}</td><td>${c(r.pay)}</td><td>${c(r.bal)}</td></tr>`).join('');
   }
 }
 calc();
