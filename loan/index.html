@@ -82,22 +82,6 @@ td.i{color:var(--int);}
 </div>
 <main>
   <div class="card">
-    <h2>借入条件</h2>
-    <div class="f2">
-      <div><div class="lb">借入額</div><div class="in"><input id="amt" type="text" inputmode="numeric"><span class="u">万円</span></div></div>
-      <div><div class="lb" id="rateLb">金利（年）</div><div class="in"><input id="rate" type="number" inputmode="decimal" step="any"><span class="u">%</span></div></div>
-    </div>
-    <div class="seg" id="by" style="margin-bottom:10px"><button data-b="term">返済期間を指定</button><button data-b="fix">返済額を指定</button></div>
-    <div class="f" id="termRow"><label>返済期間</label><div class="in"><input id="yrs" type="number" inputmode="numeric" step="1" min="0"><span style="font-size:12px;color:var(--muted)">年</span><input id="mos" type="number" inputmode="numeric" step="1" min="0" max="11"></div><span class="u">か月</span></div>
-    <div class="f" id="fixRow"><label id="fixLb">毎月の返済額</label><div class="in"><input id="fix" type="text" inputmode="numeric"></div><span class="u">円</span></div>
-    <div class="hint" id="byHint"></div>
-  </div>
-  <div class="card">
-    <h2>返済方式</h2>
-    <div class="seg" id="method"><button data-m="eq">元利均等（標準）</button><button data-m="pr">元金均等</button></div>
-    <div class="hint" id="mhint"></div>
-  </div>
-  <div class="card">
     <h2>金利タイプ</h2>
     <div class="seg" id="rt"><button data-t="fixed">固定金利</button><button data-t="var">変動金利（想定）</button></div>
     <div id="varBox" style="margin-top:10px">
@@ -118,6 +102,22 @@ td.i{color:var(--int);}
     </div>
   </div>
 
+  <div class="card">
+    <h2>借入条件</h2>
+    <div class="f2">
+      <div><div class="lb">借入額</div><div class="in"><input id="amt" type="text" inputmode="numeric"><span class="u">万円</span></div></div>
+      <div><div class="lb" id="rateLb">金利（年）</div><div class="in"><input id="rate" type="number" inputmode="decimal" step="any"><span class="u">%</span></div></div>
+    </div>
+    <div class="seg" id="by" style="margin-bottom:10px"><button data-b="term">返済期間を指定</button><button data-b="fix">返済額を指定</button></div>
+    <div class="f" id="termRow"><label>返済期間</label><div class="in"><input id="yrs" type="number" inputmode="numeric" step="1" min="0"><span style="font-size:12px;color:var(--muted)">年</span><input id="mos" type="number" inputmode="numeric" step="1" min="0" max="11"></div><span class="u">か月</span></div>
+    <div class="f" id="fixRow"><label id="fixLb">毎月の返済額</label><div class="in"><input id="fix" type="text" inputmode="numeric"></div><span class="u">円</span></div>
+    <div class="hint" id="byHint"></div>
+  </div>
+  <div class="card">
+    <h2>返済方式</h2>
+    <div class="seg" id="method"><button data-m="eq">元利均等（標準）</button><button data-m="pr">元金均等</button></div>
+    <div class="hint" id="mhint"></div>
+  </div>
   <div class="card res">
     <h2>結果</h2>
     <div class="hint" style="margin:0 0 2px" id="payLabel">毎月の返済額</div>
@@ -230,11 +230,13 @@ function simulate({P,n,fixed,method,rateAt,rules}){
       u=Math.min(unpaid,avail);unpaid-=u;avail-=u;
       pr=Math.min(avail,bal);
       paid=pay-(avail-pr); // less than pay only when the loan is cleared this month
-      if(lastTerm||byFix&&bal-pr<=100){paid+=bal-pr+unpaid;u+=unpaid;unpaid=0;pr=bal;}
+      // 返済額指定: 残りが1回分に満たなくなったら、その端数を今回にまとめて完済
+      const rest=bal-pr;
+      if(lastTerm||byFix&&rest>0&&rest+Math.floor(rest*r)<pay&&u===0&&unpaid===0){paid+=rest+unpaid;u+=unpaid;unpaid=0;pr=bal;}
       if(byFix&&i>24&&pr===0&&u===0)return null; // interest is above the payment: never ends
     }else{
       pr=lastTerm?bal:Math.min(bal,Math.round(byFix?fixed:P/n));
-      if(byFix&&bal-pr<=100)pr=bal;
+      if(byFix&&bal-pr>0&&bal-pr<fixed)pr=bal; // 端数は今回にまとめる
       paid=pr+it;
     }
     bal-=pr;prevR=ra;
