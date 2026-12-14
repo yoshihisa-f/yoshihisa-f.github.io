@@ -6,7 +6,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#44474e">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'none';">
 <link rel="apple-touch-icon" href="icon.png?v=3">
 <title>ポータル</title>
@@ -17,50 +16,39 @@ if(/^#d=/.test(location.hash))location.replace('shiori/'+location.hash);
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Syne:wght@800&display=swap');
 :root{
-  --bg:#3a3d44;--card:rgba(255,255,255,.08);--card2:rgba(255,255,255,.13);--line:rgba(255,255,255,.12);
-  --text:#f6f7fa;--muted:#b4bbc8;--faint:#8a92a0;
+  --bg:#f5f7fa;--s1:#ffffff;--border:#dde2ec;--border2:#c8d0de;
+  --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;
+  --accent:#1a7fe8;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-html{background:var(--bg);color-scheme:dark;}
-body{min-height:100vh;color:var(--text);font-family:'Noto Sans JP',sans-serif;-webkit-font-smoothing:antialiased;position:relative;}
-/* soft colour glow behind everything (fixed so it stays put while scrolling) */
-body::before{content:'';position:fixed;inset:0;z-index:-1;
-  background:
-    radial-gradient(120% 60% at 0% 0%,#5a606c 0%,transparent 60%),
-    radial-gradient(90% 50% at 100% 15%,#57535f 0%,transparent 55%),
-    radial-gradient(80% 50% at 50% 110%,#46504f 0%,transparent 60%),
-    linear-gradient(180deg,#44474e 0%,#33353b 100%);}
-.hdr{padding:calc(34px + env(safe-area-inset-top)) 20px 6px;}
-.hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:30px;font-weight:800;letter-spacing:1.5px;
-  font-synthesis:none;line-height:1.25;
-  background:linear-gradient(90deg,#ffffff 0%,#d9dde4 60%,#b9bec8 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}
-main{padding:14px 16px calc(30px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;}
-.sec{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--muted);margin:6px 4px 10px;text-transform:uppercase;}
+html,body{min-height:100%;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;}
+.hdr{padding:calc(30px + env(safe-area-inset-top)) 16px 12px;background:var(--accent);color:#fff;
+  box-shadow:0 2px 8px rgba(26,35,51,.15);}
+.hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:22px;font-weight:800;letter-spacing:1px;
+  font-synthesis:none;-webkit-font-smoothing:antialiased;line-height:1.3;}
+main{padding:16px 14px calc(30px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;}
 .apps{display:grid;grid-template-columns:1fr;gap:12px;}
-.app,.app-group{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.06);}
-.app{display:flex;align-items:center;gap:14px;padding:14px;color:inherit;text-decoration:none;transition:transform .12s,background .12s;}
-.app:active{transform:scale(.98);}
-.app-ico{flex-shrink:0;width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;overflow:hidden;
-  box-shadow:0 4px 12px rgba(0,0,0,.3);}
+.app{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;background:var(--s1);
+  border:1px solid var(--border);box-shadow:0 1px 4px rgba(26,35,51,.06);color:inherit;text-decoration:none;
+  transition:transform .12s,border-color .12s;}
+.app:active{transform:scale(.97);border-color:var(--accent);}
+.app-ico{flex-shrink:0;width:52px;height:52px;border-radius:14px;overflow:hidden;box-shadow:0 1px 4px rgba(26,35,51,.15);}
 .app-ico img{width:100%;height:100%;display:block;}
-.app-ico svg{width:28px;height:28px;}
 .app-body{flex:1;min-width:0;}
-.app-name{font-size:16px;font-weight:700;letter-spacing:.3px;}
+.app-name{font-size:16px;font-weight:700;}
 .app-sub{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .chev{flex-shrink:0;color:var(--faint);}
 .chev svg{width:18px;height:18px;display:block;}
-.app-group{overflow:hidden;}
-.app-group .app{background:none;border:none;box-shadow:none;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;}
-.app-group .app:active{transform:none;background:rgba(255,255,255,.05);}
-.subs{display:flex;flex-direction:column;border-top:1px solid var(--line);}
-.sub{display:flex;align-items:center;gap:10px;padding:11px 14px 11px 80px;color:inherit;text-decoration:none;font-size:14px;border-top:1px solid var(--line);}
+.app-group{background:var(--s1);border:1px solid var(--border);border-radius:14px;box-shadow:0 1px 4px rgba(26,35,51,.06);overflow:hidden;}
+.app-group .app{border:none;box-shadow:none;border-radius:0;}
+.app-group .app:active{transform:none;background:#1a7fe80a;}
+.subs{display:flex;flex-direction:column;border-top:1px solid var(--border);}
+.sub{display:flex;align-items:center;gap:10px;padding:11px 14px 11px 80px;color:inherit;text-decoration:none;font-size:14px;border-top:1px solid var(--border);}
 .sub:first-child{border-top:none;}
-.sub:active{background:rgba(255,255,255,.05);}
+.sub:active{background:#1a7fe80a;}
 .sub span{flex:1;min-width:0;}
 .sub small{display:block;font-size:11px;color:var(--muted);margin-top:1px;}
-.ico-press{background:linear-gradient(135deg,#ff9a5a,#e0533a);color:#fff;}
-.ico-loan{background:linear-gradient(135deg,#4fe0a0,#1a9e8a);color:#fff;}
 </style>
 </head>
 <body>
@@ -68,7 +56,6 @@ main{padding:14px 16px calc(30px + env(safe-area-inset-bottom));max-width:640px;
   <div class="hdr-title">ポータル</div>
 </div>
 <main>
-  <div class="sec">機能</div>
   <div class="apps">
     <a class="app wide" href="shiori/">
       <div class="app-ico"><img src="icon.png?v=3" alt=""></div>
