@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src 'self'; object-src 'none'; base-uri 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src 'self'; object-src 'none'; base-uri 'none';">
 <link rel="apple-touch-icon" href="icon.png?v=1">
 <title>2D CAD</title>
 <style>
@@ -220,6 +220,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   <h3>メニュー</h3>
   <button class="mi" data-a="new">新規<small>今の図面を消して新しく描く</small></button>
   <label class="mi">DXFを開く<small>DXFファイルを読み込む（今の図面は置き換え）</small><input type="file" id="dxfIn" accept=".dxf" style="display:none"></label>
+  <label class="mi">PDFを開く<small>CADから出力したPDFの線・円・文字を読み込む（今の図面は置き換え）</small><input type="file" id="pdfIn" accept="application/pdf,.pdf" style="display:none"></label>
   <button class="mi" data-a="save">DXFで保存<small>ほかのCADで開ける形式で書き出す</small></button>
   <button class="mi" data-a="grid">グリッド表示 切替</button>
   <button class="mi" data-a="hand" id="handB">タッチのずらし</button>
@@ -441,7 +442,7 @@ function snapCands(e){
 let lastPt=null;      // reference for relative input / ortho
 function gridStep(){const raw=24/V.s;const p=10**Math.floor(Math.log10(raw));const m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
 function snap(w,touch){
-  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd','dimpos','area'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
+  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd','dimpos','area','pdfcal'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
   const tol=(touch?22:12)/V.s;
   let best=null,bd=tol;
   if(opt.osnap){
@@ -664,6 +665,7 @@ function updPrompt(){
   const H={ // keep each to one short line
     select:'タップで選択・ドラッグで範囲選択',
     area:'閉じた図形の内側をタップで面積・重量',
+    pdfcal:T.ent?(T.ent.t==='circle'?'この円の実際の直径を入力':'この線の実際の長さを入力'):'縮尺合わせ：長さの分かる線（円）をタップ／「1:2」などを入力',
     erase:'タップで削除・ドラッグで範囲削除（左へは触れたものも）',
     line:n?(T.tan?'接線が通る点をタップ':T.per&&lineAng()==null?'垂直線の終点をタップ／長さを入力':lineAng()!=null&&!$('lenIn').value.trim()?`角度${fmt(lineAng()*180/Math.PI,2)}°固定：長さはタップ`:'終点をタップ／長さ・角度を入力'):'始点をタップ（円で接線・線で垂直）',
     rect:n?'対角をタップ／@幅,高さ':'1つ目の角をタップ',
@@ -735,6 +737,7 @@ function point(p){ // a point was entered (tap or typed)
         if(T.s1){if(!makeDima(T.s1,sg,p)&&!makeDima(T.s1,sg,P(p.x+1e-3,p.y+1e-3))){flash('平行な線には角度を付けられません');return;}T.s2=sg;}else T.s1=sg;break;}
       const d=makeDima(T.s1,T.s2,p);if(d){snapshot();add(d);save();}T.s1=T.s2=null;break;}
     case 'area':areaAt(p);return;
+    case 'pdfcal':{const e=pick(p,e=>e.t==='line'||e.t==='circle');if(!e){flash('線か円をタップしてください');return;}T.ent=e;updPrompt();draw();return;}
     case 'dimpos':{const e=T.ent;if(e&&ents.includes(e)){snapshot();Object.assign(e,dimMoved(e,p));save();}setTool('select');if(e)sel.add(e.id);refresh();return;}
     case 'dimd':{
       if(T.ent){const d=dimdAt(T.ent,p);T.ent=null;snapshot();add(d);save();break;} // second tap: where the dimension goes
@@ -1154,6 +1157,11 @@ function typed(str){
   if(T.name==='arc'&&n===2&&!T.atan&&(m=s.match(new RegExp('^[rR]?\\s*'+N+'$')))){
     const a=arc2R(T.pts[0],T.pts[1],+m[1],T.side);if(!a){flash('Rは2点間の半分以上にしてください');return;}
     snapshot();add(a);save();T.pts=[];T.side=null;updPrompt();refresh();return;}
+  if(T.name==='pdfcal'){
+    if(m=s.match(/^1\s*[:：\/]\s*(\d*\.?\d+)$/)){pdfScale(+m[1]);return;}
+    if(T.ent&&(m=s.match(new RegExp('^[φΦdDrR]?\\s*'+N+'$')))){const v=+m[1],L=T.ent.t==='circle'?T.ent.r*2:dist(P(T.ent.x1,T.ent.y1),P(T.ent.x2,T.ent.y2));
+      if(v>0&&L>1e-9){pdfScale(v/L);return;}}
+    flash(T.ent?'長さを数字で入力してください':'線をタップするか「1:2」のように入力');return;}
   if(T.name==='scale'&&n===1){const k=scaleIn(s);if(k!=null){scaleBy(k);return;}}
   if(T.name==='rotate'&&n===1&&(m=s.match(new RegExp('^'+N+'$')))){rotateBy(+m[1]*Math.PI/180);return;}
   if(T.name==='dim'&&n===2&&(m=s.match(new RegExp('^'+N+'$')))){
@@ -1193,7 +1201,7 @@ function draw(){
     ctx.strokeStyle='#b5d3f3';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
   }
   ents.forEach(e=>drawEnt(e,sel.has(e.id)?SELC:e.col?colOf(e.col).c:['dim','dimd','dima','text'].includes(e.t)?DIMC:LCOL[0].c,sel.has(e.id)?2.4:1.6));
-  if(['offset','corner','fillet','chamfer','dimd'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
+  if(['offset','corner','fillet','chamfer','dimd','pdfcal'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
   if(T.name==='extend'&&T.ent){drawEnt(T.ent,'#f08a24',2.6);const q=entEnds(T.ent)[T.endB?1:0],s=toS(q.x,q.y);ctx.fillStyle='#f08a24';ctx.beginPath();ctx.arc(s.x,s.y,5,0,TAU);ctx.fill();}
   // what the first point was taken on (stays visible after the finger is lifted)
   if(T.name==='line'&&T.tan)drawEnt(T.tan.e,'#f08a24',2.2);
@@ -1554,6 +1562,119 @@ document.addEventListener('keydown',e=>{
   if((e.key==='Delete'||e.key==='Backspace')&&sel.size){selAction('del');}
 });
 
+/* ═════════ PDF import (pdf.js, loaded on first use) ═════════ */
+// Vector PDFs only (as written by CAD software): stroked paths → lines / rectangles / circles / arcs, text → text.
+// Coordinates come in as paper mm (1pt = 25.4/72 mm); the scale is set afterwards with the 'pdfcal' step.
+function loadPdfJs(){
+  if(window.pdfjsLib)return Promise.resolve();
+  return new Promise((ok,ng)=>{const s=document.createElement('script');s.src='pdfjs/pdf.min.js';
+    s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='pdfjs/pdf.worker.min.js';ok();};s.onerror=()=>ng(new Error('PDF読み取り部品を読み込めませんでした'));document.head.appendChild(s);});
+}
+function fitCircle(pts){ // least squares circle through points → {c,r}
+  if(pts.length<3)return null;let mx=0,my=0;pts.forEach(p=>{mx+=p.x;my+=p.y;});mx/=pts.length;my/=pts.length;
+  let suu=0,svv=0,suv=0,suuu=0,svvv=0,suvv=0,svuu=0;
+  pts.forEach(p=>{const u=p.x-mx,v=p.y-my;suu+=u*u;svv+=v*v;suv+=u*v;suuu+=u*u*u;svvv+=v*v*v;suvv+=u*v*v;svuu+=v*u*u;});
+  const d=suu*svv-suv*suv;if(Math.abs(d)<1e-18)return null;
+  const b1=(suuu+suvv)/2,b2=(svvv+svuu)/2,uc=(b1*svv-b2*suv)/d,vc=(suu*b2-suv*b1)/d,c=P(mx+uc,my+vc);
+  return {c,r:pts.reduce((a,p)=>a+dist(p,c),0)/pts.length};
+}
+function pdfCol(c){ // stroke colour → nearest line colour key
+  let r,g,b;if(typeof c==='string'){const h=c.replace('#','');r=parseInt(h.slice(0,2),16);g=parseInt(h.slice(2,4),16);b=parseInt(h.slice(4,6),16);}else if(c&&c.length>=3)[r,g,b]=c;else return '';
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx<60||(mx-mn)/(mx||1)<.3)return '';
+  let hh;const d=mx-mn;if(mx===r)hh=((g-b)/d)%6;else if(mx===g)hh=(b-r)/d+2;else hh=(r-g)/d+4;hh=(hh*60+360)%360;
+  return hh<18||hh>=330?'r':hh<70?'y':hh<170?'g':hh<265?'b':'m';
+}
+async function pdfToEnts(buf){
+  await loadPdfJs();
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false,disableFontFace:true}).promise;
+  let pn=1;
+  if(doc.numPages>1){const v=prompt(`読み込むページ（1〜${doc.numPages}）`,'1');if(v==null)return null;pn=Math.min(doc.numPages,Math.max(1,Math.round(num(v))||1));}
+  const page=await doc.getPage(pn),O=pdfjsLib.OPS,ol=await page.getOperatorList(),vw=page.view,K=25.4/72;
+  const mul=(m,t)=>[m[0]*t[0]+m[2]*t[1],m[1]*t[0]+m[3]*t[1],m[0]*t[2]+m[2]*t[3],m[1]*t[2]+m[3]*t[3],m[0]*t[4]+m[2]*t[5]+m[4],m[1]*t[4]+m[3]*t[5]+m[5]];
+  const out=[];let ctm=[1,0,0,1,0,0],st=[],col='',lt='',fcol='',subs=[],cur=null;
+  const tp=(x,y)=>P(((ctm[0]*x+ctm[2]*y+ctm[4])-vw[0])*K,((ctm[1]*x+ctm[3]*y+ctm[5])-vw[1])*K);
+  const sty=e=>{if(col)e.col=col;if(lt)e.lt=lt;return e;};
+  const bez=(p0,p1,p2,p3,t)=>{const u=1-t;return P(u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x,u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y);};
+  const circ3=(a,b,c)=>{const d=2*(a.x*(b.y-c.y)+b.x*(c.y-a.y)+c.x*(a.y-b.y));if(Math.abs(d)<1e-12)return null;
+    const ux=((a.x*a.x+a.y*a.y)*(b.y-c.y)+(b.x*b.x+b.y*b.y)*(c.y-a.y)+(c.x*c.x+c.y*c.y)*(a.y-b.y))/d,uy=((a.x*a.x+a.y*a.y)*(c.x-b.x)+(b.x*b.x+b.y*b.y)*(a.x-c.x)+(c.x*c.x+c.y*c.y)*(b.x-a.x))/d;
+    return {c:P(ux,uy),r:Math.hypot(a.x-ux,a.y-uy)};};
+  const emit=()=>{
+    subs.forEach(sp=>{
+      const sg=sp.segs;if(!sg.length)return;
+      if(sp.rect||(sp.closed&&sg.length===4&&sg.every(q=>q.k==='L'))){const pts=sg.map(q=>[q.a.x,q.a.y]);out.push(sty({t:'poly',closed:true,pts}));return;}
+      let arcRun=null;
+      const flushArc=()=>{if(!arcRun)return;const A=arcRun;arcRun=null;
+        const F=fitCircle(A.pts)||{c:A.c,r:A.r};
+        if(Math.abs(A.sw)>=TAU-0.02){out.push(sty({t:'circle',cx:F.c.x,cy:F.c.y,r:F.r}));return;}
+        let a0=Math.atan2(A.s.y-F.c.y,A.s.x-F.c.x),a1=Math.atan2(A.e.y-F.c.y,A.e.x-F.c.x);if(A.sw<0)[a0,a1]=[a1,a0];
+        out.push(sty({t:'arc',cx:F.c.x,cy:F.c.y,r:F.r,a0:normA(a0),a1:normA(a1)}));};
+      sg.forEach(q=>{
+        if(q.k==='L'){flushArc();if(dist(q.a,q.b)>1e-6)out.push(sty({t:'line',x1:q.a.x,y1:q.a.y,x2:q.b.x,y2:q.b.y}));return;}
+        const m=bez(q.a,q.p1,q.p2,q.b,.5),f=circ3(q.a,m,q.b);
+        const ok=f&&f.r<1e5&&[.25,.75].every(t=>Math.abs(dist(bez(q.a,q.p1,q.p2,q.b,t),f.c)-f.r)<=Math.max(f.r*0.004,1e-4));
+        if(ok){const a0=Math.atan2(q.a.y-f.c.y,q.a.x-f.c.x),am=Math.atan2(m.y-f.c.y,m.x-f.c.x),a1=Math.atan2(q.b.y-f.c.y,q.b.x-f.c.x);
+          const h1=Math.atan2(Math.sin(am-a0),Math.cos(am-a0)),h2=Math.atan2(Math.sin(a1-am),Math.cos(a1-am)),sw=h1+h2;
+          if(arcRun&&dist(arcRun.c,f.c)<Math.max(f.r*0.02,2e-3)&&Math.abs(arcRun.r-f.r)<Math.max(f.r*0.02,2e-3)&&Math.sign(arcRun.sw)===Math.sign(sw)){arcRun.sw+=sw;arcRun.pts.push(m,q.b);arcRun.e=q.b;return;}
+          flushArc();arcRun={c:f.c,r:f.r,sw,s:q.a,e:q.b,pts:[q.a,m,q.b]};return;}
+        flushArc();const pts=[];for(let k=0;k<=8;k++){const p=bez(q.a,q.p1,q.p2,q.b,k/8);pts.push([p.x,p.y]);}out.push(sty({t:'poly',closed:false,pts}));});
+      flushArc();});
+    subs=[];cur=null;};
+  // filled thin bars (some PDF writers turn dashed / thick lines into filled shapes): their centre lines, collinear pieces joined
+  const emitBars=()=>{const bars=[];
+    subs.forEach(sp=>{const sg=sp.segs.filter(q=>q.k==='L');if(sp.segs.length!==sg.length||sg.length<3||sg.length>4)return;
+      const v=sg.map(q=>q.a);if(v.length===3)v.push(sg[2].b);if(v.length!==4)return;
+      const e1=dist(v[0],v[1]),e2=dist(v[1],v[2]);const [w,L]=e1<e2?[e1,e2]:[e2,e1];if(!(w>0&&w<0.8&&L>w*2.5))return;
+      const [a,b]=e1<e2?[P((v[0].x+v[1].x)/2,(v[0].y+v[1].y)/2),P((v[2].x+v[3].x)/2,(v[2].y+v[3].y)/2)]:[P((v[1].x+v[2].x)/2,(v[1].y+v[2].y)/2),P((v[3].x+v[0].x)/2,(v[3].y+v[0].y)/2)];
+      bars.push(a.x<b.x-1e-9||(Math.abs(a.x-b.x)<=1e-9&&a.y<b.y)?{a,b}:{a:b,b:a});});
+    const used=new Array(bars.length).fill(false);
+    for(let i=0;i<bars.length;i++){if(used[i])continue;used[i]=true;const a=bars[i].a,L=dist(a,bars[i].b),ux=(bars[i].b.x-a.x)/L,uy=(bars[i].b.y-a.y)/L;
+      let lo=0,hi=L,n=1,grew=true;const gap=L*3+5;
+      const off=p=>Math.abs((p.x-a.x)*uy-(p.y-a.y)*ux),t=p=>(p.x-a.x)*ux+(p.y-a.y)*uy;
+      while(grew){grew=false;
+        for(let j=i+1;j<bars.length;j++){if(used[j])continue;const q=bars[j];if(off(q.a)>0.05||off(q.b)>0.05)continue;
+          const t0=Math.min(t(q.a),t(q.b)),t1=Math.max(t(q.a),t(q.b));if(t0>hi+gap||t1<lo-gap)continue;
+          used[j]=true;n++;lo=Math.min(lo,t0);hi=Math.max(hi,t1);grew=true;}}
+      const e={t:'line',x1:a.x+ux*lo,y1:a.y+uy*lo,x2:a.x+ux*hi,y2:a.y+uy*hi};if(fcol)e.col=fcol;if(n>1)e.lt='da';out.push(e);}
+    subs=[];cur=null;};
+  const STROKE=[O.stroke,O.closeStroke,O.fillStroke,O.eoFillStroke,O.closeFillStroke,O.closeEOFillStroke];
+  const CLOSE=[O.closeStroke,O.closeFillStroke,O.closeEOFillStroke];
+  const DROP=[O.endPath],FILL=[O.fill,O.eoFill];
+  for(let i=0;i<ol.fnArray.length;i++){const fn=ol.fnArray[i],a=ol.argsArray[i];
+    if(fn===O.save)st.push([ctm,col,lt,fcol]);
+    else if(fn===O.restore){const s0=st.pop();if(s0)[ctm,col,lt,fcol]=s0;}
+    else if(fn===O.transform)ctm=mul(ctm,a);
+    else if(fn===O.paintFormXObjectBegin){st.push([ctm,col,lt,fcol]);if(a[0])ctm=mul(ctm,a[0]);}
+    else if(fn===O.paintFormXObjectEnd){const s0=st.pop();if(s0)[ctm,col,lt,fcol]=s0;}
+    else if(fn===O.setStrokeRGBColor)col=pdfCol(a.length===1?a[0]:a);
+    else if(fn===O.setFillRGBColor)fcol=pdfCol(a.length===1?a[0]:a);
+    else if(fn===O.setDash){const d=(a[0]||[]).filter(x=>x>0);lt=d.length>=4?'ce':d.length?'da':'';}
+    else if(fn===O.constructPath){const ops=a[0],c=a[1];let j=0;
+      for(const op of ops){
+        if(op===O.moveTo){cur=tp(c[j],c[j+1]);j+=2;subs.push({segs:[],start:cur});}
+        else if(op===O.lineTo){const p=tp(c[j],c[j+1]);j+=2;if(!subs.length)subs.push({segs:[],start:cur||p});if(cur)subs[subs.length-1].segs.push({k:'L',a:cur,b:p});cur=p;}
+        else if(op===O.curveTo||op===O.curveTo2||op===O.curveTo3){let p1,p2,p3;
+          if(op===O.curveTo){p1=tp(c[j],c[j+1]);p2=tp(c[j+2],c[j+3]);p3=tp(c[j+4],c[j+5]);j+=6;}
+          else if(op===O.curveTo2){p1=cur;p2=tp(c[j],c[j+1]);p3=tp(c[j+2],c[j+3]);j+=4;}
+          else{p1=tp(c[j],c[j+1]);p3=tp(c[j+2],c[j+3]);p2=p3;j+=4;}
+          if(cur&&subs.length)subs[subs.length-1].segs.push({k:'C',a:cur,p1,p2,b:p3});cur=p3;}
+        else if(op===O.rectangle){const x=c[j],y=c[j+1],w=c[j+2],h=c[j+3];j+=4;const q=[tp(x,y),tp(x+w,y),tp(x+w,y+h),tp(x,y+h)];
+          subs.push({rect:true,closed:true,segs:q.map((p,k)=>({k:'L',a:p,b:q[(k+1)%4]})),start:q[0]});cur=q[0];}
+        else if(op===O.closePath){const sp=subs[subs.length-1];if(sp&&cur){if(dist(cur,sp.start)>1e-9)sp.segs.push({k:'L',a:cur,b:sp.start});sp.closed=true;cur=sp.start;}}
+      }}
+    else if(STROKE.includes(fn)){if(CLOSE.includes(fn))subs.forEach(sp=>{const l=sp.segs[sp.segs.length-1];if(l&&dist(l.b,sp.start)>1e-9)sp.segs.push({k:'L',a:l.b,b:sp.start});sp.closed=true;});emit();}
+    else if(FILL.includes(fn))emitBars();
+    else if(DROP.includes(fn)){subs=[];cur=null;}
+  }
+  // text
+  const tc=await page.getTextContent();
+  tc.items.forEach(it=>{const s=(it.str||'').trim();if(!s)return;const t=it.transform,h=Math.hypot(t[2],t[3])*K;
+    out.push({t:'text',x:(t[4]-vw[0])*K,y:(t[5]-vw[1])*K,s,h:h>0?+h.toFixed(2):3.5});});
+  doc.destroy();
+  return out;
+}
+// after a PDF import: set the real size from a line of known length, or a scale such as 1:2
+function pdfScale(k){if(!(k>0))return;snapshot();ents=ents.map(e=>{const n=xform(e,fScale(P(0,0),k),false,k);n.id=e.id;return n;});save();fit();setTool('select');flash('縮尺を合わせました');}
+
 /* ═════════ DXF ═════════ */
 function toDXF(){
   const o=[];const g=(c,v)=>{o.push(String(c),String(v));};
@@ -1685,6 +1806,14 @@ document.querySelectorAll('.mi[data-a]').forEach(b=>b.onclick=()=>{
   if(a==='grid'){opt.grid=!opt.grid;save();draw();}
   if(a==='dimset')openDimSet();
   if(a==='hand'){opt.hand=opt.hand==='l'?'r':'l';save();updHand();flash(opt.hand==='l'?'左手用：点は指の右上に出ます':'右手用：点は指の左上に出ます');}
+});
+$('pdfIn').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;$('mask').classList.remove('open');
+  flash('PDFを読み込み中…');
+  try{const list=await pdfToEnts(await f.arrayBuffer());if(!list)return;
+    if(!list.length){alert('線や文字が見つかりませんでした。スキャンした（画像の）PDFは読み込めません。');updPrompt();return;}
+    snapshot();ents=[];sel.clear();list.forEach(e=>add(e,true));save();fit();setTool('pdfcal');
+  }catch(err){alert('PDFを読み込めませんでした：'+(err&&err.message||err));updPrompt();}
 });
 $('dxfIn').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;$('mask').classList.remove('open');
