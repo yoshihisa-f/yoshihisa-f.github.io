@@ -35,6 +35,17 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;}
 #selp{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,255,255,.96);border:1px solid var(--border2);border-radius:12px;
   padding:7px 10px 8px;box-shadow:0 -2px 14px rgba(26,35,51,.12);display:none;font-size:12px;max-height:46%;overflow:auto;}
+#areaP{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,255,255,.97);border:1px solid var(--border2);border-radius:12px;
+  padding:8px 10px;box-shadow:0 -2px 14px rgba(26,35,51,.12);display:none;font-size:13px;}
+#areaP.show{display:block;}
+#areaP .big{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;}
+#areaP .big small{font-size:12px;font-weight:500;color:var(--muted);margin-left:6px;}
+#areaP .row{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap;}
+#areaP select,#areaP input{font:inherit;font-size:16px;padding:4px 6px;border:1px solid var(--border2);border-radius:8px;background:var(--bg);color:var(--text);}
+#areaP input{width:4.5em;}
+#areaP select{flex:1 1 200px;min-width:0;}
+#areaP .thk{display:flex;align-items:center;gap:6px;white-space:nowrap;flex:1 1 auto;}
+#areaP .w{margin-left:auto;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;}
 #selp .kvs{display:flex;flex-wrap:wrap;gap:3px 14px;}
 #selp .ttl{font-weight:700;font-size:13px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;}
 #selp .ttl button{border:none;background:none;color:var(--muted);font-size:16px;cursor:pointer;padding:0 4px;}
@@ -179,6 +190,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 <div id="wrap">
   <canvas id="cv"></canvas>
   <div id="selp"></div>
+  <div id="areaP"></div>
   <button id="fitb" type="button">全体表示</button>
   <button id="stB" type="button" aria-label="新しく描く線の色・線種"></button>
   <div id="coord"></div>
@@ -431,7 +443,7 @@ function snapCands(e){
 let lastPt=null;      // reference for relative input / ortho
 function gridStep(){const raw=24/V.s;const p=10**Math.floor(Math.log10(raw));const m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
 function snap(w,touch){
-  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd','dimpos'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
+  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd','dimpos','area'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
   const tol=(touch?22:12)/V.s;
   let best=null,bd=tol;
   if(opt.osnap){
@@ -584,6 +596,7 @@ const TOOLS=[
   ['dimd','φ R C','<circle cx="12" cy="12" r="8"/><path d="M6 18L18 6"/>'],
   ['dima','角度','<path d="M4 20h16M4 20L16 6"/><path d="M12 20a8 8 0 0 0-2.6-5.9"/>'],
   ['text','文字','<path d="M5 6h14M12 6v13"/>'],
+  ['area','面積','<path d="M5 5h14v14H5z" fill="currentColor" fill-opacity=".18"/><path d="M9 15l6-6M12 15l3-3M9 12l3-3" stroke-width="1.3"/>'],
   ['|'],
   ['T:osnap','スナップ','<rect x="9" y="9" width="6" height="6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'],
   ['T:gsnap','グリッド','<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>'],
@@ -640,7 +653,7 @@ function openStyle(){
 }
 let dimKind='a';
 function setTool(name,extra){
-  T={name,pts:[],...(extra||{})};selStyle=null;hoverE=null;
+  T={name,pts:[],...(extra||{})};selStyle=null;hoverE=null;updArea();
   T.wantsOrtho=['line','move','copy','rect'].includes(name);
   lastPt=null;measureRes=name==='measure'?measureRes:null;
   if(name!=='select'&&!['move','copy','rotate','scale','mirror','dimpos'].includes(name))sel.clear();
@@ -650,6 +663,7 @@ function updPrompt(){
   const n=T.pts.length;let p='';
   const H={ // keep each to one short line
     select:'タップで選択・ドラッグで範囲選択',
+    area:'閉じた図形の内側をタップで面積・重量',
     erase:'タップで削除・ドラッグで範囲削除（左へは触れたものも）',
     line:n?(T.tan?'接線が通る点をタップ':T.per&&lineAng()==null?'垂直線の終点をタップ／長さを入力':lineAng()!=null&&!$('lenIn').value.trim()?`角度${fmt(lineAng()*180/Math.PI,2)}°固定：長さはタップ`:'終点をタップ／長さ・角度を入力'):'始点をタップ（円で接線・線で垂直）',
     rect:n?'対角をタップ／@幅,高さ':'1つ目の角をタップ',
@@ -720,6 +734,7 @@ function point(p){ // a point was entered (tap or typed)
         const sg=prims(e).reduce((m,q)=>{const d=dist(projSeg(p,q.a,q.b),p);return !m||d<m.d?{a:q.a,b:q.b,d}:m;},null);
         if(T.s1){if(!makeDima(T.s1,sg,p)&&!makeDima(T.s1,sg,P(p.x+1e-3,p.y+1e-3))){flash('平行な線には角度を付けられません');return;}T.s2=sg;}else T.s1=sg;break;}
       const d=makeDima(T.s1,T.s2,p);if(d){snapshot();add(d);save();}T.s1=T.s2=null;break;}
+    case 'area':areaAt(p);return;
     case 'dimpos':{const e=T.ent;if(e&&ents.includes(e)){snapshot();Object.assign(e,dimMoved(e,p));save();}setTool('select');if(e)sel.add(e.id);refresh();return;}
     case 'dimd':{
       if(T.ent){const d=dimdAt(T.ent,p);T.ent=null;snapshot();add(d);save();break;} // second tap: where the dimension goes
@@ -1233,6 +1248,8 @@ function draw(){
       const x=Math.min(s.x+12,W-w-4),y=Math.max(s.y-30,4);ctx.fillStyle='#e0661a';ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,18,5):ctx.rect(x,y,w,18);ctx.fill();
       ctx.fillStyle='#fff';ctx.fillText(t,x+5,y+13.5);}}
   // box selection
+  if(T.name==='area'&&T.area){ctx.beginPath();[T.area.outer,...T.area.holes].forEach(l=>{l.pts.forEach(([x,y],i)=>{const q=toS(x,y);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);});ctx.closePath();});
+    ctx.fillStyle='rgba(26,127,232,.18)';ctx.fill('evenodd');ctx.strokeStyle=SELC;ctx.lineWidth=2;ctx.stroke();}
   if(hoverE&&!box&&selLike()&&ents.includes(hoverE))drawEnt(hoverE,T.name==='erase'?'#e03131':sel.has(hoverE.id)?'#0b5cad':'#5aa6f2',T.name==='erase'?2.6:3);
   if(box&&T.name==='erase')boxHits(box).forEach(e=>drawEnt(e,'#e03131',2.6));
   if(box){ctx.fillStyle=box.cross?'rgba(24,168,90,.08)':'rgba(26,127,232,.08)';ctx.strokeStyle=box.cross?'#18a85a':SELC;
@@ -1358,6 +1375,27 @@ function loopsOf(geo){
     if(Math.abs(A)>1e-12)loops.push({area:Math.abs(A),pts});
   }
   return loops;
+}
+// area tool: the smallest closed outline around the tapped point, minus the closed outlines (holes) directly inside it
+const MATS=[['SPCC・SPHC・SECC',7.85],['SS400',7.85],['SUS304',7.93],['SUS430',7.70],['A1050',2.71],['A5052',2.68],['A6061',2.70],['C1100（銅）',8.94],['C2600（黄銅）',8.53],['C5191（りん青銅）',8.80]];
+function areaAt(w){
+  const loops=loopsOf(ents.filter(e=>['line','poly','circle','arc'].includes(e.t)));
+  const cont=loops.filter(l=>inPoly(w.x,w.y,l.pts));
+  if(!cont.length){T.area=null;updArea();flash('閉じた図形の内側をタップしてください');draw();return;}
+  const outer=cont.reduce((a,l)=>l.area<a.area?l:a),inside=l=>inPoly(l.pts[0][0],l.pts[0][1],outer.pts);
+  const inner=loops.filter(l=>l!==outer&&l.area<outer.area&&inside(l));
+  const holes=inner.filter(h=>!inner.some(o=>o!==h&&o.area>h.area&&inPoly(h.pts[0][0],h.pts[0][1],o.pts)));
+  T.area={outer,holes,area:outer.area-holes.reduce((a,h)=>a+h.area,0)};updArea();draw();
+}
+function areaWeight(){const a=T.area,m=MATS[opt.mat??0]||MATS[0],t=opt.thk??1;if(!a||!(t>0))return '–';
+  const g=a.area*t*m[1]/1000;return g<1000?fmt(g,2)+' g':fmt(g/1000,3)+' kg';}
+function updArea(){
+  const el=$('areaP'),a=T.name==='area'&&T.area;el.classList.toggle('show',!!a);if(!a){el.innerHTML='';return;}
+  el.innerHTML=`<div class="big">${fmt(a.area,2)} mm²<small>${a.holes.length?'穴'+a.holes.length+'個を除く':''}</small></div>
+    <div class="row"><select id="arMat">${MATS.map((m,i)=>`<option value="${i}"${i===(opt.mat??0)?' selected':''}>${m[0]}（${m[1]}）</option>`).join('')}</select>
+    <span class="thk"><span>板厚</span><input id="arThk" type="text" inputmode="decimal" value="${opt.thk??1}"><span>mm</span><span class="w" id="arW">${areaWeight()}</span></span></div>`;
+  $('arMat').onchange=e=>{opt.mat=+e.target.value;save();$('arW').textContent=areaWeight();};
+  $('arThk').oninput=e=>{const v=num(e.target.value);if(v>0){opt.thk=v;save();}$('arW').textContent=areaWeight();};
 }
 function metrics(list){
   const geo=list.filter(e=>['line','poly','circle','arc'].includes(e.t));
