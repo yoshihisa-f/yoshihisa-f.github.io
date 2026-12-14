@@ -589,6 +589,7 @@ const TOOLS=[
   ['T:gsnap','グリッド','<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>'],
 ];
 let T={name:'select',pts:[]};
+let hoverE=null; // shape under the mouse (select / erase)
 let selStyle=null; // 'col' | 'lt' while choosing a line colour / type for the selection
 let cursor=null;       // snapped world point
 let measureRes=null;
@@ -639,7 +640,7 @@ function openStyle(){
 }
 let dimKind='a';
 function setTool(name,extra){
-  T={name,pts:[],...(extra||{})};selStyle=null;
+  T={name,pts:[],...(extra||{})};selStyle=null;hoverE=null;
   T.wantsOrtho=['line','move','copy','rect'].includes(name);
   lastPt=null;measureRes=name==='measure'?measureRes:null;
   if(name!=='select'&&!['move','copy','rotate','scale','mirror','dimpos'].includes(name))sel.clear();
@@ -1232,6 +1233,7 @@ function draw(){
       const x=Math.min(s.x+12,W-w-4),y=Math.max(s.y-30,4);ctx.fillStyle='#e0661a';ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,18,5):ctx.rect(x,y,w,18);ctx.fill();
       ctx.fillStyle='#fff';ctx.fillText(t,x+5,y+13.5);}}
   // box selection
+  if(hoverE&&!box&&selLike()&&ents.includes(hoverE))drawEnt(hoverE,T.name==='erase'?'#e03131':sel.has(hoverE.id)?'#0b5cad':'#5aa6f2',T.name==='erase'?2.6:3);
   if(box&&T.name==='erase')boxHits(box).forEach(e=>drawEnt(e,'#e03131',2.6));
   if(box){ctx.fillStyle=box.cross?'rgba(24,168,90,.08)':'rgba(26,127,232,.08)';ctx.strokeStyle=box.cross?'#18a85a':SELC;
     if(T.name==='erase'){ctx.fillStyle='rgba(224,49,49,.07)';ctx.strokeStyle='#e03131';}ctx.setLineDash(box.cross?[4,3]:[]);
@@ -1459,6 +1461,7 @@ cv.addEventListener('pointermove',e=>{
     if(dist(p,gest.p0)>6){gest.moved=true;if(gest.touch)gest.off=true;}
     if(selLike()){if(gest.moved){box={x0:gest.p0.x,y0:gest.p0.y,x1:p.x,y1:p.y,cross:p.x<gest.p0.x};}draw();return;}
   }
+  if(selLike()&&!gest&&e.pointerType==='mouse'){const h=pick(toW(p.x,p.y));if(h!==hoverE){hoverE=h;draw();}return;}
   if(!selLike()&&(gest||e.pointerType==='mouse')){const off=!!(gest&&gest.off);fingerS=off?p:null;cursor=snapAt(p,!!(gest&&gest.touch),off);draw();}
 });
 function endPtr(e,cancelled){
@@ -1487,7 +1490,7 @@ function endPtr(e,cancelled){
 }
 cv.addEventListener('pointerup',e=>endPtr(e,false));
 cv.addEventListener('pointercancel',e=>endPtr(e,true));
-cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!gest){cursor=null;draw();}});
+cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!gest){cursor=null;hoverE=null;draw();}});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();const p=evPt(e);zoomAt(p.x,p.y,Math.exp(-e.deltaY*0.0015));draw();clearTimeout(cv._wt);cv._wt=setTimeout(save,300);},{passive:false});
 const selLike=()=>T.name==='select'||T.name==='erase';
