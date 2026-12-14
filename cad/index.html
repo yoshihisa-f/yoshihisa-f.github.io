@@ -413,6 +413,7 @@ function buildTools(){
     const t=b.dataset.t;
     if(t.startsWith('T:')){const k=t.slice(2);opt[k]=!opt[k];save();updTools();draw();return;}
     setTool(t);
+    if(t==='cross')centerCross();
   }));
 }
 function updTools(){
@@ -435,7 +436,7 @@ function updPrompt(){
     circle:n?'直径を入力、または円周上の点をタップ':'中心をタップ、または x,y',
     arc:['円弧の始点','円弧の途中の点','円弧の終点'][n],
     text:'文字を置く位置をタップ',
-    cross:`十字の中心をタップ（円の中心に吸着）、または x,y。大きさ <b>${fmt(crossSize,3)}</b>（数値入力で変更）`,
+    cross:`画面の中心に十字線を追加しました。別の位置はタップで追加（大きさ <b>${fmt(crossSize,3)}</b>、数値で変更）`,
     dim:['1点目','2点目','寸法線の位置（または離す距離を入力）'][n],
     dimd:'直径を入れる円・円弧をタップ',
     measure:n?'2点目':(measureRes?`距離 <b>${fmt(measureRes.d,3)}</b>（X ${fmt(measureRes.dx,3)} / Y ${fmt(measureRes.dy,3)} / 角度 ${fmt(measureRes.a,2)}°）`:'1点目をタップ'),
@@ -501,6 +502,15 @@ function point(p){ // a point was entered (tap or typed)
   }
   lastPt=T.pts.length?T.pts[T.pts.length-1]:null;
   updPrompt();refresh();
+}
+// cross tool button: draw centre lines through the middle of the screen right away
+function centerCross(){
+  const nice=v=>{const p=10**Math.floor(Math.log10(v)),m=v/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p;};
+  const g=10**Math.floor(Math.log10(8/V.s)),cx=+(Math.round(V.x/g)*g).toFixed(6),cy=+(Math.round(V.y/g)*g).toFixed(6);
+  const hw=nice(W*0.8/V.s)/2,hh=nice(H*0.8/V.s)/2;
+  snapshot();
+  add({t:'line',x1:cx-hw,y1:cy,x2:cx+hw,y2:cy});add({t:'line',x1:cx,y1:cy-hh,x2:cx,y2:cy+hh});
+  save();refresh();
 }
 function makeCircle(r){if(!(r>0))return;snapshot();add({t:'circle',cx:T.pts[0].x,cy:T.pts[0].y,r});save();T.pts=[];lastPt=null;updPrompt();refresh();}
 function rotateBy(a){snapshot();applySel(fRot(T.pts[0],a),false);setTool('select');}
