@@ -1457,13 +1457,14 @@ function selAction(a){
 // the press calculator (press/) runs inside the CAD; its back button calls closePress()
 function openPress(tab){$('pressFr').src='../press/?embed=1'+(tab?'&only='+tab:'')+'&t='+Date.now()+(tab?'#'+tab:'');$('pressOv').classList.add('open');}
 // レイアウト「この配置で作図」: copies of the shapes sent to the calculator, placed as laid out, plus the strip / sheet outline.
-// spec: {U,V: outline size (U = feed / sheet length → CAD x, V across → CAD down), places:[[u,v]], turn: the part turned 90° clockwise}
+// spec: {U,V: outline size, lines: carrier edges [u1,v1,u2,v2] (dashed) (U = feed / sheet length → CAD x, V across → CAD down), places:[[u,v]], turn: the part turned 90° clockwise}
 let pressList=[];
 window.drawLayout=spec=>{
   const geo=ents.filter(e=>pressList.includes(e.id));if(!geo.length)return false;
   const b=bboxOf(geo),w=b.x2-b.x1,l=b.y2-b.y1,ox=b.x2+Math.max(10,0.25*Math.max(w,l)),oy=b.y2;
   snapshot();
   add({t:'poly',pts:[[ox,oy],[ox+spec.U,oy],[ox+spec.U,oy-spec.V],[ox,oy-spec.V]],closed:true},true);
+  (spec.lines||[]).forEach(([u1,v1,u2,v2])=>add({t:'line',x1:ox+u1,y1:oy-v1,x2:ox+u2,y2:oy-v2,lt:'da'},true));
   spec.places.forEach(([u,v])=>{
     const f=spec.turn?p=>P(ox+u+(p.y-b.y1),oy-v-(p.x-b.x1)):p=>P(ox+u+(p.x-b.x1),oy-v-l+(p.y-b.y1));
     geo.forEach(e=>add(xform(e,f)));});

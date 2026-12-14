@@ -141,17 +141,23 @@ input:focus,select:focus{border-color:var(--accent);background:#fff;}
     <div class="hint">丸や異形のときは、実際の製品面積を入れると歩留まりが正しくなります。</div>
   </div>
   <div class="card">
-    <h2>桟幅</h2>
+    <h2 id="y-mh">桟幅</h2>
     <div class="f"><label>板厚 t</label><div class="in"><input id="y-t" type="number" inputmode="decimal" step="any"></div><span class="u">mm</span></div>
+    <div id="y-cg">
+    <div class="f"><label>キャリア幅 C</label><div class="in"><input id="y-car" type="number" inputmode="decimal" step="any"></div><span class="u">mm</span></div>
+    <div class="f"><label>抜き寸法 g</label><div class="in"><input id="y-g" type="number" inputmode="decimal" step="any"></div><span class="u">mm</span></div>
+    </div>
+    <div id="y-ab">
     <div class="f"><label>縁桟 a</label><div class="in"><input id="y-a" type="number" inputmode="decimal" step="any"></div><span class="u">mm</span></div>
     <div class="f"><label>送り桟 b</label><div class="in"><input id="y-b" type="number" inputmode="decimal" step="any"></div><span class="u">mm</span></div>
+    </div>
     <div class="hint" id="y-bhint"></div>
   </div>
   <div class="card" id="y-coil">
     <h2>コイル条件</h2>
     <div class="f"><label>列数（幅方向）</label><div class="in"><input id="y-n" type="number" inputmode="numeric" step="1" min="1"></div><span class="u">列</span></div>
     <div class="f"><label>コイル長さ</label><div class="in"><input id="y-cl" type="number" inputmode="decimal" step="any" placeholder="任意"></div><span class="u">m</span></div>
-    <div class="hint">桟は列の間と送り方向に b、両端に a をとります。キャリア（つなぎ）がある場合は縁桟に含めてください。</div>
+    <div class="hint">材料幅は、製品外形から両側に「キャリア幅＋抜き寸法」をとります。送り方向の製品の間（列が複数のときは列の間も）は抜き寸法です。</div>
   </div>
   <div class="card" id="y-sheet">
     <h2>定尺板</h2>
@@ -217,7 +223,7 @@ const matOf=id=>MATS.find(m=>m.id===id)||MATS[0];
 /* ── saved state ── */
 const DEF={tab:'shear',
   s:{mat:'SPCC',tau:320,t:1.0,sf:1.3,st:5,rows:[{k:'circle',a:10,b:'',n:1}]},
-  y:{m:'coil',w:30,l:40,area:'',t:1.0,a:1.5,b:1.5,n:1,cl:'',ss:'1219x2438',sw:1219,sl:2438}};
+  y:{m:'coil',w:30,l:40,area:'',t:1.0,a:1.5,b:1.5,car:5,g:2,n:1,cl:'',ss:'1219x2438',sw:1219,sl:2438}};
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}
 if(!S||typeof S!=='object')S={};
@@ -328,10 +334,10 @@ function cadSvgs(list,sc,rot){return `<path d="${list.map(([x,y])=>cadPath(x,y,s
 let LAY=null; // the layout last computed, for 「この配置で作図」
 function calcYield(){
   LAY=null;
-  const y=S.y,W=num(y.w),L=num(y.l),a=num(y.a),b=num(y.b);
+  const y=S.y,W=num(y.w),L=num(y.l),a=num(y.a),b=num(y.b),C=num(y.car),g=num(y.g);
   const area=num(y.area)>0?num(y.area):W*L;
   const lines=[];let pic='';
-  const ok=W>0&&L>0&&a>=0&&b>=0;
+  const ok=W>0&&L>0&&(y.m==='coil'?C>=0&&g>=0:a>=0&&b>=0);
   const setRes=(yl,cnt,cntLabel)=>{
     $('y-yield').innerHTML=isFinite(yl)&&yl>0?`${f(yl*100,1)}<small>%</small>`:'–';
     $('y-cnt').innerHTML=cnt>0?`${cnt.toLocaleString('ja-JP')}<small>個</small>`:'–';
@@ -340,24 +346,27 @@ function calcYield(){
   if(!ok){setRes(NaN,0,'取り数');$('y-lines').innerHTML='';$('y-pic').innerHTML='';drawUi();return;}
   if(y.m==='coil'){
     const n=Math.max(1,Math.floor(num(y.n)||1));
-    const B=n*W+(n-1)*b+2*a;   // 材料幅
-    const P=L+b;               // 送りピッチ
+    const E=C+g;               // 製品外形から材料の端まで：キャリア幅＋抜き寸法
+    const B=n*W+(n-1)*g+2*E;   // 材料幅
+    const P=L+g;               // 送りピッチ（製品の間は抜き寸法）
     const yl=n*area/(B*P);
     const clen=num(y.cl);
     let cnt=0;
     if(clen>0)cnt=Math.floor(clen*1000/P)*n;
     setRes(yl,cnt,clen>0?`取り数（コイル${f(clen,0)}m）`:'取り数（1ピッチ）');
     if(!(clen>0))$('y-cnt').innerHTML=`${n}<small>個</small>`;
-    lines.push(['材料幅 B',`${f(B,1)} mm`],['送りピッチ',`${f(P,1)} mm`],['1ピッチの材料面積',`${f(B*P,0)} mm²`],
+    lines.push(['材料幅 B',`${f(B,1)} mm`],['送りピッチ',`${f(P,1)} mm`],['キャリア幅 × 2',`${f(C,1)} mm × 2`],['1ピッチの材料面積',`${f(B*P,0)} mm²`],
       ['1ピッチの製品面積',`${f(n*area,0)} mm²`],['1000個あたりの材料長さ',`${f(1000/n*P/1000,1)} m`]);
     // strip picture: 3 pitches
     const k=3,sw=k*P,sc=Math.min(300/sw,140/B);
     let r=svgRect(0,0,sw*sc,B*sc,'#fff','#7a90a8');
+    if(C>0)r+=[C,B-C].map(v=>`<path d="M0 ${v*sc}H${sw*sc}" stroke="#7a90a8" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`).join('');
     const sh=cadMatch(),at=[];
-    for(let i=0;i<k;i++)for(let j=0;j<n;j++){const x=(b/2+i*P)*sc,yy=(a+j*(W+b))*sc;at.push([x,yy]);r+=sh?svgRect(x,yy,L*sc,W*sc,'#1a7fe80d','#1a7fe844'):svgRect(x,yy,L*sc,W*sc,'#1a7fe833','#1a7fe8');}
+    for(let i=0;i<k;i++)for(let j=0;j<n;j++){const x=(g/2+i*P)*sc,yy=(E+j*(W+g))*sc;at.push([x,yy]);r+=sh?svgRect(x,yy,L*sc,W*sc,'#1a7fe80d','#1a7fe844'):svgRect(x,yy,L*sc,W*sc,'#1a7fe833','#1a7fe8');}
     if(sh)r+=cadSvgs(at,sc,false);
     {const pk=Math.max(1,Math.floor(num($('y-pk').value)||3)),pl=[];
-      for(let i=0;i<pk;i++)for(let j=0;j<n;j++)pl.push([b/2+i*P,a+j*(W+b)]);LAY={U:pk*P,V:B,places:pl,turn:true};}
+      for(let i=0;i<pk;i++)for(let j=0;j<n;j++)pl.push([g/2+i*P,E+j*(W+g)]);
+      LAY={U:pk*P,V:B,places:pl,turn:true,lines:C>0?[[0,C,pk*P,C],[0,B-C,pk*P,B-C]]:[]};}
     pic=`<svg viewBox="-4 -4 ${sw*sc+8} ${B*sc+8}" width="${sw*sc+8}">${r}</svg><div class="hint">送り方向 →（3ピッチ分）</div>`;
   }else{
     let SW,SL;
@@ -406,11 +415,15 @@ function setupYield(){
     $('y-sheet').style.display=S.y.m==='sheet'?'':'none';
     $('y-wl').textContent='幅 W';
     $('y-ll').textContent=S.y.m==='coil'?'送り長さ L':'長さ L';
+    $('y-cg').style.display=S.y.m==='coil'?'':'none';$('y-ab').style.display=S.y.m==='coil'?'none':'';
+    $('y-mh').textContent=S.y.m==='coil'?'キャリア・抜き寸法':'桟幅';bh();
     $('y-sc').style.display=S.y.m==='sheet'&&S.y.ss==='custom'?'':'none';
   };
   document.querySelectorAll('#y-seg button').forEach(b=>b.addEventListener('click',()=>{S.y.m=b.dataset.m;save();mode();calcYield();}));
-  ['w','l','area','a','b','n','cl','sw','sl'].forEach(k=>bind('y-'+k,S.y,k,calcYield));
-  const bh=()=>{const t=num(S.y.t);$('y-bhint').textContent=t>0
+  ['w','l','area','a','b','car','g','n','cl','sw','sl'].forEach(k=>bind('y-'+k,S.y,k,calcYield));
+  const bh=()=>{const t=num(S.y.t);
+    if(S.y.m==='coil'){$('y-bhint').textContent='キャリアはパイロット穴をあけて材料を送る部分です。抜き寸法は製品の間を抜くパンチの幅になるので、細すぎるとパンチが折れやすくなります'+(t>0?`（目安：板厚の 1.5 倍以上 → ${f(t*1.5,2)} mm 以上）。`:'。');return;}
+    $('y-bhint').textContent=t>0
     ?`目安：板厚の 1〜1.5 倍 → ${f(t,2)}〜${f(t*1.5,2)} mm。薄板でも細すぎると送りで材料がよれるので、送り精度・製品形状に合わせて決めてください。`
     :'目安：板厚の 1〜1.5 倍。';};
   bind('y-t',S.y,'t',()=>{bh();calcYield();});
