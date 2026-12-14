@@ -221,7 +221,6 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   <button class="mi" data-a="new">新規<small>今の図面を消して新しく描く</small></button>
   <label class="mi">DXFを開く<small>DXFファイルを読み込む（今の図面は置き換え）</small><input type="file" id="dxfIn" accept=".dxf" style="display:none"></label>
   <button class="mi" data-a="save">DXFで保存<small>ほかのCADで開ける形式で書き出す</small></button>
-  <button class="mi" data-a="all">すべて選択</button>
   <button class="mi" data-a="grid">グリッド表示 切替</button>
   <button class="mi" data-a="hand" id="handB">タッチのずらし</button>
   <button class="mi" data-a="pressc">プレス計算<small>せん断荷重・クリアランス・歩留まり</small></button>
@@ -1682,7 +1681,6 @@ document.querySelectorAll('.mi[data-a]').forEach(b=>b.onclick=()=>{
   const a=b.dataset.a;$('mask').classList.remove('open');
   if(a==='new'){if(ents.length&&!confirm('今の図面を消して新しくしますか？'))return;snapshot();ents=[];sel.clear();save();fit();refresh();}
   if(a==='save')saveDXF();
-  if(a==='all'){setTool('select');ents.forEach(e=>sel.add(e.id));refresh();}
   if(a==='grid'){opt.grid=!opt.grid;save();draw();}
   if(a==='dimset')openDimSet();
   if(a==='pressc')openPress();
