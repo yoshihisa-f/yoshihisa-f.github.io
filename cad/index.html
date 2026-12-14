@@ -217,7 +217,7 @@ const num=s=>{const n=parseFloat(String(s).trim());return isFinite(n)?n:NaN;};
 
 function load(){
   try{const d=JSON.parse(localStorage.getItem(KEY)||'null');
-    if(d&&Array.isArray(d.ents)){ents=d.ents;if(d.V)V=d.V;if(d.opt)opt={...opt,...d.opt};}}catch(e){}
+    if(d&&Array.isArray(d.ents)){ents=d.ents;if(d.V)V=d.V;if(d.opt)opt={...opt,...d.opt};opt.ortho=false;}}catch(e){}
   ents.forEach(e=>{if(!e.id)e.id=uid++;uid=Math.max(uid,e.id+1);});
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify({ents,V,opt}));}catch(e){}}
@@ -521,7 +521,6 @@ const TOOLS=[
   ['text','文字','<path d="M5 6h14M12 6v13"/>'],
   ['|'],
   ['T:osnap','スナップ','<rect x="9" y="9" width="6" height="6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'],
-  ['T:ortho','直交','<path d="M5 4v15h15"/>'],
   ['T:gsnap','グリッド','<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>'],
 ];
 let T={name:'select',pts:[]};
