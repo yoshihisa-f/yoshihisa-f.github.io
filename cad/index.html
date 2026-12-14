@@ -611,7 +611,7 @@ function buildTools(){
     `<button class="tb${t[0].startsWith('T:')?' tog':''}" data-t="${t[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg>${t[1]}</button>`).join('');
   const act=b=>{const t=b.dataset.t;
     if(t.startsWith('T:')){const k=t.slice(2);opt[k]=!opt[k];save();updTools();draw();return;}
-    if(t==='P:press'){openPress();return;}
+    if(t==='P:press'){const l=selEnts();if(T.name==='select'&&l.length&&metrics(l).geo)toPress(l);else{clearPressSrc();openPress();}return;}
     setTool(t);
     if(t==='cross')centerCross();
   };
@@ -1354,18 +1354,18 @@ function selEnts(){return ents.filter(e=>sel.has(e.id));}
 function loopsOf(geo){
   const segs=[],loops=[],tol=1e-5;
   geo.forEach(e=>{
-    if(e.t==='circle'){const pts=[];for(let k=0;k<32;k++){const a=k/32*TAU;pts.push([e.cx+e.r*Math.cos(a),e.cy+e.r*Math.sin(a)]);}loops.push({area:Math.PI*e.r*e.r,pts});}
+    if(e.t==='circle'){const pts=[];for(let k=0;k<32;k++){const a=k/32*TAU;pts.push([e.cx+e.r*Math.cos(a),e.cy+e.r*Math.sin(a)]);}loops.push({area:Math.PI*e.r*e.r,len:TAU*e.r,circle:e,pts});}
     else if(e.t==='arc')segs.push({a:P(e.cx+e.r*Math.cos(e.a0),e.cy+e.r*Math.sin(e.a0)),b:P(e.cx+e.r*Math.cos(e.a1),e.cy+e.r*Math.sin(e.a1)),arc:e});
     else prims(e).forEach(q=>segs.push({a:q.a,b:q.b}));
   });
   const same=(p,q)=>Math.abs(p.x-q.x)<tol&&Math.abs(p.y-q.y)<tol;
   const used=new Array(segs.length).fill(false);
   const piece=(sg,fwd)=>{ // signed area contribution and sample points
-    if(!sg.arc){const a=fwd?sg.a:sg.b,b=fwd?sg.b:sg.a;return {A:(a.x*b.y-b.x*a.y)/2,pts:[[a.x,a.y]]};}
+    if(!sg.arc){const a=fwd?sg.a:sg.b,b=fwd?sg.b:sg.a;return {A:(a.x*b.y-b.x*a.y)/2,len:Math.hypot(b.x-a.x,b.y-a.y),pts:[[a.x,a.y]]};}
     const e=sg.arc,sw=arcSweep(e),r=e.r;
     let A=(r*r*sw+e.cx*r*(Math.sin(e.a0+sw)-Math.sin(e.a0))-e.cy*r*(Math.cos(e.a0+sw)-Math.cos(e.a0)))/2;
     const pts=[];for(let k=0;k<8;k++){const a=fwd?e.a0+sw*k/8:e.a0+sw*(1-k/8);pts.push([e.cx+r*Math.cos(a),e.cy+r*Math.sin(a)]);}
-    return {A:fwd?A:-A,pts};
+    return {A:fwd?A:-A,len:r*sw,pts};
   };
   for(let i=0;i<segs.length;i++){
     if(used[i])continue;
@@ -1379,8 +1379,8 @@ function loopsOf(geo){
     }
     if(!closed||chain.length<1)continue;
     chain.forEach(([k])=>used[k]=true);
-    let A=0;const pts=[];chain.forEach(([k,fw])=>{const pc=piece(segs[k],fw);A+=pc.A;pts.push(...pc.pts);});
-    if(Math.abs(A)>1e-12)loops.push({area:Math.abs(A),pts});
+    let A=0,len=0;const pts=[];chain.forEach(([k,fw])=>{const pc=piece(segs[k],fw);A+=pc.A;len+=pc.len;pts.push(...pc.pts);});
+    if(Math.abs(A)>1e-12)loops.push({area:Math.abs(A),len,pts});
   }
   return loops;
 }
@@ -1457,14 +1457,45 @@ function selAction(a){
 // the press calculator (press/) runs inside the CAD; its back button calls closePress()
 function openPress(tab){$('pressFr').src='../press/?embed=1&t='+Date.now()+(tab?'#'+tab:'');$('pressOv').classList.add('open');}
 window.closePress=()=>{$('pressOv').classList.remove('open');$('pressFr').src='about:blank';};
+// the selected shapes feed the press calculator: shear rows per punch outline and the blank for the yield
+function pressRows(geo){
+  const rows=[],add=(k,a,b)=>{a=+a.toFixed(3);b=b===''?'':+b.toFixed(3);
+    const r=rows.find(r=>r.k===k&&r.a===a&&r.b===b);if(r)r.n++;else rows.push({k,a,b,n:1});};
+  geo.filter(e=>e.t==='circle').forEach(e=>add('circle',2*e.r,''));
+  const rest=geo.filter(e=>e.t!=='circle'),loops=loopsOf(rest);let inLoops=0;
+  loops.forEach(l=>{inLoops+=l.len;
+    let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;l.pts.forEach(([x,y])=>{x1=Math.min(x1,x);y1=Math.min(y1,y);x2=Math.max(x2,x);y2=Math.max(y2,y);});
+    const w=x2-x1,h=y2-y1,a=Math.min(w,h),b=Math.max(w,h),tl=1e-3*Math.max(1,b);
+    if(Math.abs(l.area-w*h)<tl*b&&Math.abs(l.len-2*(w+h))<tl)add('rect',w,h);
+    else if(b>a&&Math.abs(l.len-(Math.PI*a+2*(b-a)))<tl&&Math.abs(l.area-(Math.PI*a*a/4+a*(b-a)))<tl*b)add('slot',a,b);
+    else add('direct',l.len,'');});
+  const open=rest.reduce((s,e)=>s+entLen(e),0)-inLoops;
+  if(open>1e-6)add('direct',open,'');
+  return rows;
+}
+// outline for the pictures in the press calculator: point lists relative to the bbox corner
+function pressShape(geo,b){
+  const out=[],rel=(x,y)=>[+(x-b.x1).toFixed(3),+(y-b.y1).toFixed(3)];
+  geo.forEach(e=>{
+    if(e.t==='line')out.push({p:[rel(e.x1,e.y1),rel(e.x2,e.y2)]});
+    else if(e.t==='poly')out.push({p:e.pts.map(q=>rel(q[0],q[1])),c:!!e.closed});
+    else if(e.t==='circle'||e.t==='arc'){const s=e.t==='circle'?TAU:arcSweep(e),a0=e.t==='circle'?0:e.a0,n=Math.max(8,Math.ceil(s/TAU*48)),p=[];
+      for(let k=0;k<=n;k++){const a=a0+s*k/n;p.push(rel(e.cx+e.r*Math.cos(a),e.cy+e.r*Math.sin(a)));}out.push({p,c:e.t==='circle'});}
+  });
+  return out;
+}
+function pressState(){let S={};try{S=JSON.parse(localStorage.getItem('press_calc_v1')||'{}')||{};}catch(e){}return S;}
+function clearPressSrc(){const S=pressState();if(S.cad){delete S.cad;try{localStorage.setItem('press_calc_v1',JSON.stringify(S));}catch(e){}}}
 function toPress(list){
-  const m=metrics(list);
-  let S={};try{S=JSON.parse(localStorage.getItem('press_calc_v1')||'{}')||{};}catch(e){}
-  S.s={...(S.s||{}),rows:[{k:'direct',a:+m.L.toFixed(3),b:'',n:1}]};
-  if(m.b){S.y={...(S.y||{}),w:+(m.b.x2-m.b.x1).toFixed(3),l:+(m.b.y2-m.b.y1).toFixed(3),area:m.area!=null?+m.area.toFixed(2):''};}
-  S.tab='shear';
+  const m=metrics(list),geo=list.filter(e=>['line','poly','circle','arc'].includes(e.t));
+  const S=pressState();
+  S.s={...(S.s||{}),rows:pressRows(geo)};
+  if(m.b){const w=m.b.x2-m.b.x1,l=m.b.y2-m.b.y1;
+    S.y={...(S.y||{}),w:+w.toFixed(3),l:+l.toFixed(3),area:m.area!=null?+m.area.toFixed(2):''};
+    S.cad={n:geo.length,w,l,area:m.area,L:m.L,shape:pressShape(geo,m.b)};}
+  if(!['shear','yield'].includes(S.tab))S.tab='shear';
   try{localStorage.setItem('press_calc_v1',JSON.stringify(S));}catch(e){}
-  openPress('shear');
+  openPress(S.tab);
 }
 
 /* ═════════ pointer input ═════════ */

@@ -45,6 +45,11 @@ input,select{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text
   border:1px solid var(--border2);border-radius:8px;padding:7px 9px;outline:none;-webkit-appearance:none;appearance:none;}
 select{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a90a8' stroke-width='2.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center/16px;padding-right:28px;}
 input:focus,select:focus{border-color:var(--accent);background:#fff;}
+.cadsrc{display:flex;gap:10px;align-items:center;border-color:var(--accent);background:#f2f8ff;}
+.cadsrc svg{flex-shrink:0;width:84px;height:64px;background:#fff;border:1px solid var(--border);border-radius:8px;}
+.cadsrc .tx{flex:1;min-width:0;font-size:12px;line-height:1.5;}
+.cadsrc .tx b{display:block;font-size:13px;color:var(--accent);}
+.cadsrc .x{flex-shrink:0;border:1px solid var(--border2);background:#fff;border-radius:8px;padding:6px 9px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;}
 .hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:4px;}
 .res{background:#1a7fe80d;border:1px solid #1a7fe833;}
 .big{font-size:28px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.2;}
@@ -88,6 +93,7 @@ details[open] summary{margin-bottom:6px;}
 <main>
 <!-- ───────── せん断荷重 ───────── -->
 <section class="pane" id="p-shear">
+  <div class="card cadsrc" id="s-cad" hidden></div>
   <div class="card">
     <h2>材料</h2>
     <div class="f"><label>材料</label><div class="in"><select id="s-mat"></select></div></div>
@@ -160,6 +166,7 @@ details[open] summary{margin-bottom:6px;}
 
 <!-- ───────── 歩留まり ───────── -->
 <section class="pane" id="p-yield">
+  <div class="card cadsrc" id="y-cad" hidden></div>
   <div class="seg" id="y-seg"><button data-m="coil">コイル（順送）</button><button data-m="sheet">定尺板</button></div>
   <div class="card">
     <h2>製品（ブランク）</h2>
@@ -382,6 +389,11 @@ function setupClear(){
 
 /* ═════════ 歩留まり・取り数 ═════════ */
 function svgRect(x,y,w,h,fill,stroke){return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="1" vector-effect="non-scaling-stroke"/>`;}
+// CAD outline (S.cad.shape, mm relative to the bbox corner) placed in a blank box; rot: the blank turned 90°
+function cadMatch(){const c=S.cad;return c&&Math.abs(num(S.y.w)-c.w)<1e-3&&Math.abs(num(S.y.l)-c.l)<1e-3;}
+function cadPath(ox,oy,sc,rot){const c=S.cad;
+  return c.shape.map(o=>o.p.map(([x,y],i)=>{const X=rot?x:y,Y=rot?c.l-y:x;return (i?'L':'M')+(ox+X*sc).toFixed(1)+' '+(oy+Y*sc).toFixed(1);}).join('')+(o.c?'Z':'')).join('');}
+function cadSvgs(list,sc,rot){return `<path d="${list.map(([x,y])=>cadPath(x,y,sc,rot)).join('')}" fill="none" stroke="#1a7fe8" stroke-width="1" vector-effect="non-scaling-stroke"/>`;}
 function calcYield(){
   const y=S.y,W=num(y.w),L=num(y.l),a=num(y.a),b=num(y.b);
   const area=num(y.area)>0?num(y.area):W*L;
@@ -408,7 +420,9 @@ function calcYield(){
     // strip picture: 3 pitches
     const k=3,sw=k*P,sc=Math.min(300/sw,140/B);
     let r=svgRect(0,0,sw*sc,B*sc,'#fff','#7a90a8');
-    for(let i=0;i<k;i++)for(let j=0;j<n;j++)r+=svgRect((b/2+i*P)*sc,(a+j*(W+b))*sc,L*sc,W*sc,'#1a7fe833','#1a7fe8');
+    const sh=cadMatch(),at=[];
+    for(let i=0;i<k;i++)for(let j=0;j<n;j++){const x=(b/2+i*P)*sc,yy=(a+j*(W+b))*sc;at.push([x,yy]);r+=sh?svgRect(x,yy,L*sc,W*sc,'#1a7fe80d','#1a7fe844'):svgRect(x,yy,L*sc,W*sc,'#1a7fe833','#1a7fe8');}
+    if(sh)r+=cadSvgs(at,sc,false);
     pic=`<svg viewBox="-4 -4 ${sw*sc+8} ${B*sc+8}" width="${sw*sc+8}">${r}</svg><div class="hint">送り方向 →（3ピッチ分）</div>`;
   }else{
     let SW,SL;
@@ -426,8 +440,10 @@ function calcYield(){
       const sc=Math.min(300/SL,200/SW);
       let r=svgRect(0,0,SL*sc,SW*sc,'#fff','#7a90a8');
       const many=best.nx*best.ny>600;
-      if(!many)for(let i=0;i<best.ny;i++)for(let j=0;j<best.nx;j++)
-        r+=svgRect((a+i*(best.l+b))*sc,(a+j*(best.w+b))*sc,best.l*sc,best.w*sc,'#1a7fe833','#1a7fe8');
+      const sh=cadMatch()&&best.nx*best.ny<=200,at=[];
+      if(!many){for(let i=0;i<best.ny;i++)for(let j=0;j<best.nx;j++){const x=(a+i*(best.l+b))*sc,yy=(a+j*(best.w+b))*sc;at.push([x,yy]);
+        r+=sh?svgRect(x,yy,best.l*sc,best.w*sc,'#1a7fe80d','#1a7fe844'):svgRect(x,yy,best.l*sc,best.w*sc,'#1a7fe833','#1a7fe8');}
+        if(sh)r+=cadSvgs(at,sc,best===o2);}
       else r+=svgRect(a*sc,a*sc,(best.ny*best.l+(best.ny-1)*b)*sc,(best.nx*best.w+(best.nx-1)*b)*sc,'#1a7fe833','#1a7fe8');
       pic=`<svg viewBox="-4 -4 ${SL*sc+8} ${SW*sc+8}" width="${SL*sc+8}">${r}</svg><div class="hint">板の長さ方向 →${many?'（個数が多いので範囲だけ表示）':''}</div>`;
     }
@@ -457,7 +473,24 @@ function setupYield(){
   bh();mode();calcYield();
 }
 
-setupShear();setupClear();setupYield();
+/* ═════════ CADの選択図形 ═════════ */
+function cadBanner(){
+  const c=S.cad;
+  ['s-cad','y-cad'].forEach(id=>{const el=$(id);
+    if(!c||!c.shape){el.hidden=true;el.innerHTML='';return;}
+    const sc=Math.min(76/Math.max(c.w,1e-9),56/Math.max(c.l,1e-9)),ox=(84-c.w*sc)/2,oy=(64-c.l*sc)/2;
+    const d=c.shape.map(o=>o.p.map(([x,y],i)=>(i?'L':'M')+(ox+x*sc).toFixed(1)+' '+(oy+(c.l-y)*sc).toFixed(1)).join('')+(o.c?'Z':'')).join('');
+    const sub=id==='s-cad'
+      ?`輪郭の長さ ${f(c.L,1)} mm を下の形状に分けて入れました`
+      :`外形 ${f(c.w,2)} × ${f(c.l,2)} mm${c.area!=null?`・面積 ${f(c.area,1)} mm²`:''}`;
+    el.hidden=false;
+    el.innerHTML=`<svg viewBox="0 0 84 64"><path d="${d}" fill="none" stroke="#1a7fe8" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
+      <div class="tx"><b>CADで選択した図形（${c.n}個）</b>${sub}</div><button class="x" type="button">解除</button>`;
+    el.querySelector('.x').addEventListener('click',()=>{delete S.cad;save();cadBanner();calcYield();});
+  });
+}
+
+setupShear();setupClear();setupYield();cadBanner();
 showTab(location.hash.slice(1)||S.tab);
 </script>
 </body>
