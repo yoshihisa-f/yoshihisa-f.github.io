@@ -76,6 +76,10 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #prompt{font-size:12px;color:var(--text);min-height:17px;margin-bottom:5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #prompt b{color:var(--accent);}
 .cmd-row{display:flex;gap:6px;align-items:center;}
+.cmd.noin{display:flex;align-items:center;gap:8px;}
+.cmd.noin #prompt{flex:1 1 auto;max-width:none;margin:0;}
+.cmd.noin .cmd-row{flex:0 0 auto;min-width:0;}
+.cb[hidden]{display:none;}
 #cin{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 9px;border:1px solid var(--border2);border-radius:8px;background:var(--bg);outline:none;-webkit-user-select:text;user-select:text;}
 #cin:focus{border-color:var(--accent);background:#fff;}
 #la{flex:1;min-width:0;display:flex;gap:6px;align-items:center;}
@@ -261,7 +265,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   <button class="mi" data-a="bg" id="bgB" hidden>下絵の設定<small>縮尺合わせ・移動・濃さ・下絵を消す</small></button>
   <button class="mi" data-a="save">DXFで保存<small>ほかのCADで開ける形式で書き出す</small></button>
   <button class="mi" data-a="png">画像で共有<small>図面をPNG画像にしてLINE・メールなどへ送る</small></button>
-  <button class="mi" data-a="grid">グリッド表示 切替</button>
+  <button class="mi" data-a="grid" id="gridB">グリッド表示</button>
   <button class="mi" data-a="gsnap" id="gsnapB">グリッド吸着</button>
   <button class="mi" data-a="hand" id="handB">タッチのずらし</button>
   <button class="mi" data-a="dimset">寸法の設定<small>寸法の文字の大きさ・小数点以下の桁数</small></button>
@@ -820,7 +824,10 @@ function updPrompt(){
   p=H[T.name]||'';
   $('prompt').innerHTML=p;
   const la=T.name==='line'&&n>0;
-  $('okB').hidden=!la;$('la').hidden=!la;$('cin').hidden=la;
+  // tools that take no typed value: no number box (select: no bar at all, ✕ on the selection panel clears it)
+  const noIn=['select','erase','corner','trimkeep','trimdel','dimd','dima','area','trace','dimpos'].includes(T.name);
+  $('okB').hidden=!la;$('la').hidden=!la;$('cin').hidden=la||noIn;$('escB').hidden=T.name==='select';
+  document.querySelector('.cmd').classList.toggle('noin',noIn);
   $('dimK').hidden=T.name!=='dim';
   $('dimK').textContent={a:'平行',h:'水平',v:'垂直'}[dimKind];
 }
@@ -2337,6 +2344,7 @@ $('kp').querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e
   if(k==='bs'){const s=a===z?Math.max(0,a-1):a;el.value=el.value.slice(0,s)+el.value.slice(z);el.setSelectionRange(s,s);updPrompt();draw();return;}
   el.value=el.value.slice(0,a)+k+el.value.slice(z);el.setSelectionRange(a+k.length,a+k.length);updPrompt();draw();
 }));
+function updGrid(){$('gridB').innerHTML='グリッド表示：'+(opt.grid?'オン':'オフ')+'<small>方眼の線を表示する（タップで切替）</small>';}
 function updGsnap(){$('gsnapB').innerHTML='グリッド吸着：'+(opt.gsnap?'オン':'オフ')+'<small>点をグリッドの目に吸い付ける（タップで切替）</small>';}
 function updHand(){$('handB').innerHTML='タッチのずらし：'+(opt.hand==='l'?'左手用':'右手用')+'<small>長押し・ドラッグ時、点を指の'+(opt.hand==='l'?'右':'左')+'50px・上40pxに出す（タップで切替）</small>';}
 updHand();
@@ -2350,7 +2358,7 @@ document.querySelectorAll('.mi[data-a]').forEach(b=>b.onclick=()=>{
   if(a==='docs')openDocs();
   if(a==='png')sharePNG();
   if(a==='save')saveDXF();
-  if(a==='grid'){opt.grid=!opt.grid;save();draw();}
+  if(a==='grid'){opt.grid=!opt.grid;save();updGrid();draw();}
   if(a==='gsnap'){opt.gsnap=!opt.gsnap;save();updGsnap();draw();flash(opt.gsnap?'グリッド吸着：オン':'グリッド吸着：オフ');}
   if(a==='dimset')openDimSet();
   if(a==='bg'){$('bgOp').value=Math.round((BG?BG.op:.45)*100);$('bgMask').classList.add('open');}
@@ -2416,7 +2424,7 @@ if(matchMedia('(orientation:portrait) and (pointer:coarse)').matches){
   const r=$('rot');r.classList.add('show');
   const hide=()=>r.classList.remove('show');setTimeout(hide,3500);matchMedia('(orientation:landscape)').addEventListener('change',hide);
 }
-docsLoad();load();updGsnap();updHand();buildTools();setTool('select');updUndo();resize();bgLoad();updBgMenu();
+docsLoad();load();updGsnap();updGrid();updHand();buildTools();setTool('select');updUndo();resize();bgLoad();updBgMenu();
 if(!ents.length)fit();
 </script>
 </body>
