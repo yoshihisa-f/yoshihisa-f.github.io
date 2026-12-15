@@ -1008,6 +1008,15 @@ function openTypePicker(item,btn,onPick){
 function closeTypePicker(e){if(e.target===document.getElementById('typePicker'))document.getElementById('typePicker').classList.remove('open');}
 
 /* ─────────────── MUTATIONS ─────────────── */
+// a time field is applied once it is finished: on a computer each typed digit fires 'change'
+// (10:00 → 01:00 → 10:30 …), so while the field still has focus nothing is applied until it is left or Enter is pressed
+function onTimeCommit(el,fn){
+  let editing=false; // own flag: Chrome reports activeElement wrongly while it hops from hours to minutes
+  el.addEventListener('focus',()=>{editing=true;});
+  el.addEventListener('change',()=>{if(!editing)fn();});
+  el.addEventListener('blur',()=>{editing=false;fn();});
+  el.addEventListener('keydown',e=>{if(e.key==='Enter')el.blur();});
+}
 const newItem=()=>({id:uid(),t:'event',n:'',dur:60,sub:'',memos:[],links:[]});
 function addDay(){
   const last=sortDays().pop();
@@ -1132,11 +1141,14 @@ function renderItemSheet(){
 
   nameI.addEventListener('input',()=>{item.n=nameI.value;changed();});
   subI.addEventListener('input',()=>{item.sub=subI.value;changed();});
-  durI.addEventListener('input',()=>{
-    if(durI.value==='')return;
-    item.dur=Math.max(0,parseInt(durI.value)||0);changed();renderTime();
+  // applied when the field is left (or Enter), not on every key: typing "90" no longer passes through 9 minutes
+  durI.addEventListener('change',()=>{
+    if(durI.value!=='')item.dur=Math.max(0,parseInt(durI.value)||0);
+    durI.value=item.dur??60;changed();renderTime();
   });
-  durI.addEventListener('change',()=>{durI.value=item.dur??60;});
+  durI.addEventListener('keydown',e=>{if(e.key==='Enter')durI.blur();});
+  // a mouse wheel over the field scrolls the sheet instead of stepping the minutes
+  durI.addEventListener('wheel',()=>{if(document.activeElement===durI)durI.blur();},{passive:true});
   // select the whole number on tap so it can be overwritten directly
   durI.addEventListener('focus',()=>setTimeout(()=>{try{durI.select();}catch(e){}},0));
   durI.addEventListener('mouseup',e=>e.preventDefault());
@@ -1146,7 +1158,7 @@ function renderItemSheet(){
     changed();renderTime();
   });
   // a cleared time (picker reset) just restores the current value
-  fixedI.addEventListener('change',()=>{if(!fixedI.value){fixedI.value=item.fixedStart||'';return;}item.fixedStart=fixedI.value;changed();renderTime();});
+  onTimeCommit(fixedI,()=>{if(!fixedI.value){fixedI.value=item.fixedStart||'';return;}if(fixedI.value===item.fixedStart)return;item.fixedStart=fixedI.value;changed();renderTime();});
   pinEnd.addEventListener('click',()=>{
     const r=calcTimes(day).find(x=>x.item.id===item.id);
     if(item.fixedEnd!=null){delete item.fixedEnd;if(r)item.dur=r.e-r.s;}
@@ -1154,7 +1166,7 @@ function renderItemSheet(){
     changed();renderTime();
   });
   // end time input: fixed end, or duration = end - start (an earlier end means past midnight)
-  endI.addEventListener('change',()=>{
+  onTimeCommit(endI,()=>{
     const r=calcTimes(day).find(x=>x.item.id===item.id);
     if(!endI.value){if(r)endI.value=mToT(r.e);return;}
     if(!r)return;
@@ -1214,7 +1226,7 @@ function openDaySheet(dayId){
   dd.value=day.date;ds.value=day.start||'';
   bindSwatches(box.querySelector('.tt-colors'),isColor(day.color)?day.color:TITLE_COLORS[0],c=>{day.color=c;saveData();refreshTL();});
   dd.addEventListener('change',()=>{if(dd.value){day.date=dd.value;saveData();refreshTL();}});
-  ds.addEventListener('change',()=>{day.start=ds.value||'';saveData();refreshTL();});
+  onTimeCommit(ds,()=>{day.start=ds.value||'';saveData();refreshTL();});
   box.querySelector('.ds-clear').addEventListener('click',()=>{ds.value='';day.start='';saveData();refreshTL();});
   const del=box.querySelector('.is-btn.del');
   if(del)del.addEventListener('click',()=>{
