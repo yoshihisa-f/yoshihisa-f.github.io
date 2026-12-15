@@ -86,6 +86,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .cb{flex-shrink:0;padding:7px 10px;border:1px solid var(--border2);border-radius:8px;background:#fff;font:inherit;font-size:13px;font-weight:700;color:var(--text);cursor:pointer;}
 .cb.pri{background:var(--accent);border-color:var(--accent);color:#fff;}
 .cb[hidden]{display:none;}
+.tb[hidden]{display:none!important;}
 .tools{flex-shrink:0;display:flex;gap:4px;overflow-x:auto;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--s2);border-top:1px solid var(--border);
   -webkit-overflow-scrolling:touch;scrollbar-width:none;}
 .tools::-webkit-scrollbar{display:none;}
@@ -262,7 +263,7 @@ let W=0,H=0,DPR=1;
 let ents=[];            // drawing
 let sel=new Set();      // selected ids
 let V={x:0,y:0,s:4};    // view: world centre & px per mm
-let opt={osnap:true,gsnap:false,ortho:false,grid:true,hand:'r'}; // hand: r = point shows up-left of the finger, l = up-right
+let opt={osnap:true,bgsnap:true,gsnap:false,ortho:false,grid:true,hand:'r'}; // hand: r = point shows up-left of the finger, l = up-right
 let undoS=[],redoS=[];
 let uid=1;
 // dimension text: size on screen (px) and decimals (also used for DXF)
@@ -632,6 +633,7 @@ const TOOLS=[
   ['|'],
   ['T:osnap','スナップ','<rect x="9" y="9" width="6" height="6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'],
   ['T:gsnap','グリッド','<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>'],
+  ['T:bgsnap','下絵吸着','<rect x="3" y="4" width="18" height="14" rx="1.5" stroke-dasharray="2.5 2"/><path d="M6 15l4-4 3 3 2-2 3 3"/><rect x="10" y="8" width="4" height="4" fill="currentColor" fill-opacity=".25"/>'],
 ];
 let T={name:'select',pts:[]};
 let hoverE=null; // shape under the mouse (select / erase)
@@ -642,7 +644,7 @@ function buildTools(){
   $('tools').innerHTML=TOOLS.map(t=>t[0]==='|'?'<div class="sep"></div>':
     `<button class="tb${t[0].startsWith('T:')?' tog':''}" data-t="${t[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg>${t[1]}</button>`).join('');
   const act=b=>{const t=b.dataset.t;
-    if(t.startsWith('T:')){const k=t.slice(2);opt[k]=!opt[k];save();updTools();draw();return;}
+    if(t.startsWith('T:')){const k=t.slice(2);opt[k]=!opt[k];save();updTools();draw();if(k==='bgsnap'){updBgMenu();flash(opt.bgsnap?'下絵へのスナップ：オン':'下絵へのスナップ：オフ');}return;}
     setTool(t);
     if(t==='cross')centerCross();
   };
@@ -1570,7 +1572,7 @@ function bgSet(o){ // o: {url, w, h, x?, y?, k?, op?}
   img.src=o.url;
 }
 function bgLoad(){try{const d=JSON.parse(localStorage.getItem(BGKEY)||'null');if(d&&d.url)bgSet(d);}catch(e){}}
-function updBgMenu(){$('bgB').hidden=!BG;
+function updBgMenu(){$('bgB').hidden=!BG;{const tb=document.querySelector('.tb[data-t="T:bgsnap"]');if(tb)tb.hidden=!BG;}
   $('bgSnapB').innerHTML='下絵へのスナップ：'+(opt.bgsnap===false?'オフ':'オン')+'<small>写真の線の端・角・円の中心に吸い付く</small>';}
 const bgW=(px,py)=>P(BG.x+px*BG.k,BG.y+(BG.h-py)*BG.k); // image px → world
 // detected shapes in world coordinates (cached until the photo is moved or rescaled)
@@ -2156,7 +2158,7 @@ document.querySelectorAll('#warpOv [data-w]').forEach(b=>b.onclick=()=>{const w=
   window.addEventListener('resize',()=>{if(WP)drawWarp();});}
 $('bgMask').addEventListener('click',e=>{if(e.target===$('bgMask'))$('bgMask').classList.remove('open');});
 document.querySelectorAll('#bgMask [data-b]').forEach(b=>b.onclick=()=>{const a=b.dataset.b;$('bgMask').classList.remove('open');if(!BG)return;
-  if(a==='snap'){opt.bgsnap=opt.bgsnap===false;save();updBgMenu();flash(opt.bgsnap?'下絵へのスナップ：オン':'下絵へのスナップ：オフ');}
+  if(a==='snap'){opt.bgsnap=opt.bgsnap===false;save();updBgMenu();updTools();flash(opt.bgsnap?'下絵へのスナップ：オン':'下絵へのスナップ：オフ');}
   if(a==='cal')setTool('bgcal');
   if(a==='move')setTool('bgmove');
   if(a==='del'&&confirm('下絵の写真を消しますか？')){BG=null;bgWorld=null;bgSave();updBgMenu();if(['trace','bgcal','bgmove'].includes(T.name))setTool('select');draw();}});
