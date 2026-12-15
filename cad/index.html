@@ -130,6 +130,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom));max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;}
 .sheet h3{font-size:14px;margin-bottom:10px;}
 .mi{display:block;width:100%;text-align:left;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);font:inherit;font-size:14px;margin-bottom:7px;cursor:pointer;color:var(--text);}
+.mi[hidden]{display:none;}
 .mi small{display:block;color:var(--muted);font-size:11px;margin-top:2px;}
 .mi.red{color:var(--red);}
 .stc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
@@ -261,6 +262,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   <button class="mi" data-a="save">DXFで保存<small>ほかのCADで開ける形式で書き出す</small></button>
   <button class="mi" data-a="png">画像で共有<small>図面をPNG画像にしてLINE・メールなどへ送る</small></button>
   <button class="mi" data-a="grid">グリッド表示 切替</button>
+  <button class="mi" data-a="gsnap" id="gsnapB">グリッド吸着</button>
   <button class="mi" data-a="hand" id="handB">タッチのずらし</button>
   <button class="mi" data-a="dimset">寸法の設定<small>寸法の文字の大きさ・小数点以下の桁数</small></button>
   <button class="mi" data-a="close">閉じる</button>
@@ -719,7 +721,6 @@ const TOOLS=[
   ['area','面積','<path d="M5 5h14v14H5z" fill="currentColor" fill-opacity=".18"/><path d="M9 15l6-6M12 15l3-3M9 12l3-3" stroke-width="1.3"/>'],
   ['|'],
   ['T:osnap','スナップ','<rect x="9" y="9" width="6" height="6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'],
-  ['T:gsnap','グリッド','<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>'],
   ['T:bgsnap','下絵吸着','<rect x="3" y="4" width="18" height="14" rx="1.5" stroke-dasharray="2.5 2"/><path d="M6 15l4-4 3 3 2-2 3 3"/><rect x="10" y="8" width="4" height="4" fill="currentColor" fill-opacity=".25"/>'],
 ];
 let T={name:'select',pts:[]};
@@ -2323,6 +2324,7 @@ $('kp').querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e
   if(k==='bs'){const s=a===z?Math.max(0,a-1):a;el.value=el.value.slice(0,s)+el.value.slice(z);el.setSelectionRange(s,s);updPrompt();draw();return;}
   el.value=el.value.slice(0,a)+k+el.value.slice(z);el.setSelectionRange(a+k.length,a+k.length);updPrompt();draw();
 }));
+function updGsnap(){$('gsnapB').innerHTML='グリッド吸着：'+(opt.gsnap?'オン':'オフ')+'<small>点をグリッドの目に吸い付ける（タップで切替）</small>';}
 function updHand(){$('handB').innerHTML='タッチのずらし：'+(opt.hand==='l'?'左手用':'右手用')+'<small>長押し・ドラッグ時、点を指の'+(opt.hand==='l'?'右':'左')+'50px・上40pxに出す（タップで切替）</small>';}
 updHand();
 $('menuB').onclick=()=>$('mask').classList.add('open');
@@ -2336,6 +2338,7 @@ document.querySelectorAll('.mi[data-a]').forEach(b=>b.onclick=()=>{
   if(a==='png')sharePNG();
   if(a==='save')saveDXF();
   if(a==='grid'){opt.grid=!opt.grid;save();draw();}
+  if(a==='gsnap'){opt.gsnap=!opt.gsnap;save();updGsnap();draw();flash(opt.gsnap?'グリッド吸着：オン':'グリッド吸着：オフ');}
   if(a==='dimset')openDimSet();
   if(a==='bg'){$('bgOp').value=Math.round((BG?BG.op:.45)*100);$('bgMask').classList.add('open');}
   if(a==='hand'){opt.hand=opt.hand==='l'?'r':'l';save();updHand();flash(opt.hand==='l'?'左手用：点は指の右上に出ます':'右手用：点は指の左上に出ます');}
@@ -2400,7 +2403,7 @@ if(matchMedia('(orientation:portrait) and (pointer:coarse)').matches){
   const r=$('rot');r.classList.add('show');
   const hide=()=>r.classList.remove('show');setTimeout(hide,3500);matchMedia('(orientation:landscape)').addEventListener('change',hide);
 }
-docsLoad();load();buildTools();setTool('select');updUndo();resize();bgLoad();updBgMenu();
+docsLoad();load();updGsnap();updHand();buildTools();setTool('select');updUndo();resize();bgLoad();updBgMenu();
 if(!ents.length)fit();
 </script>
 </body>
