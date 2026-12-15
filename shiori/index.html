@@ -1141,7 +1141,11 @@ function renderItemSheet(){
 
   nameI.addEventListener('input',()=>{item.n=nameI.value;changed();});
   subI.addEventListener('input',()=>{item.sub=subI.value;changed();});
-  // applied when the field is left (or Enter), not on every key: typing "90" no longer passes through 9 minutes
+  // while the end time is not fixed, the end time follows the minutes as they are typed
+  durI.addEventListener('input',()=>{
+    if(durI.value===''||item.fixedEnd!=null)return;
+    item.dur=Math.max(0,parseInt(durI.value)||0);changed();renderTime();
+  });
   durI.addEventListener('change',()=>{
     if(durI.value!=='')item.dur=Math.max(0,parseInt(durI.value)||0);
     durI.value=item.dur??60;changed();renderTime();
