@@ -1201,7 +1201,7 @@ function slotShape(c){
   }
   if(!(l>w))return null;
   const d=(l-w)/2,r=w/2,o=Math.min(Math.max(2,r*0.2),5);
-  return [...slotEnts(P(x-d,y),P(x+d,y),w),CL(x-l/2-o,y,x+l/2+o,y),CL(x-d,y-r-o,x-d,y+r+o),CL(x+d,y-r-o,x+d,y+r+o)];
+  return [...slotEnts(P(x-d,y),P(x+d,y),w),CL(x-l/2-o,y,x+l/2+o,y),CL(x,y-r-o,x,y+r+o)];
 }
 function openSlot(){
   const S=slotOpt();
