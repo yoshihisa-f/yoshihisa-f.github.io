@@ -505,7 +505,7 @@ function linkChips(item){
 const safeId=s=>/^[a-z0-9]+$/.test(String(s||''))?String(s):'';
 
 /* ─────────────── DATA ─────────────── */
-const data={title:'',days:[{id:'d1',date:todayStr(),start:'06:00',items:[]}]};
+const data={title:'',days:[{id:'d1',date:todayStr(),start:'',items:[]}]};
 
 const TITLE_COLORS=['#1a7fe8','#1a2333','#e8334a','#d95f1a','#d4900a','#18a85a','#0e9e8a','#6d52d4','#d6338a','#8a5a3c'];
 const isColor=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
@@ -1021,7 +1021,7 @@ const newItem=()=>({id:uid(),t:'event',n:'',dur:60,sub:'',memos:[],links:[]});
 function addDay(){
   const last=sortDays().pop();
   const nd=last&&last.date?nextDate(last.date):todayStr();
-  const day={id:uid(),date:nd,start:'06:00',items:[]};
+  const day={id:uid(),date:nd,start:'',items:[]};
   data.days.push(day);
   saveData(true);refreshTL();
   const sep=document.querySelector(`#tlC .day-sep[data-day-id="${day.id}"]`);
@@ -1533,7 +1533,7 @@ async function checkSharedHash(){
 
 function clearData(){
   if(!confirm('すべてのデータを削除しますか？'))return;
-  data.days=[{id:uid(),date:todayStr(),start:'06:00',items:[]}];
+  data.days=[{id:uid(),date:todayStr(),start:'',items:[]}];
   data.title='';delete data.titleColor;
   renderTitle();
   localStorage.setItem(STORE_KEY,JSON.stringify(data));
