@@ -67,7 +67,8 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #coord{position:absolute;right:8px;top:50px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:6px;pointer-events:none;}
 #stB{position:absolute;right:8px;top:6px;display:flex;align-items:center;gap:6px;border:1px solid var(--border2);background:rgba(255,255,255,.95);border-radius:8px;
   padding:7px 12px;font:inherit;font-size:13px;color:var(--text);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
-#stB svg{width:34px;height:12px;display:block;}
+#stB svg{width:40px;height:14px;display:block;}
+#stB{gap:0;} #stB::before{content:'\200b';width:0;}
 #fitb,#stB{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;}
 #fitb::after,#stB::after{content:'';position:absolute;inset:-8px;} /* larger touch area */
 #fitb:active,#stB:active{background:#dfe8f5;}
@@ -790,7 +791,7 @@ function buildTools(){
 function updTools(){
   $('tools').querySelectorAll('.tb').forEach(b=>{const t=b.dataset.t;b.classList.toggle('on',t.startsWith('T:')?!!opt[t.slice(2)]:t===T.name);});
   {const lt=ltOf(opt.lt),c=colOf(opt.col);
-    $('stB').innerHTML=`<svg viewBox="0 0 34 12" fill="none"><path d="M1 6h32" stroke="${c.c}" stroke-width="5" stroke-dasharray="${lt.d.map(x=>x/1.6).join(' ')}"/></svg>${c.n}・${lt.n}`;}
+    $('stB').innerHTML=`<svg viewBox="0 0 34 12" fill="none"><path d="M1 6h32" stroke="${c.c}" stroke-width="5" stroke-dasharray="${lt.d.map(x=>x/1.6).join(' ')}"/></svg>`;$('stB').title=$('stB').ariaLabel=`線：${c.n}・${lt.n}`;}
 }
 // dimension text size / decimals
 function openDimSet(){
