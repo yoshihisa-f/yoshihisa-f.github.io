@@ -231,6 +231,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 <div class="mask" id="bgMask"><div class="sheet">
   <h3>下絵の設定</h3>
   <button class="mi" data-b="cal">縮尺を合わせる<small>長さの分かる2点をタップして、実際の長さを入力</small></button>
+  <button class="mi" data-b="snap" id="bgSnapB">下絵へのスナップ</button>
   <button class="mi" data-b="move">下絵を移動<small>基点と移動先をタップ</small></button>
   <div class="mi bgop">下絵の濃さ<input type="range" id="bgOp" min="10" max="100" step="5"></div>
   <button class="mi" data-b="del">下絵を消す<small>描いた図形は残ります</small></button>
@@ -473,7 +474,7 @@ function snap(w,touch){
     const near=ents.filter(e=>e.t!=='dim'&&e.t!=='dimd'&&e.t!=='dima'&&entDist(w,e)<tol*3);
     near.forEach(e=>snapCands(e).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best=c;}}));
     // the photo underlay: detected lines and circles snap like shapes
-    const bn=bgNear(w,tol*3);bn.forEach(e=>snapCands(e).forEach(c=>{const d=dist(c,w);if(d<bd*0.999){bd=d;best=c;}}));
+    const bn=opt.bgsnap===false?[]:bgNear(w,tol*3);bn.forEach(e=>snapCands(e).forEach(c=>{const d=dist(c,w);if(d<bd*0.999){bd=d;best=c;}}));
     const ps=near.flatMap(prims).concat(bn.flatMap(prims));
     for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)inter(ps[i],ps[j]).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best={...c,k:'int'};}});
     // line end point: tangent points from the start point to nearby circles/arcs
@@ -517,7 +518,7 @@ function snap(w,touch){
     if(bq)return {...bq,k:'tan'};
   }
   // on a detected line / circle of the photo
-  if(opt.osnap){let bq=null,bdq=tol;bgNear(w,tol).forEach(e=>prims(e).forEach(q=>{let c;
+  if(opt.osnap&&opt.bgsnap!==false){let bq=null,bdq=tol;bgNear(w,tol).forEach(e=>prims(e).forEach(q=>{let c;
       if(q.k==='s')c=projSeg(w,q.a,q.b);else{const a=Math.atan2(w.y-q.c.y,w.x-q.c.x);c=P(q.c.x+q.r*Math.cos(a),q.c.y+q.r*Math.sin(a));}
       const d=dist(c,w);if(d<bdq){bdq=d;bq=c;}}));
     if(bq)return {x:bq.x,y:bq.y,k:'on'};}
@@ -1569,7 +1570,8 @@ function bgSet(o){ // o: {url, w, h, x?, y?, k?, op?}
   img.src=o.url;
 }
 function bgLoad(){try{const d=JSON.parse(localStorage.getItem(BGKEY)||'null');if(d&&d.url)bgSet(d);}catch(e){}}
-function updBgMenu(){$('bgB').hidden=!BG;}
+function updBgMenu(){$('bgB').hidden=!BG;
+  $('bgSnapB').innerHTML='下絵へのスナップ：'+(opt.bgsnap===false?'オフ':'オン')+'<small>写真の線の端・角・円の中心に吸い付く</small>';}
 const bgW=(px,py)=>P(BG.x+px*BG.k,BG.y+(BG.h-py)*BG.k); // image px → world
 // detected shapes in world coordinates (cached until the photo is moved or rescaled)
 function bgPrims(){
@@ -2154,6 +2156,7 @@ document.querySelectorAll('#warpOv [data-w]').forEach(b=>b.onclick=()=>{const w=
   window.addEventListener('resize',()=>{if(WP)drawWarp();});}
 $('bgMask').addEventListener('click',e=>{if(e.target===$('bgMask'))$('bgMask').classList.remove('open');});
 document.querySelectorAll('#bgMask [data-b]').forEach(b=>b.onclick=()=>{const a=b.dataset.b;$('bgMask').classList.remove('open');if(!BG)return;
+  if(a==='snap'){opt.bgsnap=opt.bgsnap===false;save();updBgMenu();flash(opt.bgsnap?'下絵へのスナップ：オン':'下絵へのスナップ：オフ');}
   if(a==='cal')setTool('bgcal');
   if(a==='move')setTool('bgmove');
   if(a==='del'&&confirm('下絵の写真を消しますか？')){BG=null;bgWorld=null;bgSave();updBgMenu();if(['trace','bgcal','bgmove'].includes(T.name))setTool('select');draw();}});
