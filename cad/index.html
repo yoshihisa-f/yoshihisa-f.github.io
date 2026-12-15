@@ -743,7 +743,7 @@ const TOOLS=[
   ['line','線','<path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/>'],
   ['offset','平行線','<path d="M4 16L16 4M8 20L20 8"/>'],
   ['rect','長方形','<rect x="4" y="6" width="16" height="12" rx="1"/>'],
-  ['slot','長穴','<path d="M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7z"/><circle cx="8" cy="12" r="1" fill="currentColor"/><circle cx="16" cy="12" r="1" fill="currentColor"/>'],
+  ['slot','長穴','<path d="M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7z"/>'],
   ['circle','円','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'],
   ['arc','円弧','<path d="M4 18a10 10 0 0 1 16 0"/>'],
   ['erase','削除','<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/><path d="M10.5 11v5.5M13.5 11v5.5"/>'],
@@ -837,7 +837,7 @@ function updPrompt(){
     rect:n?'対角をタップ／@幅,高さ':(rectCorner()?`角${rectCorner()}：1つ目の角をタップ（0で角なし）`:'1つ目の角をタップ（R5・C2 で角付き）'),
     slot:(S=>S.dd?`二面幅 φ${fmt(S.l,3)}×${fmt(S.w,3)}：中心をタップ`:`長穴 幅${fmt(S.w,3)}×長さ${fmt(S.l,3)}：中心をタップ`)(slotOpt())+'<button class="pb" id="slotEd">寸法</button>',
     arrc:`円周配列 ${T.arr?T.arr.n:''}個：回転の中心をタップ`,
-    circle:n?'直径を入力／円周をタップ':'中心をタップ',
+    circle:n?'直径を入力／円周をタップ':circD()?`φ${fmt(circD(),3)}：タップで配置（取消で解除）`:'直径を入力してタップで配置／中心をタップ',
     arc:opt.arcT?['接線：1つ目（始点側）の線・円・円弧／点をタップ','2つ目（通過側）の線・円・円弧／点をタップ','3つ目（終点側）の線・円・円弧／点をタップ'][n]:n?(T.atan?'終点をタップ（線・円で接線）':n===1?'2点目をタップ（通過点 or 終点）':'3点目（終点）をタップ／Rを入力（2点目が終点）'):'始点をタップ（線・円上で接線）',
     text:'文字の位置をタップ',
     cross:`タップで十字を追加（大きさ${fmt(crossSize,3)}）`,
@@ -904,7 +904,9 @@ function point(p){ // a point was entered (tap or typed)
     case 'arrc':
       arrayCirc(p);return;
     case 'circle':
-      if(!n){T.pts.push(p);break;}
+      if(!n){const d=circD();
+        if(d){T.d=d;$('cin').value='';snapshot();add({t:'circle',cx:p.x,cy:p.y,r:d/2});save();break;} // diameter given: each tap places one
+        T.pts.push(p);break;}
       makeCircle(dist(T.pts[0],p));break;
     case 'arc':
       if(opt.arcT){T.pts.push({x:p.x,y:p.y,c:p.k==='tobj'?p.c:{k:'p',p:P(p.x,p.y)}});
@@ -1275,6 +1277,9 @@ function arrayCirc(c){
   for(let i=1;i<A.n;i++){const f=fRot(c,st*i);list.forEach(e=>add(xform(e,f)));}
   save();setTool('select');flash(`${A.n-1}組コピーしました`);
 }
+// diameter for placing circles by a tap: the number in the box (φ10, R5 also), else the last one used
+function circD(){const m=calcStr($('cin').value.trim()).match(/^([dDφΦrR]?)\s*(\d*\.?\d+)$/);
+  if(m&&+m[2]>0)return /[rR]/.test(m[1])?2*m[2]:+m[2];return T.d||null;}
 function makeCircle(r){if(!(r>0))return;snapshot();add({t:'circle',cx:T.pts[0].x,cy:T.pts[0].y,r});save();T.pts=[];lastPt=null;updPrompt();refresh();}
 function scaleBy(k){if(!(k>0)){flash('倍率は0より大きい数で入力してください');return;}snapshot();applySel(fScale(T.pts[0],k),false,false,k);$('cin').value='';setTool('select');}
 // factor typed in the number box: 2, 0.5, 1/2, ×3 …
@@ -1506,6 +1511,7 @@ function pick(p,filter){
   return best;
 }
 function cancel(){
+  if(T.name==='circle'&&T.d&&!T.pts.length){T.d=null;$('cin').value='';updPrompt();refresh();return;}
   if(T.pts.length||T.ent||T.s1){T.pts=[];T.ent=null;T.tan=null;T.per=null;T.atan=null;T.s1=T.s2=null;lastPt=null;updPrompt();refresh();return;}
   if(T.name!=='select'){setTool('select');return;}
   sel.clear();refresh();
@@ -1528,6 +1534,7 @@ function typed(str){
   if(T.name==='rect'&&!n&&(m=s.match(new RegExp('^([rRcC]?)\\s*'+N+'$')))){const v=Math.abs(+m[2]);
     if(v>0&&m[1]){opt.rectC=m[1].toUpperCase()+fmt(v,3).replace(/,/g,'');}else delete opt.rectC;save();updPrompt();return;}
   if(T.name==='offset'&&(m=s.match(new RegExp('^'+N+'$')))){const v=Math.abs(+m[1]);if(v>0){T.dist=v;updPrompt();draw();}return;}
+  if(T.name==='circle'&&!n&&(m=s.match(new RegExp('^([dDφΦrR]?)\\s*'+N+'$')))){const v=Math.abs(+m[2]);if(v>0){T.d=/[rR]/.test(m[1])?2*v:v;updPrompt();draw();}return;}
   if(T.name==='circle'&&n===1){
     if(m=s.match(new RegExp('^[dDφΦ]\\s*'+N+'$'))){makeCircle(Math.abs(+m[1])/2);return;}
     if(m=s.match(new RegExp('^[rR]\\s*'+N+'$'))){makeCircle(Math.abs(+m[1]));return;}
@@ -1605,6 +1612,7 @@ function draw(){
     if(T.name==='rect'&&pts.length){const a=pts[0],r=rectEnts(a,c)||[{t:'poly',closed:true,pts:[[a.x,a.y],[c.x,a.y],[c.x,c.y],[a.x,c.y]]}];r.forEach(pv);}
     if(T.name==='slot'){const l=slotShape(c);if(l)l.forEach(pv);}
     if(T.name==='arrc'&&T.arr){const st=arrStep(T.arr),sl=ents.filter(e=>sel.has(e.id));for(let i=1;i<T.arr.n&&i<200;i++){const f=fRot(c,st*i);sl.forEach(e=>pv(xform(e,f)));}}
+    if(T.name==='circle'&&!pts.length&&circD())pv({t:'circle',cx:c.x,cy:c.y,r:circD()/2});
     if(T.name==='circle'&&pts.length)pv({t:'circle',cx:pts[0].x,cy:pts[0].y,r:dist(pts[0],c)});
     if(T.name==='dimd'&&T.ent)drawEnt(dimdAt(T.ent,c),col,1);
     if(T.name==='dimpos'&&T.ent)drawEnt(dimMoved(T.ent,c),col,1);
