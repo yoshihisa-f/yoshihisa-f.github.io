@@ -2420,8 +2420,10 @@ window.addEventListener('scroll',()=>{if(window.scrollX||window.scrollY)window.s
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(resize,50));
 // start in landscape where the browser allows it (iPhone Safari does not); otherwise hint once
 try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
-if(matchMedia('(orientation:portrait) and (pointer:coarse)').matches){
-  const r=$('rot');r.classList.add('show');
+// hint shown once only (the first portrait start); a tap anywhere also hides it
+if(matchMedia('(orientation:portrait) and (pointer:coarse)').matches&&!localStorage.getItem('cad_rot_seen')){
+  try{localStorage.setItem('cad_rot_seen','1');}catch(e){}
+  const r=$('rot');r.classList.add('show');document.addEventListener('pointerdown',()=>r.classList.remove('show'),{once:true,capture:true});
   const hide=()=>r.classList.remove('show');setTimeout(hide,3500);matchMedia('(orientation:landscape)').addEventListener('change',hide);
 }
 docsLoad();load();updGsnap();updGrid();updHand();buildTools();setTool('select');updUndo();resize();bgLoad();updBgMenu();
