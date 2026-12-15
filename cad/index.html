@@ -151,6 +151,10 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .dl button.red{color:var(--red);}
 .af{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
 .af label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px;}
+.af .ck{grid-column:1/-1;flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--text);}
+.af .ck input{width:20px;height:20px;padding:0;}
+.pb{margin-left:6px;font:inherit;font-size:12px;padding:1px 8px;border:1px solid var(--accent);color:var(--accent);background:#fff;border-radius:6px;cursor:pointer;}
+.calc{margin-right:6px;color:var(--accent);font-weight:700;}
 .af input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;width:100%;box-sizing:border-box;}
 .af p{grid-column:1/-1;font-size:11px;color:var(--muted);margin:0;}
 /* landscape: tools in a left column, slim header */
@@ -193,15 +197,16 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #rot.show{opacity:1;}
 #rot svg{width:34px;height:34px;display:block;margin:0 auto 4px;}
 /* numeric keypad (touch devices) */
-#kp{display:none;flex-shrink:0;grid-template-columns:repeat(4,1fr);gap:5px;padding:5px 6px;background:var(--s2);border-top:1px solid var(--border);}
+#kp{display:none;flex-shrink:0;grid-template-columns:repeat(5,1fr);gap:5px;padding:5px 6px;background:var(--s2);border-top:1px solid var(--border);}
 #kp.open{display:grid;}
 #kp button{height:38px;border:1px solid var(--border2);border-radius:8px;background:#fff;font:inherit;font-size:18px;font-weight:500;color:var(--text);
   touch-action:manipulation;cursor:pointer;}
 #kp button:active{background:#dfe8f5;}
 #kp .fn{font-size:13px;background:#eef1f6;}
-#kp .ok{grid-column:span 2;background:var(--accent);border-color:var(--accent);color:#fff;font-size:15px;font-weight:700;}
+#kp .op{background:#f4f7fb;color:var(--accent);}
+#kp .ok{background:var(--accent);border-color:var(--accent);color:#fff;font-size:15px;font-weight:700;}
 @media (orientation:landscape) and (max-height:560px){
-  #kp{position:fixed;z-index:10;right:calc(6px + env(safe-area-inset-right));bottom:calc(44px + env(safe-area-inset-bottom)*.5);width:236px;
+  #kp{position:fixed;z-index:10;right:calc(6px + env(safe-area-inset-right));bottom:calc(44px + env(safe-area-inset-bottom)*.5);width:290px;
     gap:4px;padding:6px;border:1px solid var(--border2);border-radius:12px;box-shadow:0 4px 16px rgba(26,35,51,.2);}
   #kp button{height:33px;font-size:16px;}
 }
@@ -235,11 +240,11 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   </div>
 </div>
 <div id="kp">
-  <button>7</button><button>8</button><button>9</button><button class="fn" data-k="bs">⌫</button>
-  <button>4</button><button>5</button><button>6</button><button>,</button>
-  <button>1</button><button>2</button><button>3</button><button>@</button>
-  <button>0</button><button>.</button><button data-k="-">−</button><button>&lt;</button>
-  <button class="fn" data-k="abc">ABC</button><button class="fn" data-k="close">閉じる</button><button class="ok" data-k="ok">確定</button>
+  <button>7</button><button>8</button><button>9</button><button class="op">÷</button><button class="fn" data-k="bs">⌫</button>
+  <button>4</button><button>5</button><button>6</button><button class="op">×</button><button>,</button>
+  <button>1</button><button>2</button><button>3</button><button class="op" data-k="-">−</button><button>@</button>
+  <button>0</button><button>.</button><button class="op" data-k="+">+</button><button class="op" data-k="dms" title="度・分・秒">°′″</button><button>&lt;</button>
+  <button class="op">(</button><button class="op">)</button><button class="fn" data-k="abc">ABC</button><button class="fn" data-k="close">閉じる</button><button class="ok" data-k="ok">確定</button>
 </div>
 <div class="tools" id="tools"></div>
 <div id="pressOv"><div id="pressWrap"><iframe id="pressFr" title="プレス計算"></iframe></div></div>
@@ -290,6 +295,35 @@ const DIM_FS=[{v:10,n:'小',h:1.8},{v:13,n:'中',h:2.5},{v:16,n:'大',h:3.5},{v:
 const dimFs=()=>opt.dimFs||13,dimDp=()=>opt.dimDp??2,dimH=()=>(DIM_FS.find(f=>f.v===dimFs())||DIM_FS[1]).h,fmtD=v=>fmt(v,dimDp());
 const fmt=(v,d=2)=>{if(!isFinite(v))return '–';const r=Math.round(v*10**d)/10**d;return (Object.is(r,-0)?0:r).toLocaleString('ja-JP',{maximumFractionDigits:d});};
 const num=s=>{const n=parseFloat(String(s).trim());return isFinite(n)?n:NaN;};
+/* ── typed numbers: arithmetic (+ − × ÷ and brackets) and 度分秒 angles ── */
+// full-width and Japanese marks to plain ones
+const normNum=s=>String(s).replace(/[０-９．－＋＊／（），＠＜]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
+  .replace(/[−ー―]/g,'-').replace(/[度º]/g,'°').replace(/[分']/g,'′').replace(/[秒"]/g,'″').replace(/[xX]/g,'*');
+// value of an expression such as 12+3*2, (40-8)/2, 30°15′20″ (to degrees); NaN when it cannot be read
+function calc(str){
+  const s=normNum(str).replace(/\s+/g,'');if(!s)return NaN;let i=0;
+  const numAt=()=>{const m=s.slice(i).match(/^\d*\.?\d+/);if(!m)return null;i+=m[0].length;return +m[0];};
+  const prim=()=>{
+    if(s[i]==='('){i++;const v=expr();if(s[i]!==')')throw 0;i++;return v;}
+    const n=numAt();if(n==null)throw 0;
+    if(s[i]==='°'){i++;let v=n;const j=i,m=numAt();if(m!=null){if(s[i]==='′'){i++;v+=m/60;const j2=i,q=numAt();if(q!=null){if(s[i]==='″'){i++;v+=q/3600;}else i=j2;}}
+      else if(s[i]==='″'){i++;v+=m/3600;}else i=j;}return v;}
+    if(s[i]==='′'){i++;let v=n/60;const j=i,q=numAt();if(q!=null){if(s[i]==='″'){i++;v+=q/3600;}else i=j;}return v;}
+    if(s[i]==='″'){i++;return n/3600;}
+    return n;};
+  const un=()=>{if(s[i]==='-'){i++;return -un();}if(s[i]==='+'){i++;return un();}return prim();};
+  const term=()=>{let v=un();while(s[i]&&'*/×÷'.includes(s[i])){const o=s[i++],t=un();v=o==='*'||o==='×'?v*t:v/t;}return v;};
+  const expr=()=>{let v=term();while(s[i]==='+'||s[i]==='-'){const o=s[i++],t=term();v=o==='+'?v+t:v-t;}return v;};
+  try{const v=expr();return i===s.length&&isFinite(v)?v:NaN;}catch(e){return NaN;}
+}
+const fmtN=v=>String(+v.toPrecision(12));
+// a typed command with each number part worked out: "R3+2" → "R5", "@10*2,5" → "@20,5", "30<45°30′" → "30<45.5"
+function calcStr(str){
+  return normNum(str).replace(/[\d.()+\-*/×÷°′″]+/g,seg=>{if(/^-?\d*\.?\d+$/.test(seg))return seg;const v=calc(seg);return isFinite(v)?fmtN(v):seg;});
+}
+// degrees → 度分秒
+function dms(d){const sg=d<0?'-':'',a=Math.abs(d);let D=Math.floor(a),M=Math.floor((a-D)*60),S=+(((a-D)*60-M)*60).toFixed(2);
+  if(S>=60){S=0;M++;}if(M>=60){M=0;D++;}return `${sg}${D}°${M}′`+(S?`${S}″`:'');}
 
 function load(){
   try{const d=JSON.parse(localStorage.getItem(KEY)||'null');
@@ -375,6 +409,8 @@ function undo(){if(!undoS.length)return;redoS.push(JSON.stringify(ents));ents=JS
 function redo(){if(!redoS.length)return;undoS.push(JSON.stringify(ents));ents=JSON.parse(redoS.pop());sel.clear();save();updUndo();refresh();}
 function updUndo(){$('undoB').disabled=!undoS.length;$('redoB').disabled=!redoS.length;}
 // raw: keep e as it is (file import). Otherwise a newly drawn line / circle / arc gets the current line colour & type
+// outline geometry for area / weight / press (centre lines are not part of the part)
+const isGeo=e=>['line','poly','circle','arc'].includes(e.t)&&e.lt!=='ce';
 function add(e,raw){
   if(!raw&&e.id==null&&!e.col&&!e.lt&&['line','poly','circle','arc'].includes(e.t)){if(opt.col)e.col=opt.col;if(opt.lt)e.lt=opt.lt;}
   e.id=uid++;ents.push(e);return e;}
@@ -738,6 +774,7 @@ function buildTools(){
     if(t.startsWith('T:')){const k=t.slice(2);opt[k]=!opt[k];save();updTools();draw();if(k==='bgsnap'){updBgMenu();flash(opt.bgsnap?'下絵へのスナップ：オン':'下絵へのスナップ：オフ');}return;}
     setTool(t);
     if(t==='cross')centerCross();
+    if(t==='slot')openSlot();
   };
   // react on finger lift even if the finger slid a little (a plain click is dropped by iOS when the finger moves)
   let pd=null;
@@ -796,7 +833,7 @@ function updPrompt(){
     erase:'タップで削除・ドラッグで範囲削除（左へは触れたものも）',
     line:n?(T.tan?'接線が通る点をタップ':T.per&&lineAng()==null?'垂直線の終点をタップ／長さを入力':lineAng()!=null&&!$('lenIn').value.trim()?`角度${fmt(lineAng()*180/Math.PI,2)}°固定：長さはタップ`:'終点をタップ／長さ・角度を入力'):'始点をタップ（円で接線・線で垂直）',
     rect:n?'対角をタップ／@幅,高さ':(rectCorner()?`角${rectCorner()}：1つ目の角をタップ（0で角なし）`:'1つ目の角をタップ（R5・C2 で角付き）'),
-    slot:[`長穴：1つ目の円の中心をタップ`,'2つ目の中心をタップ／中心間の長さ',`幅を入力${opt.slotW?'（前回 '+fmt(opt.slotW,3)+'）':''}／幅の位置をタップ`][n],
+    slot:(S=>S.dd?`二面幅 φ${fmt(S.l,3)}×${fmt(S.w,3)}：中心をタップ`:`長穴 幅${fmt(S.w,3)}×長さ${fmt(S.l,3)}：中心をタップ`)(slotOpt())+'<button class="pb" id="slotEd">寸法</button>',
     arrc:`円周配列 ${T.arr?T.arr.n:''}個：回転の中心をタップ`,
     circle:n?'直径を入力／円周をタップ':'中心をタップ',
     arc:n?(T.atan?'終点をタップ（線・円で接線）':n===1?'2点目をタップ（通過点 or 終点）':'3点目（終点）をタップ／Rを入力（2点目が終点）'):'始点をタップ（線・円上で接線）',
@@ -820,7 +857,8 @@ function updPrompt(){
     mirror:n?'対称軸の2点目をタップ':'対称軸の1点目をタップ',
   };
   p=H[T.name]||'';
-  $('prompt').innerHTML=p;
+  const ch=calcHint();
+  $('prompt').innerHTML=(ch?`<span class="calc">${ch}</span>`:'')+p;
   const la=T.name==='line'&&n>0;
   // tools that take no typed value: no number box (select: no bar at all, ✕ on the selection panel clears it)
   const noIn=['select','erase','corner','trimkeep','trimdel','dimd','dima','area','trace','dimpos'].includes(T.name);
@@ -828,6 +866,20 @@ function updPrompt(){
   document.querySelector('.cmd').classList.toggle('noin',noIn);
   $('dimK').hidden=T.name!=='dim';
   $('dimK').textContent={a:'平行',h:'水平',v:'垂直'}[dimKind];
+}
+// what the number being typed works out to (sums, and 度分秒 ↔ degrees for angles), shown before the prompt
+function calcHint(){
+  const ids=['cin','lenIn','angIn'].filter(id=>{const e=$(id);return e&&!e.hidden&&e.offsetParent!==null&&e.value.trim();});
+  if(!ids.length)return '';
+  const a=document.activeElement,id=a&&ids.includes(a.id)?a.id:ids[0];
+  const v=normNum($(id).value).trim(),c=calcStr(v);
+  if(/[+*/×÷()°′″]|\d-/.test(c))return ''; // not readable yet
+  const ang=id==='angIn'||(T.name==='rotate'&&T.pts.length===1);
+  const pm=c.match(/<\s*(-?\d*\.?\d+)$/),deg=ang&&/^-?\d*\.?\d+$/.test(c)?+c:pm?+pm[1]:null;
+  const src=ang?v:pm?v.slice(v.indexOf('<')+1):'';
+  let h=c!==v?'= '+c+(ang&&/[°′″]/.test(v)?'°':''):'';
+  if(deg!=null&&!/[°′″]/.test(src)&&Math.abs(deg%1)>1e-9)h=(h?h+' ':'= ')+dms(deg).replace(/^/,ang?'':'∠');
+  return h;
 }
 let crossSize=10,filletR=5,chamferC=1;
 function point(p){ // a point was entered (tap or typed)
@@ -843,10 +895,9 @@ function point(p){ // a point was entered (tap or typed)
       if(!n){T.pts.push(p);break;}
       if(Math.abs(p.x-T.pts[0].x)<1e-9||Math.abs(p.y-T.pts[0].y)<1e-9)return;
       {const r=rectEnts(T.pts[0],p);if(!r){flash('角のR・Cが大きすぎます');return;}snapshot();r.forEach(e=>add(e));}save();T.pts=[];break;
-    case 'slot':
-      if(!n){T.pts.push(P(p.x,p.y));break;}
-      if(n===1){if(dist(T.pts[0],p)<1e-9)return;T.pts.push(P(p.x,p.y));break;}
-      makeSlot(2*distLine(p,T.pts[0],T.pts[1]));return;
+    case 'slot':{
+      const l=slotShape(p);if(!l){openSlot();return;}
+      snapshot();l.forEach(e=>add(e,e.lt==='ce'));save();lastPt=P(p.x,p.y);break;}
     case 'arrc':
       arrayCirc(p);return;
     case 'circle':
@@ -1126,7 +1177,6 @@ function rectEnts(a,c){
   return [...L(x1+v,y1,x2-v,y1),...L(x2,y1+v,x2,y2-v),...L(x2-v,y2,x1+v,y2),...L(x1,y2-v,x1,y1+v),
     A(x2-v,y1+v,-Math.PI/2),A(x2-v,y2-v,0),A(x1+v,y2-v,Math.PI/2),A(x1+v,y1+v,Math.PI)];
 }
-const distLine=(p,a,b)=>dist(p,footLine(p,a,b));
 // slot (長穴) with its two end centres a, b and width w: two lines and two half circles (read as 長穴 by the press calculator)
 function slotEnts(a,b,w){
   const L=dist(a,b),r=w/2;if(L<1e-9||!(r>0))return null;
@@ -1134,8 +1184,43 @@ function slotEnts(a,b,w){
   return [{t:'line',x1:a.x+nx,y1:a.y+ny,x2:b.x+nx,y2:b.y+ny},{t:'line',x1:b.x-nx,y1:b.y-ny,x2:a.x-nx,y2:a.y-ny},
     {t:'arc',cx:b.x,cy:b.y,r,a0:normA(an-Math.PI/2),a1:normA(an+Math.PI/2)},{t:'arc',cx:a.x,cy:a.y,r,a0:normA(an+Math.PI/2),a1:normA(an+3*Math.PI/2)}];
 }
-function makeSlot(w){const l=slotEnts(T.pts[0],T.pts[1],w);if(!l){flash('幅を正しく入力してください');return;}
-  snapshot();l.forEach(e=>add(e));opt.slotW=w;save();T.pts=[];lastPt=null;$('cin').value='';updPrompt();refresh();}
+// 中心線 (yellow one-dot chain line)
+const CL=(x1,y1,x2,y2)=>({t:'line',x1,y1,x2,y2,lt:'ce',col:'y'});
+const SLOTDEF={w:10,l:30,dd:false};
+const slotOpt=()=>({...SLOTDEF,...(opt.slot||{})});
+// 長穴 (horizontal, w wide, l long overall) or 二面幅 (circle of diameter l cut by two flats w apart), centred on c, with centre lines
+function slotShape(c){
+  const {w,l,dd}=slotOpt(),x=c.x,y=c.y;
+  if(!(w>0&&l>0))return null;
+  if(dd){
+    if(!(w<l))return null;
+    const R=l/2,h=w/2,x0=Math.sqrt(R*R-h*h),a=Math.asin(h/R),o=Math.min(Math.max(2,R*0.2),5);
+    return [{t:'line',x1:x-x0,y1:y+h,x2:x+x0,y2:y+h},{t:'line',x1:x+x0,y1:y-h,x2:x-x0,y2:y-h},
+      {t:'arc',cx:x,cy:y,r:R,a0:normA(-a),a1:normA(a)},{t:'arc',cx:x,cy:y,r:R,a0:normA(Math.PI-a),a1:normA(Math.PI+a)},
+      CL(x-R-o,y,x+R+o,y),CL(x,y-h-o,x,y+h+o)];
+  }
+  if(!(l>w))return null;
+  const d=(l-w)/2,r=w/2,o=Math.min(Math.max(2,r*0.2),5);
+  return [...slotEnts(P(x-d,y),P(x+d,y),w),CL(x-l/2-o,y,x+l/2+o,y),CL(x-d,y-r-o,x-d,y+r+o),CL(x+d,y-r-o,x+d,y+r+o)];
+}
+function openSlot(){
+  const S=slotOpt();
+  const f=(k,l,v)=>`<label>${l}<input data-k="${k}" type="text" inputmode="decimal" value="${v}"></label>`;
+  $('stSheet').innerHTML=`<h3>${S.dd?'二面幅カット':'長穴'}</h3><div class="af">${S.dd?f('l','円の直径',S.l)+f('w','二面幅',S.w):f('w','幅',S.w)+f('l','長さ（全長）',S.l)}
+    <label class="ck"><input type="checkbox" id="slotDD"${S.dd?' checked':''}>二面幅カット（円を平行な2面で切る）</label>
+    <p>${S.dd?'円の直径と、平行な2面の間の距離を入れます。':'穴の幅と、両端の円弧を含めた全長を入れます。'}横向きに描くので、角度はあとで回転してください。黄色の中心線も一緒に描きます。OKのあと中心をタップします。</p></div>`+
+    `<button class="mi" data-m="ok" style="background:var(--accent);color:#fff;border-color:var(--accent);text-align:center">OK</button><button class="mi" data-m="close">閉じる</button>`;
+  const read=()=>{$('stSheet').querySelectorAll('.af input[data-k]').forEach(i=>{const v=calc(i.value);if(isFinite(v))S[i.dataset.k]=Math.abs(v);});S.dd=$('slotDD').checked;};
+  $('slotDD').onchange=()=>{read();opt.slot=S;save();openSlot();};
+  $('stSheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.m==='close'){$('stMask').classList.remove('open');if(T.name==='slot'&&!opt.slot)setTool('select');return;}
+    read();
+    if(!(S.w>0&&S.l>0)){alert('寸法を入れてください');return;}
+    if(S.dd&&!(S.w<S.l)){alert('二面幅は円の直径より小さくしてください');return;}
+    if(!S.dd&&!(S.l>S.w)){alert('長さ（全長）は幅より大きくしてください');return;}
+    opt.slot=S;save();$('stMask').classList.remove('open');updPrompt();refresh();});
+  $('stMask').classList.add('open');
+}
 // 中心線: a cross of one-dot chain lines through each selected circle / arc, sticking out a little past it
 function centerLines(list){
   const cs=list.filter(e=>e.t==='circle'||e.t==='arc');
@@ -1143,8 +1228,8 @@ function centerLines(list){
     Math.abs(Math.hypot(e.x2-e.x1,e.y2-e.y1)-2*L)<1e-6&&(h?Math.abs(e.y1-e.y2)<1e-9:Math.abs(e.x1-e.x2)<1e-9));
   let n=0;snapshot();
   cs.forEach(c=>{const L=c.r+Math.min(Math.max(2,c.r*0.2),5);
-    if(!has(c,true,L)){add({t:'line',x1:c.cx-L,y1:c.cy,x2:c.cx+L,y2:c.cy,lt:'ce',...(opt.col?{col:opt.col}:{})},true);n++;}
-    if(!has(c,false,L)){add({t:'line',x1:c.cx,y1:c.cy-L,x2:c.cx,y2:c.cy+L,lt:'ce',...(opt.col?{col:opt.col}:{})},true);n++;}});
+    if(!has(c,true,L)){add(CL(c.cx-L,c.cy,c.cx+L,c.cy),true);n++;}
+    if(!has(c,false,L)){add(CL(c.cx,c.cy-L,c.cx,c.cy+L),true);n++;}});
   if(!n){undoS.pop();updUndo();flash('中心線はもう描いてあります');return;}
   save();refresh();flash(`中心線を描きました（${cs.length}個の円）`);
 }
@@ -1157,7 +1242,7 @@ function openArray(){
       <p>個数は元の図形を含めた数。ピッチをマイナスにすると左・下へ並びます。</p></div>`:
       `<div class="af">${f('n','個数',A.n)}${f('ang','全体の角度（°）',A.ang)}<p>個数は元を含めた数。360°なら等分、それ以外は両端を含めてその角度に並べます（反時計回り、マイナスで時計回り）。OKのあと回転の中心をタップします。</p></div>`)+
     `<button class="mi" data-m="ok" style="background:var(--accent);color:#fff;border-color:var(--accent);text-align:center">OK</button><button class="mi" data-m="close">閉じる</button>`;
-  const read=()=>{$('stSheet').querySelectorAll('.af input').forEach(i=>{const v=num(i.value.replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)));if(isFinite(v))A[i.dataset.k]=v;});};
+  const read=()=>{$('stSheet').querySelectorAll('.af input').forEach(i=>{const v=calc(i.value);if(isFinite(v))A[i.dataset.k]=v;});};
   $('stSheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;
     if(m==='close'){$('stMask').classList.remove('open');return;}
     read();
@@ -1187,7 +1272,7 @@ function arrayCirc(c){
 function makeCircle(r){if(!(r>0))return;snapshot();add({t:'circle',cx:T.pts[0].x,cy:T.pts[0].y,r});save();T.pts=[];lastPt=null;updPrompt();refresh();}
 function scaleBy(k){if(!(k>0)){flash('倍率は0より大きい数で入力してください');return;}snapshot();applySel(fScale(T.pts[0],k),false,false,k);$('cin').value='';setTool('select');}
 // factor typed in the number box: 2, 0.5, 1/2, ×3 …
-function scaleIn(str){const t=(str??$('cin').value).trim().replace(/[０-９．／]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/^[x×*]/i,'');
+function scaleIn(str){const t=normNum(str??$('cin').value).trim().replace(/^[×*]/,'').replace(/^.+$/,calcStr);
   let m=t.match(/^(\d*\.?\d+)\s*\/\s*(\d*\.?\d+)$/);if(m)return +m[1]/+m[2];m=t.match(/^(\d*\.?\d+)$/);return m?+m[1]:null;}
 function rotateBy(a){snapshot();applySel(fRot(T.pts[0],a),false);setTool('select');}
 function arc3(a,b,c){
@@ -1205,7 +1290,7 @@ function arc2R(a,b,R,q){
   let sd=q?Math.sign((q.x-M.x)*nx+(q.y-M.y)*ny)||-1:-1;if(R<0)sd=-sd;
   return arc3(a,P(M.x+nx*sd*(r-h),M.y+ny*sd*(r-h)),b);
 }
-function arcRIn(){const m=$('cin').value.trim().replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).match(/^[rR]?\s*(-?\d*\.?\d+)$/);return m?+m[1]:null;}
+function arcRIn(){const m=calcStr($('cin').value.trim()).match(/^[rR]?\s*(-?\d*\.?\d+)$/);return m?+m[1]:null;}
 function footLine(w,a,b){const dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy;const t=L2?((w.x-a.x)*dx+(w.y-a.y)*dy)/L2:0;return P(a.x+t*dx,a.y+t*dy);}
 function segsNear(w){return ents.filter(e=>e.t==='line'||e.t==='poly').flatMap(prims);}
 function onArcPt(e,p){const a=normA(Math.atan2(p.y-e.cy,p.x-e.cx)-e.a0);return a<=arcSweep(e)+1e-9;}
@@ -1302,8 +1387,8 @@ function lineStart(c){
 }
 // angle typed in the line tool (radians), or null when empty/invalid
 function lineAng(){
-  const as=$('angIn').value.replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[°度]/g,'').trim();
-  if(as==='')return null;const a=num(as);return isFinite(a)?a*Math.PI/180:null;
+  const as=$('angIn').value.trim();
+  if(as==='')return null;const a=calc(as);return isFinite(a)?a*Math.PI/180:null;
 }
 // line tool with only an angle: keep the tapped point on that direction (length comes from the tap)
 function constrainLine(c){
@@ -1314,11 +1399,11 @@ function constrainLine(c){
 }
 function lineLA(){
   if(T.name!=='line'||!T.pts.length)return;
-  const L=num($('lenIn').value.replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)));
-  const as=$('angIn').value.replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[°度]/g,'').trim();
+  const L=calc($('lenIn').value);
+  const as=$('angIn').value.trim();
   if(!(L>0)){flash(lineAng()!=null?'長さは図面をタップして決めます':'長さを入力してください');return;}
   let o=T.pts[0],a;
-  if(as!==''){a=num(as);if(!isFinite(a)){flash('角度を読み取れませんでした');return;}a*=Math.PI/180;}
+  if(as!==''){a=calc(as);if(!isFinite(a)){flash('角度を読み取れませんでした');return;}a*=Math.PI/180;}
   else if(T.tan){const s0=cursor&&lineStart(cursor);if(!s0){flash('角度を入力してください');return;}a=Math.atan2(cursor.y-s0.y,cursor.x-s0.x);}
   else if(cursor&&dist(cursor,o)>1e-9){a=Math.atan2(cursor.y-o.y,cursor.x-o.x);if(opt.ortho)a=Math.round(a/(Math.PI/2))*(Math.PI/2);}
   else a=0;
@@ -1356,7 +1441,7 @@ function cancel(){
 
 /* typed input */
 function typed(str){
-  const s=str.trim().replace(/，/g,',').replace(/＜/g,'<').replace(/＠/g,'@').replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+  const s=calcStr(str.trim()).trim();
   if(!s)return;
   const n=T.pts.length;
   const N='(-?\\d*\\.?\\d+)';
@@ -1370,7 +1455,6 @@ function typed(str){
     const q=P(F.x+(M.x-F.x)/L*v,F.y+(M.y-F.y)/L*v);snapshot();Object.assign(e,stretched(e,T.endB,q));save();T.ent=null;updPrompt();refresh();return;}
   if(T.name==='rect'&&!n&&(m=s.match(new RegExp('^([rRcC]?)\\s*'+N+'$')))){const v=Math.abs(+m[2]);
     if(v>0&&m[1]){opt.rectC=m[1].toUpperCase()+fmt(v,3).replace(/,/g,'');}else delete opt.rectC;save();updPrompt();return;}
-  if(T.name==='slot'&&n===2&&(m=s.match(new RegExp('^[wW幅]?\\s*'+N+'$')))){makeSlot(Math.abs(+m[1]));return;}
   if(T.name==='offset'&&(m=s.match(new RegExp('^'+N+'$')))){const v=Math.abs(+m[1]);if(v>0){T.dist=v;updPrompt();draw();}return;}
   if(T.name==='circle'&&n===1){
     if(m=s.match(new RegExp('^[dDφΦ]\\s*'+N+'$'))){makeCircle(Math.abs(+m[1])/2);return;}
@@ -1446,8 +1530,7 @@ function draw(){
     const pv=e=>drawEnt(e,col,1.4);
     if(T.name==='line'&&pts.length){const s0=lineStart(c);if(s0)pv({t:'line',x1:s0.x,y1:s0.y,x2:c.x,y2:c.y});}
     if(T.name==='rect'&&pts.length){const a=pts[0],r=rectEnts(a,c)||[{t:'poly',closed:true,pts:[[a.x,a.y],[c.x,a.y],[c.x,c.y],[a.x,c.y]]}];r.forEach(pv);}
-    if(T.name==='slot'&&pts.length===1){const w=opt.slotW||0,l=w&&slotEnts(pts[0],c,w);if(l)l.forEach(pv);else pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});}
-    if(T.name==='slot'&&pts.length===2){const l=slotEnts(pts[0],pts[1],2*distLine(c,pts[0],pts[1]));if(l)l.forEach(pv);}
+    if(T.name==='slot'){const l=slotShape(c);if(l)l.forEach(pv);}
     if(T.name==='arrc'&&T.arr){const st=arrStep(T.arr),sl=ents.filter(e=>sel.has(e.id));for(let i=1;i<T.arr.n&&i<200;i++){const f=fRot(c,st*i);sl.forEach(e=>pv(xform(e,f)));}}
     if(T.name==='circle'&&pts.length)pv({t:'circle',cx:pts[0].x,cy:pts[0].y,r:dist(pts[0],c)});
     if(T.name==='dimd'&&T.ent)drawEnt(dimdAt(T.ent,c),col,1);
@@ -1616,7 +1699,7 @@ function loopsOf(geo){
 // area tool: the smallest closed outline around the tapped point, minus the closed outlines (holes) directly inside it
 const MATS=[['SPCC・SPHC・SECC',7.85],['SS400',7.85],['SUS304',7.93],['SUS430',7.70],['A1050',2.71],['A5052',2.68],['A6061',2.70],['C1100（銅）',8.94],['C2600（黄銅）',8.53],['C5191（りん青銅）',8.80]];
 function areaAt(w){
-  const loops=loopsOf(ents.filter(e=>['line','poly','circle','arc'].includes(e.t)));
+  const loops=loopsOf(ents.filter(isGeo));
   const cont=loops.filter(l=>inPoly(w.x,w.y,l.pts));
   if(!cont.length){T.area=null;updArea();flash('閉じた図形の内側をタップしてください');draw();return;}
   const outer=cont.reduce((a,l)=>l.area<a.area?l:a),inside=l=>inPoly(l.pts[0][0],l.pts[0][1],outer.pts);
@@ -1635,7 +1718,7 @@ function updArea(){
   $('arThk').oninput=e=>{const v=num(e.target.value);if(v>0){opt.thk=v;save();}$('arW').textContent=areaWeight();};
 }
 function metrics(list){
-  const geo=list.filter(e=>['line','poly','circle','arc'].includes(e.t));
+  const geo=list.filter(isGeo);
   const L=geo.reduce((a,e)=>a+entLen(e),0);
   const loops=loopsOf(geo);let area=null;
   if(loops.length){
@@ -1731,8 +1814,8 @@ function pressShape(geo,b){
 }
 function pressState(){let S={};try{S=JSON.parse(localStorage.getItem('press_calc_v1')||'{}')||{};}catch(e){}return S;}
 function toPress(list,tab){
-  pressList=list.filter(e=>['line','poly','circle','arc'].includes(e.t)).map(e=>e.id);
-  const m=metrics(list),geo=list.filter(e=>['line','poly','circle','arc'].includes(e.t));
+  pressList=list.filter(isGeo).map(e=>e.id);
+  const m=metrics(list),geo=list.filter(isGeo);
   const S=pressState();
   S.s={...(S.s||{}),rows:pressRows(geo)};
   if(m.b){const w=m.b.x2-m.b.x1,l=m.b.y2-m.b.y1;
@@ -2296,6 +2379,7 @@ function sharePNG(){
 $('undoB').onclick=undo;$('redoB').onclick=redo;
 $('fitb').onclick=fit;$('stB').onclick=openStyle;
 $('escB').onclick=cancel;
+$('prompt').addEventListener('click',e=>{if(e.target.id==='slotEd')openSlot();});
 function kpClose(){$('kp').classList.remove('open');const a=document.activeElement;if(a&&a.tagName==='INPUT')a.blur();}
 $('okB').onclick=()=>{lineLA();if(TOUCH)kpClose();};
 ['lenIn','angIn'].forEach(id=>$(id).addEventListener('input',()=>updPrompt()));
@@ -2303,7 +2387,7 @@ $('okB').onclick=()=>{lineLA();if(TOUCH)kpClose();};
 ['lenIn','angIn','cin'].forEach(id=>$(id).addEventListener('focus',e=>setTimeout(()=>{if(e.target._noSel){e.target._noSel=false;return;}e.target.select();},0)));
 $('dimK').onclick=()=>{dimKind={a:'h',h:'v',v:'a'}[dimKind];updPrompt();draw();};
 function cinEnter(){const el=$('cin'),v=el.value;el.value='';typed(v);}
-$('cin').addEventListener('input',()=>draw());
+$('cin').addEventListener('input',()=>{updPrompt();draw();});
 $('cin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();cinEnter();}});
 /* on-screen numeric keypad: opens every time an input is tapped (touch devices) */
 const TOUCH=matchMedia('(pointer:coarse)').matches;
@@ -2332,6 +2416,9 @@ $('kp').querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e
     kpClose();return;
   }
   const a=el.selectionStart??el.value.length,z=el.selectionEnd??a;
+  if(k==='dms'){ // ° → ′ → ″ on the number being typed
+    const tail=el.value.slice(0,a).match(/[\d.°′″]*$/)[0];if(/″/.test(tail))return;
+    const c=/′/.test(tail)?'″':/°/.test(tail)?'′':'°';el.value=el.value.slice(0,a)+c+el.value.slice(z);el.setSelectionRange(a+1,a+1);updPrompt();draw();return;}
   if(k==='bs'){const s=a===z?Math.max(0,a-1):a;el.value=el.value.slice(0,s)+el.value.slice(z);el.setSelectionRange(s,s);updPrompt();draw();return;}
   el.value=el.value.slice(0,a)+k+el.value.slice(z);el.setSelectionRange(a+k.length,a+k.length);updPrompt();draw();
 }));
