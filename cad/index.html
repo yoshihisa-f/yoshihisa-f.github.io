@@ -235,6 +235,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
     <input id="cin" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="数値入力">
     <div id="la" hidden><label>長さ<input id="lenIn" type="text" inputmode="none" autocomplete="off"></label><label>角度<input id="angIn" type="text" inputmode="none" autocomplete="off" placeholder="°"></label></div>
     <button class="cb" id="dimK" hidden>平行</button>
+    <button class="cb" id="arcK" hidden>3点</button>
     <button class="cb pri" id="okB" hidden>確定</button>
     <button class="cb" id="escB">取消</button>
   </div>
@@ -597,6 +598,7 @@ let lastPt=null;      // reference for relative input / ortho
 function gridStep(){const raw=24/V.s;const p=10**Math.floor(Math.log10(raw));const m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
 function snap(w,touch){
   if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd','dimpos','area','pdfcal','trace'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
+  if(T.name==='arc'&&opt.arcT)return arcTSnap(w,touch);
   const tol=(touch?22:12)/V.s;
   let best=null,bd=tol;
   if(opt.osnap){
@@ -836,7 +838,7 @@ function updPrompt(){
     slot:(S=>S.dd?`二面幅 φ${fmt(S.l,3)}×${fmt(S.w,3)}：中心をタップ`:`長穴 幅${fmt(S.w,3)}×長さ${fmt(S.l,3)}：中心をタップ`)(slotOpt())+'<button class="pb" id="slotEd">寸法</button>',
     arrc:`円周配列 ${T.arr?T.arr.n:''}個：回転の中心をタップ`,
     circle:n?'直径を入力／円周をタップ':'中心をタップ',
-    arc:n?(T.atan?'終点をタップ（線・円で接線）':n===1?'2点目をタップ（通過点 or 終点）':'3点目（終点）をタップ／Rを入力（2点目が終点）'):'始点をタップ（線・円上で接線）',
+    arc:opt.arcT?['接線：1つ目（始点側）の線・円・円弧／点をタップ','2つ目（通過側）の線・円・円弧／点をタップ','3つ目（終点側）の線・円・円弧／点をタップ'][n]:n?(T.atan?'終点をタップ（線・円で接線）':n===1?'2点目をタップ（通過点 or 終点）':'3点目（終点）をタップ／Rを入力（2点目が終点）'):'始点をタップ（線・円上で接線）',
     text:'文字の位置をタップ',
     cross:`タップで十字を追加（大きさ${fmt(crossSize,3)}）`,
     dim:['1点目をタップ','2点目をタップ','寸法線の位置をタップ'][n],
@@ -865,6 +867,7 @@ function updPrompt(){
   $('okB').hidden=!la;$('la').hidden=!la;$('cin').hidden=la||noIn;$('escB').hidden=T.name==='select';
   document.querySelector('.cmd').classList.toggle('noin',noIn);
   $('dimK').hidden=T.name!=='dim';
+  $('arcK').hidden=T.name!=='arc';$('arcK').textContent=opt.arcT?'接線':'3点';$('arcK').classList.toggle('pri',!!opt.arcT);
   $('dimK').textContent={a:'平行',h:'水平',v:'垂直'}[dimKind];
 }
 // what the number being typed works out to (sums, and 度分秒 ↔ degrees for angles), shown before the prompt
@@ -904,6 +907,9 @@ function point(p){ // a point was entered (tap or typed)
       if(!n){T.pts.push(p);break;}
       makeCircle(dist(T.pts[0],p));break;
     case 'arc':
+      if(opt.arcT){T.pts.push({x:p.x,y:p.y,c:p.k==='tobj'?p.c:{k:'p',p:P(p.x,p.y)}});
+        if(T.pts.length===3){const a=arcTan3(T.pts.map(q=>q.c));T.pts=[];if(!a){flash('この組み合わせでは円弧が描けません');updPrompt();refresh();return;}snapshot();add(a);save();}
+        break;}
       if(!n){T.pts=[P(p.x,p.y)];const d=arcTanDirs(T.pts[0]);T.atan=d.length?d:null;
         T.abase=T.atan?ents.filter(e=>['line','poly','circle','arc'].includes(e.t)&&entDist(T.pts[0],e)<1e-6*Math.max(1,1/V.s)):null;break;}
       if(T.atan){const a=arcTanTo(p);if(!a){flash('接線上の点は選べません');return;}snapshot();add(a);save();T.pts=[];T.atan=null;break;}
@@ -1368,6 +1374,72 @@ function arcEndTans(e){
   });
   return out;
 }
+/* ── 接線モードの円弧: each of the 3 picks is a point the arc passes, or a line / circle / arc it touches ── */
+// pick in tangent mode: end / centre / crossing points close by are points; otherwise a line, circle or arc under the finger is touched
+function arcTSnap(w,touch){
+  const tol=(touch?22:12)/V.s;
+  if(opt.osnap){
+    const near=ents.filter(e=>isGeo(e)&&entDist(w,e)<tol*3);let best=null,bd=tol*0.45;
+    near.forEach(e=>snapCands(e).forEach(c=>{if(c.k==='mid'||c.k==='qua')return;const d=dist(c,w);if(d<bd){bd=d;best=c;}}));
+    const ps=near.flatMap(prims);
+    for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)inter(ps[i],ps[j]).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best={...c,k:'int'};}});
+    if(best)return best;
+    let bc=null,bq=null;bd=tol;
+    near.forEach(e=>{
+      if(e.t==='line'||e.t==='poly')prims(e).forEach(q=>{const f=projSeg(w,q.a,q.b),d=dist(f,w);if(d<bd&&dist(q.a,q.b)>1e-12){bd=d;bq=f;bc={k:'l',a:q.a,b:q.b,ref:f};}});
+      else{const d=entDist(w,e);if(d<bd){const a=Math.atan2(w.y-e.cy,w.x-e.cx),f=P(e.cx+e.r*Math.cos(a),e.cy+e.r*Math.sin(a));bd=d;bq=f;bc={k:'c',o:P(e.cx,e.cy),R:e.r,e,ref:f};}}});
+    if(bc)return {x:bq.x,y:bq.y,k:'tobj',c:bc};
+  }
+  const p={x:w.x,y:w.y,k:''};
+  if(opt.gsnap){const g=gridStep()/2;p.x=Math.round(p.x/g)*g;p.y=Math.round(p.y/g)*g;}
+  return p;
+}
+function drawCons(c,col,lw){if(c.k==='l')drawEnt({t:'line',x1:c.a.x,y1:c.a.y,x2:c.b.x,y2:c.b.y},col,lw);else if(c.k==='c')drawEnt(c.e,col,lw);}
+// the circle that meets all three constraints (several may: the one touching nearest the picked places wins), as an arc 1st → 2nd → 3rd
+function arcTan3(cs){
+  const refs=cs.map(c=>c.k==='p'?c.p:c.ref);
+  const sc=Math.max(1e-6,...refs.map(q=>dist(q,refs[0])),...refs.map(q=>dist(q,refs[1])));
+  const nrm=c=>{const L=dist(c.a,c.b);return P(-(c.b.y-c.a.y)/L,(c.b.x-c.a.x)/L);};
+  const res=(c,v,X)=>{const C=P(X[0],X[1]),r=X[2];
+    if(c.k==='p')return dist(C,c.p)-r;
+    if(c.k==='l'){const n=nrm(c);return v*((C.x-c.a.x)*n.x+(C.y-c.a.y)*n.y)-r;}
+    const D=dist(C,c.o);return v===0?D-c.R-r:v===1?D-(c.R-r):D-(r-c.R);};
+  const touch=(c,v,C,r)=>{
+    if(c.k==='p')return c.p;
+    if(c.k==='l')return footLine(C,c.a,c.b);
+    const D=dist(C,c.o);let u=D>1e-9*sc?P((C.x-c.o.x)/D,(C.y-c.o.y)/D):(()=>{const d=dist(c.ref,c.o)||1;return P((c.ref.x-c.o.x)/d,(c.ref.y-c.o.y)/d);})();
+    if(v===2)u=P(-u.x,-u.y);return P(c.o.x+c.R*u.x,c.o.y+c.R*u.y);};
+  const starts=[];
+  const g=arc3(...refs);if(g&&g.r<sc*1e3)starts.push([g.cx,g.cy,g.r]);
+  const m=P((refs[0].x+refs[1].x+refs[2].x)/3,(refs[0].y+refs[1].y+refs[2].y)/3),mr=refs.reduce((a,q)=>a+dist(q,m),0)/3||sc/2;
+  starts.push([m.x,m.y,mr],[m.x+sc,m.y,mr],[m.x-sc,m.y,mr],[m.x,m.y+sc,mr],[m.x,m.y-sc,mr]);
+  const vs=cs.map(c=>c.k==='p'?[0]:c.k==='l'?[1,-1]:[0,1,2]);
+  let best=null,bs=Infinity;
+  for(const v0 of vs[0])for(const v1 of vs[1])for(const v2 of vs[2]){
+    const V3=[v0,v1,v2],F=X=>cs.map((c,i)=>res(c,V3[i],X));
+    for(const s0 of starts){
+      let X=s0.slice(),ok=false;
+      for(let it=0;it<50;it++){
+        const f=F(X);if(Math.hypot(...f)<1e-10*sc){ok=true;break;}
+        const h=1e-7*sc,J=[0,1,2].map(j=>{const Y=X.slice();Y[j]+=h;const g=F(Y);return g.map((x,i)=>(x-f[i])/h);}); // J[j][i]=dfi/dXj
+        const A=[0,1,2].map(i=>[J[0][i],J[1][i],J[2][i]]);
+        const det=M=>M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1])-M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0])+M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0]);
+        const d=det(A);if(!isFinite(d)||Math.abs(d)<1e-18)break;
+        const dx=[0,1,2].map(k=>det(A.map((row,i)=>row.map((x,j)=>j===k?-f[i]:x)))/d);
+        let st=1;const n=Math.hypot(...dx);if(n>sc*5)st=sc*5/n;
+        X=X.map((x,k)=>x+st*dx[k]);if(!X.every(isFinite))break;
+      }
+      if(!ok||!(X[2]>1e-9*sc)||X[2]>sc*1e4)continue;
+      const C=P(X[0],X[1]),tp=cs.map((c,i)=>touch(c,V3[i],C,X[2]));
+      const score=tp.reduce((a,q,i)=>a+dist(q,refs[i]),0);
+      if(score<bs-1e-9*sc){bs=score;best={C,r:X[2],tp};}
+    }
+  }
+  if(!best)return null;
+  const {C,r,tp}=best;if(dist(tp[0],tp[2])<1e-9*sc)return null;
+  const A=normA(Math.atan2(tp[0].y-C.y,tp[0].x-C.x)),B=normA(Math.atan2(tp[1].y-C.y,tp[1].x-C.x)),E=normA(Math.atan2(tp[2].y-C.y,tp[2].x-C.x));
+  return normA(B-A)<=normA(E-A)?{t:'arc',cx:C.x,cy:C.y,r,a0:A,a1:E}:{t:'arc',cx:C.x,cy:C.y,r,a0:E,a1:A};
+}
 // tangents: points on circle e where a line through q touches it
 function tanPts(e,q){
   const dx=q.x-e.cx,dy=q.y-e.cy,d=Math.hypot(dx,dy);if(d<=e.r+1e-9)return [];
@@ -1461,7 +1533,7 @@ function typed(str){
     if(m=s.match(new RegExp('^[rR]\\s*'+N+'$'))){makeCircle(Math.abs(+m[1]));return;}
     if(m=s.match(new RegExp('^'+N+'$'))){makeCircle(Math.abs(+m[1])/2);return;}
   }
-  if(T.name==='arc'&&n===2&&!T.atan&&(m=s.match(new RegExp('^[rR]?\\s*'+N+'$')))){
+  if(T.name==='arc'&&!opt.arcT&&n===2&&!T.atan&&(m=s.match(new RegExp('^[rR]?\\s*'+N+'$')))){
     const a=arc2R(T.pts[0],T.pts[1],+m[1],T.side);if(!a){flash('Rは2点間の半分以上にしてください');return;}
     snapshot();add(a);save();T.pts=[];T.side=null;updPrompt();refresh();return;}
   if(T.name==='bgcal'){
@@ -1517,12 +1589,13 @@ function draw(){
   // what the first point was taken on (stays visible after the finger is lifted)
   if(T.name==='line'&&T.tan)drawEnt(T.tan.e,'#f08a24',2.2);
   if(T.name==='arc'&&T.atan&&T.abase)T.abase.forEach(e=>drawEnt(e,'#f08a24',2.2));
+  if(T.name==='arc'&&opt.arcT)T.pts.forEach(q=>{if(q.c&&q.c.k!=='p')drawCons(q.c,'#f08a24',2.2);else{const s=toS(q.x,q.y);ctx.fillStyle='#f08a24';ctx.beginPath();ctx.arc(s.x,s.y,4,0,TAU);ctx.fill();}});
   if(T.name==='line'&&T.per)drawEnt({t:'line',x1:T.per.a.x,y1:T.per.a.y,x2:T.per.b.x,y2:T.per.b.y},'#f08a24',2.2);
   if(T.name==='dima'&&T.s1){[T.s1,T.s2].forEach(q=>q&&drawEnt({t:'line',x1:q.a.x,y1:q.a.y,x2:q.b.x,y2:q.b.y},'#f08a24',2.2));}
   // preview
   if(T.name==='scale'&&T.pts.length===1){const k=scaleIn();if(k>0){ctx.setLineDash([5,4]);const f=fScale(T.pts[0],k);
     ents.filter(e=>sel.has(e.id)).forEach(e=>drawEnt(xform(e,f,false,k),SELC,1.4));ctx.setLineDash([]);}}
-  if(!cursor&&T.name==='arc'&&T.pts.length===2&&!T.atan&&arcRIn()!=null){const a=arc2R(T.pts[0],T.pts[1],arcRIn(),T.side);
+  if(!cursor&&T.name==='arc'&&!opt.arcT&&T.pts.length===2&&!T.atan&&arcRIn()!=null){const a=arc2R(T.pts[0],T.pts[1],arcRIn(),T.side);
     if(a){ctx.setLineDash([5,4]);drawEnt(a,SELC,1.4);ctx.setLineDash([]);}}
   if(cursor){
     ctx.setLineDash([5,4]);
@@ -1535,10 +1608,12 @@ function draw(){
     if(T.name==='circle'&&pts.length)pv({t:'circle',cx:pts[0].x,cy:pts[0].y,r:dist(pts[0],c)});
     if(T.name==='dimd'&&T.ent)drawEnt(dimdAt(T.ent,c),col,1);
     if(T.name==='dimpos'&&T.ent)drawEnt(dimMoved(T.ent,c),col,1);
-    if(T.name==='arc'&&pts.length===2){T.side=P(c.x,c.y);const a=arcRIn()!=null?arc2R(pts[0],pts[1],arcRIn(),c):arc3(pts[0],pts[1],c);if(a)pv(a);}
-    if(T.name==='arc'&&T.atan&&pts.length===1){const a=arcTanTo(c);if(a)pv(a);}
-    else if(T.name==='arc'&&pts.length===1&&c.k==='tan'){const a=arcTanEnd(pts[0],c);if(a)pv(a);}
-    else if(T.name==='arc'&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
+    if(T.name==='arc'&&!opt.arcT&&pts.length===2){T.side=P(c.x,c.y);const a=arcRIn()!=null?arc2R(pts[0],pts[1],arcRIn(),c):arc3(pts[0],pts[1],c);if(a)pv(a);}
+    if(T.name==='arc'&&opt.arcT&&pts.length===2){const a=arcTan3([...pts.map(q=>q.c),c.k==='tobj'?c.c:{k:'p',p:P(c.x,c.y)}]);if(a)pv(a);}
+    if(T.name==='arc'&&opt.arcT&&c.k==='tobj'){ctx.setLineDash([]);drawCons(c.c,'#f08a24',2.2);ctx.setLineDash([5,4]);}
+    if(T.name==='arc'&&!opt.arcT&&T.atan&&pts.length===1){const a=arcTanTo(c);if(a)pv(a);}
+    else if(T.name==='arc'&&!opt.arcT&&pts.length===1&&c.k==='tan'){const a=arcTanEnd(pts[0],c);if(a)pv(a);}
+    else if(T.name==='arc'&&!opt.arcT&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if(T.name==='dim'&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if(T.name==='dim'&&pts.length===2){ctx.setLineDash([]);drawEnt({t:'dim',k:dimKind,x1:pts[0].x,y1:pts[0].y,x2:pts[1].x,y2:pts[1].y,qx:c.x,qy:c.y},col,1.4);}
     if(T.name==='dima'&&T.s2){const d=makeDima(T.s1,T.s2,c);if(d){ctx.setLineDash([]);drawEnt(d,col,1.4);ctx.setLineDash([5,4]);}}
@@ -2385,6 +2460,7 @@ $('okB').onclick=()=>{lineLA();if(TOUCH)kpClose();};
 ['lenIn','angIn'].forEach(id=>$(id).addEventListener('input',()=>updPrompt()));
 ['lenIn','angIn'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lineLA();}}));
 ['lenIn','angIn','cin'].forEach(id=>$(id).addEventListener('focus',e=>setTimeout(()=>{if(e.target._noSel){e.target._noSel=false;return;}e.target.select();},0)));
+$('arcK').onclick=()=>{opt.arcT=!opt.arcT;save();setTool('arc');flash(opt.arcT?'接線モード：線・円・円弧をタップするとそれに接する円弧':'3点モード：始点・通過点・終点');};
 $('dimK').onclick=()=>{dimKind={a:'h',h:'v',v:'a'}[dimKind];updPrompt();draw();};
 function cinEnter(){const el=$('cin'),v=el.value;el.value='';typed(v);}
 $('cin').addEventListener('input',()=>{updPrompt();draw();});
