@@ -1135,6 +1135,18 @@ function slotEnts(a,b,w){
 }
 function makeSlot(w){const l=slotEnts(T.pts[0],T.pts[1],w);if(!l){flash('幅を正しく入力してください');return;}
   snapshot();l.forEach(e=>add(e));opt.slotW=w;save();T.pts=[];lastPt=null;$('cin').value='';updPrompt();refresh();}
+// 中心線: a cross of one-dot chain lines through each selected circle / arc, sticking out a little past it
+function centerLines(list){
+  const cs=list.filter(e=>e.t==='circle'||e.t==='arc');
+  const has=(c,h,L)=>ents.some(e=>e.t==='line'&&e.lt==='ce'&&Math.abs((e.x1+e.x2)/2-c.cx)<1e-6&&Math.abs((e.y1+e.y2)/2-c.cy)<1e-6&&
+    Math.abs(Math.hypot(e.x2-e.x1,e.y2-e.y1)-2*L)<1e-6&&(h?Math.abs(e.y1-e.y2)<1e-9:Math.abs(e.x1-e.x2)<1e-9));
+  let n=0;snapshot();
+  cs.forEach(c=>{const L=c.r+Math.min(Math.max(2,c.r*0.2),5);
+    if(!has(c,true,L)){add({t:'line',x1:c.cx-L,y1:c.cy,x2:c.cx+L,y2:c.cy,lt:'ce',...(opt.col?{col:opt.col}:{})},true);n++;}
+    if(!has(c,false,L)){add({t:'line',x1:c.cx,y1:c.cy-L,x2:c.cx,y2:c.cy+L,lt:'ce',...(opt.col?{col:opt.col}:{})},true);n++;}});
+  if(!n){undoS.pop();updUndo();flash('中心線はもう描いてあります');return;}
+  save();refresh();flash(`中心線を描きました（${cs.length}個の円）`);
+}
 /* ── 配列: copies of the selection in rows and columns, or round a centre ── */
 function openArray(){
   const A={mode:'g',nx:3,px:10,ny:1,py:10,n:6,ang:360,...(opt.arr||{})};
@@ -1649,7 +1661,7 @@ function updSel(){
     h+=`</div><div class="acts sty">`+(selStyle==='col'?LCOL.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><i style="background:${c.c}"></i>${c.n}</button>`).join(''):
       LTYP.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><svg viewBox="0 0 30 6"><path d="M1 3h28" stroke="currentColor" stroke-width="1.6" stroke-dasharray="${c.d.map(x=>x/2).join(' ')}"/></svg>${c.n}</button>`).join(''))+`<button data-s="x">戻る</button>`;
   }
-  h+=`</div><div class="acts"${selStyle?' hidden':''}><button id="selX">✕</button><button data-a="move">移動</button><button data-a="copy">コピー</button><button data-a="rotate">回転</button><button data-a="scale">拡大縮小</button><button data-a="array">配列</button><button data-a="mirror">ミラー</button>`+
+  h+=`</div><div class="acts"${selStyle?' hidden':''}><button id="selX">✕</button><button data-a="move">移動</button><button data-a="copy">コピー</button><button data-a="rotate">回転</button><button data-a="scale">拡大縮小</button><button data-a="array">配列</button>`+(list.some(e=>e.t==='circle'||e.t==='arc')?'<button data-a="cline">中心線</button>':'')+`<button data-a="mirror">ミラー</button>`+
     (list.length===1&&list[0].t==='circle'?'<button data-a="dia">直径変更</button>':'')+
     (list.length===1&&list[0].t==='text'?'<button data-a="edit">文字変更</button>':'')+
     (list.length===1&&isDim(list[0])?'<button data-a="dimpos">寸法位置</button><button data-a="dimtxt">寸法文字</button>':'')+
@@ -1671,6 +1683,7 @@ function selAction(a){
     snapshot();if(s.trim()&&s.trim()!==dimShown({...e,txt:undefined}))e.txt=s.trim();else delete e.txt;save();refresh();return;}
   if(a==='dimpos'){setTool('dimpos',{ent:list[0]});return;}
   if(a==='array'){openArray();return;}
+  if(a==='cline'){centerLines(list);return;}
   if(a==='shear'||a==='layout'){toPress(list,a==='shear'?'shear':'yield');return;}
   setTool(a);
 }
