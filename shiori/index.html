@@ -1560,14 +1560,12 @@ function schedTLZoom(){
   if(_tlZoomRaf)return;
   _tlZoomRaf=requestAnimationFrame(()=>{_tlZoomRaf=null;updateTLZoom();});
 }
-// fisheye: items nearest the current time are largest; without a current time (not a trip day),
-// the middle of the screen is used instead
-let _zoomFollowsScroll=true;
+// fisheye: items nearest the current time are largest; without a current time (not a trip day)
+// there is no fisheye: every item keeps its normal size (null)
 function zoomFocusY(view){
   const today=todayStr();
   const hasNow=[...view.querySelectorAll('[data-date][data-start]')].some(el=>el.dataset.date===today);
-  _zoomFollowsScroll=!hasNow;
-  if(!hasNow){const vr=view.getBoundingClientRect();return vr.top+vr.height/2;}
+  if(!hasNow)return null;
   const pl=document.getElementById('pl');
   // during the opening glide, aim at where the line will end, not where it is now
   const h=parseFloat(_plIntro?pl.dataset.target:pl.style.height)||0;
@@ -1584,6 +1582,7 @@ function updateTLZoom(){
     const fy=zoomFocusY(view);
     // read all positions first to avoid layout thrashing
     const scales=items.map(el=>{
+      if(fy==null)return 1;
       const er=el.getBoundingClientRect();
       const dist=Math.max(0,er.top-fy,fy-er.bottom); // 0 inside the item that holds "now"
       // upcoming items stay large further out than ones already behind us
@@ -1634,7 +1633,7 @@ document.addEventListener('click',e=>{
 setTimeout(checkSharedHash,300);
 setInterval(()=>{if(!document.getElementById('v0').classList.contains('off')){updatePL();updateTLZoom();updateNowBtn();}},1000);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('isheet').classList.contains('open'))closeItemSheet();});
-document.getElementById('v0').addEventListener('scroll',()=>{if(_zoomFollowsScroll)schedTLZoom();updateNowBtn();},{passive:true});
+document.getElementById('v0').addEventListener('scroll',()=>{updateNowBtn();},{passive:true});
 </script>
 </body>
 </html>
