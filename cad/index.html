@@ -731,7 +731,6 @@ let T={name:'select',pts:[]};
 let hoverE=null; // shape under the mouse (select / erase)
 let selStyle=null; // 'col' | 'lt' while choosing a line colour / type for the selection
 let cursor=null;       // snapped world point
-let measureRes=null;
 function buildTools(){
   $('tools').innerHTML=TOOLS.map(t=>t[0]==='|'?'<div class="sep"></div>':
     `<button class="tb${t[0].startsWith('T:')?' tog':''}" data-t="${t[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg>${t[1]}</button>`).join('');
@@ -781,7 +780,7 @@ let dimKind='a';
 function setTool(name,extra){
   T={name,pts:[],...(extra||{})};selStyle=null;hoverE=null;updArea();
   T.wantsOrtho=['line','move','copy','rect','slot'].includes(name);
-  lastPt=null;measureRes=name==='measure'?measureRes:null;
+  lastPt=null;
   if(name!=='select'&&!['move','copy','rotate','scale','mirror','dimpos','arrc'].includes(name))sel.clear();
   updTools();updPrompt();refresh();
 }
@@ -807,7 +806,6 @@ function updPrompt(){
     dimpos:'寸法線・文字を置く位置をタップ',
     dimd:T.ent?'寸法の位置をタップ（円の外なら引出し）':'円(φ)・円弧(R)・面取り線(C)',
     dima:T.s2?'角度を書く側をタップ':T.s1?'2本目の線をタップ':'1本目の線をタップ',
-    measure:n?'2点目をタップ':(measureRes?`距離<b>${fmt(measureRes.d,3)}</b> X${fmt(measureRes.dx,2)} Y${fmt(measureRes.dy,2)} ${fmt(measureRes.a,1)}°`:'1点目をタップ'),
     corner:T.ent?'2本目の線・円弧をタップ':'角の近く／1本目の線・円弧をタップ',
     fillet:T.ent?'2つ目の線・円をタップ':`R${fmt(filletR,3)}：角の近く／1つ目の線・円`,
     chamfer:T.ent?'2本目の線をタップ':`C${fmt(chamferC,3)}：角の近く／1本目の線`,
@@ -888,10 +886,6 @@ function point(p){ // a point was entered (tap or typed)
       if(c.t==='line'){const ch=chamferOf(c);if(!ch){flash('45°の面取り線をタップしてください');return;}
         snapshot();add({t:'dimd',k:'c',x1:c.x1,y1:c.y1,x2:c.x2,y2:c.y2,v:ch.v,ang:ch.ang});save();break;}
       T.ent=c;break;}
-    case 'measure':
-      if(!n){T.pts.push(p);measureRes=null;break;}
-      {const a=T.pts[0];measureRes={a1:a,a2:p,d:dist(a,p),dx:p.x-a.x,dy:p.y-a.y,a:Math.atan2(p.y-a.y,p.x-a.x)*180/Math.PI};}
-      T.pts=[];break;
     case 'trimdel':case 'trimkeep':{
       let e=pick(p,e=>['line','arc','circle','poly'].includes(e.t));if(!e){flash('線・円・円弧をタップしてください');return;}
       const snap0=JSON.stringify(ents);
@@ -1467,7 +1461,6 @@ function draw(){
     if(T.name==='dima'&&T.s2){const d=makeDima(T.s1,T.s2,c);if(d){ctx.setLineDash([]);drawEnt(d,col,1.4);ctx.setLineDash([5,4]);}}
     if(T.name==='extend'&&T.ent){const n2=stretched(T.ent,T.endB,c);if(n2)pv({...T.ent,...n2,lt:''});}
     if(T.name==='cross'){const h=crossSize/2;pv({t:'line',x1:c.x-h,y1:c.y,x2:c.x+h,y2:c.y});pv({t:'line',x1:c.x,y1:c.y-h,x2:c.x,y2:c.y+h});}
-    if(T.name==='measure'&&pts.length)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if((T.name==='move'||T.name==='copy')&&pts.length){const f=fMove(c.x-pts[0].x,c.y-pts[0].y);ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f)));}
     if(T.name==='rotate'&&pts.length){const f=fRot(pts[0],Math.atan2(c.y-pts[0].y,c.x-pts[0].x));ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f)));}
     if(T.name==='mirror'&&pts.length&&dist(pts[0],c)>1e-9){const f=fMir(pts[0],c);ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f,true)));pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});}
@@ -1477,8 +1470,6 @@ function draw(){
         ctx.fillStyle='rgba(240,138,36,.92)';ctx.fillRect(lx,ly,w,20);ctx.fillStyle='#fff';ctx.fillText(t,lx+6,ly+14);ctx.setLineDash([5,4]);}}
     ctx.setLineDash([]);
   }
-  // measured line
-  if(T.name==='measure'&&measureRes){ctx.setLineDash([3,3]);drawEnt({t:'line',x1:measureRes.a1.x,y1:measureRes.a1.y,x2:measureRes.a2.x,y2:measureRes.a2.y},'#f08a24',1.6);ctx.setLineDash([]);}
   // picked points
   const tanS=T.name==='line'&&(T.tan||T.per)?(cursor&&lineStart(cursor))||(T.tan?T.tan.ref:T.pts[0]):null;
   (T.name==='line'&&(T.tan||T.per)?[tanS]:T.pts).forEach(p=>{const s=toS(p.x,p.y);ctx.fillStyle=SELC;ctx.fillRect(s.x-3,s.y-3,6,6);});
