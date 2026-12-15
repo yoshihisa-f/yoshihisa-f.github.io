@@ -192,7 +192,7 @@ seg('ipay','ip','p');seg('iday','id','d');
 // payment dates
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 if(!S.d0||!S.d1){const t=new Date();S.d0=iso(t);S.d1=iso(new Date(t.getFullYear(),t.getMonth()+2,0));}
-$('dday').innerHTML='<option value="end">毎月 末日</option>'+Array.from({length:28},(_,i)=>`<option value="${i+1}">毎月 ${i+1}日</option>`).join('');
+$('dday').innerHTML='<option value="end">毎月 末日</option>'+Array.from({length:31},(_,i)=>`<option value="${i+1}">毎月 ${i+1}日</option>`).join('');
 $('dday').value=S.dday;$('d0').value=S.d0;$('d1').value=S.d1;
 $('dday').addEventListener('change',e=>{S.dday=e.target.value;save();calc();});
 ['d0','d1'].forEach(id=>$(id).addEventListener('change',e=>{S[id]=e.target.value;save();calc();}));
