@@ -1603,6 +1603,9 @@ function draw(){
   // preview
   if(T.name==='scale'&&T.pts.length===1){const k=scaleIn();if(k>0){ctx.setLineDash([5,4]);const f=fScale(T.pts[0],k);
     ents.filter(e=>sel.has(e.id)).forEach(e=>drawEnt(xform(e,f,false,k),SELC,1.4));ctx.setLineDash([]);}}
+  // size given but no finger on the screen yet: show it in the middle of the view (it follows the finger, the tap places it)
+  if(!cursor&&!T.pts.length&&(T.name==='circle'&&circD()||T.name==='slot'&&opt.slot)){const c=P(V.x,V.y);ctx.setLineDash([5,4]);
+    (T.name==='circle'?[{t:'circle',cx:c.x,cy:c.y,r:circD()/2}]:slotShape(c)||[]).forEach(e=>drawEnt(e,SELC,1.4));ctx.setLineDash([]);}
   if(!cursor&&T.name==='arc'&&!opt.arcT&&T.pts.length===2&&!T.atan&&arcRIn()!=null){const a=arc2R(T.pts[0],T.pts[1],arcRIn(),T.side);
     if(a){ctx.setLineDash([5,4]);drawEnt(a,SELC,1.4);ctx.setLineDash([]);}}
   if(cursor){
