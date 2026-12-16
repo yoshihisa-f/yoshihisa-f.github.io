@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://api.open-meteo.com https://api.bigdatacloud.net; object-src 'none'; base-uri 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://api.bigdatacloud.net; object-src 'none'; base-uri 'none';">
 <link rel="apple-touch-icon" href="icon.png?v=1">
 <title>周辺ナビ</title>
 <style>
@@ -14,7 +14,7 @@
 :root{
   --bg:#f5f7fa;--s1:#ffffff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;
   --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;
-  --accent:#1a7fe8;--red:#e8334a;--rain:#3b82f6;
+  --accent:#1a7fe8;--red:#e8334a;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html,body{min-height:100%;}
@@ -35,24 +35,6 @@ main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;
 .msg.err{color:var(--red);}
 .place{font-size:15px;font-weight:700;}
 .place small{display:block;font-size:11px;font-weight:400;color:var(--muted);margin-top:2px;}
-/* weather */
-.wnow{display:flex;align-items:center;gap:12px;}
-.wico{font-size:44px;line-height:1;}
-.wtemp{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;}
-.wtemp small{font-size:15px;font-weight:500;}
-.wtxt{font-size:13px;}
-.wtxt small{display:block;color:var(--muted);font-size:11px;margin-top:2px;}
-.wmm{margin-left:auto;text-align:right;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums;}
-.wmm .hi{color:var(--red);font-weight:700;}
-.wmm .lo{color:var(--accent);font-weight:700;}
-.hours{display:flex;gap:4px;overflow-x:auto;margin-top:12px;padding-bottom:4px;-webkit-overflow-scrolling:touch;}
-.hr{flex:0 0 44px;text-align:center;font-size:11px;font-variant-numeric:tabular-nums;}
-.hr .t{color:var(--muted);}
-.hr .i{font-size:18px;margin:2px 0;}
-.hr .bar{height:34px;background:var(--s2);border-radius:5px;position:relative;overflow:hidden;margin:3px 6px;}
-.hr .bar i{position:absolute;left:0;right:0;bottom:0;background:var(--rain);opacity:.75;}
-.hr .p{color:var(--rain);font-weight:700;}
-.rainnote{font-size:12px;margin-top:8px;font-weight:700;}
 /* mode */
 .seg{display:flex;background:var(--s2);border-radius:9px;padding:3px;}
 .seg button{flex:1;white-space:nowrap;border:none;background:none;padding:8px 4px;border-radius:7px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;}
@@ -86,11 +68,6 @@ main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;
     <div class="msg" id="placeM">現在地を取得しています…</div>
   </div>
 
-  <div class="card" id="wC">
-    <h2>天気<span id="wUpd"></span></h2>
-    <div id="wBody"><div class="msg">現在地が分かると表示します</div></div>
-  </div>
-
   <div class="card">
     <h2>移動手段</h2>
     <div class="seg" id="modeSeg">
@@ -102,7 +79,16 @@ main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;
   <div class="card">
     <h2>近くのお店をさがす<span id="rangeM"></span></h2>
     <div class="gen" id="gen"></div>
-    <div class="free"><input id="freeIn" type="search" placeholder="自由にさがす（例：うどん）" enterkeyhint="search"><button id="freeB" type="button">検索</button></div>
+  </div>
+
+  <div class="card">
+    <h2>近くの観光地・おでかけ<span id="rangeM2"></span></h2>
+    <div class="gen" id="gen2"></div>
+  </div>
+
+  <div class="card">
+    <h2>自由にさがす</h2>
+    <div class="free" style="margin-top:0"><input id="freeIn" type="search" placeholder="例：うどん、水族館" enterkeyhint="search"><button id="freeB" type="button">検索</button></div>
     <div class="mapapp">地図アプリ<div class="seg" id="mapSeg"><button data-a="g">Googleマップ</button><button data-a="a">Appleマップ</button></div></div>
     <div class="hint">現在地の周りを地図アプリで検索します。「営業中」「評価」の絞り込みは、地図アプリの検索結果の上にあるボタンで選んでください。</div>
   </div>
@@ -134,7 +120,7 @@ function onPos(p){
   const c=p.coords,first=!pos;
   pos={lat:c.latitude,lng:c.longitude,acc:c.accuracy};
   samples.push({t:p.timestamp||Date.now(),lat:c.latitude,lng:c.longitude,acc:c.accuracy,sp:c.speed});
-  if(first){showPlace();loadWeather();}
+  if(first)showPlace();
   judge(false);
 }
 function onPosErr(e){
@@ -166,14 +152,13 @@ function updMode(note){
   else if(auto==null)t=pos?'移動の速さを測っています…':'現在地を待っています…';
   else t=`今の速さ <b>約${Math.round(speedKmh)} km/h</b> → <b>${name}</b>と判断しました`+(auto==='walk'&&speedKmh<3?'（止まっていると徒歩になります。車の中なら「車」を押してください）':'');
   $('speedM').innerHTML=t+`<br>${CAR_KMH} km/h 以上を車と判断します。アプリを開いてから最大20秒の動きで判断します。`;
-  $('rangeM').textContent=m==='car'?'車：半径5km前後':'徒歩：半径1km前後';
+  $('rangeM').textContent=$('rangeM2').textContent=m==='car'?'車：半径5km前後':'徒歩：半径1km前後';
   buildGen();
 }
 $('modeSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;saveS();updMode();});
 
 /* ── place name ── */
-function placeErr(t){$('placeC').innerHTML=`<div class="msg err">${esc(t)}</div>`;
-  if(!pos)$('wBody').innerHTML='<div class="msg">現在地が分かると表示します</div>';}
+function placeErr(t){$('placeC').innerHTML=`<div class="msg err">${esc(t)}</div>`;}
 function showPlace(){
   $('placeC').innerHTML=`<div class="place" id="placeN">現在地<small>緯度 ${pos.lat.toFixed(4)}・経度 ${pos.lng.toFixed(4)}（誤差 約${Math.round(pos.acc)}m）</small></div>`;
   fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${pos.lat}&longitude=${pos.lng}&localityLanguage=ja`)
@@ -182,47 +167,19 @@ function showPlace(){
       if(n)$('placeN').firstChild.textContent=n;}).catch(()=>{});
 }
 
-/* ── weather (Open-Meteo, no key) ── */
-const WMO={0:['☀️','快晴'],1:['🌤️','晴れ'],2:['⛅','晴れ時々くもり'],3:['☁️','くもり'],45:['🌫️','霧'],48:['🌫️','霧'],
-  51:['🌦️','弱い霧雨'],53:['🌦️','霧雨'],55:['🌧️','強い霧雨'],56:['🌧️','着氷性の霧雨'],57:['🌧️','着氷性の霧雨'],
-  61:['🌧️','小雨'],63:['🌧️','雨'],65:['🌧️','強い雨'],66:['🌧️','着氷性の雨'],67:['🌧️','着氷性の強い雨'],
-  71:['🌨️','小雪'],73:['🌨️','雪'],75:['❄️','大雪'],77:['🌨️','霧雪'],80:['🌦️','にわか雨'],81:['🌧️','にわか雨'],82:['⛈️','激しいにわか雨'],
-  85:['🌨️','にわか雪'],86:['❄️','強いにわか雪'],95:['⛈️','雷雨'],96:['⛈️','ひょうを伴う雷雨'],99:['⛈️','ひょうを伴う雷雨']};
-const wmo=c=>WMO[c]||['🌡️','—'];
-function loadWeather(){
-  if(!pos)return;
-  $('wBody').innerHTML='<div class="msg">天気を読み込み中…</div>';
-  const u=`https://api.open-meteo.com/v1/forecast?latitude=${pos.lat.toFixed(4)}&longitude=${pos.lng.toFixed(4)}`+
-    `&current=temperature_2m,apparent_temperature,weather_code,precipitation,wind_speed_10m,relative_humidity_2m`+
-    `&hourly=temperature_2m,precipitation_probability,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max`+
-    `&timezone=auto&forecast_days=2&wind_speed_unit=ms`;
-  fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(showWeather)
-    .catch(()=>{$('wBody').innerHTML='<div class="msg err">天気を読み込めませんでした。「更新」で再度試せます。</div>';});
-}
-function showWeather(d){
-  const c=d.current,[ic,tx]=wmo(c.weather_code),dl=d.daily,h=d.hourly;
-  // the next 12 hours from the current hour
-  const now=c.time.slice(0,13),i0=Math.max(0,h.time.findIndex(t=>t.slice(0,13)===now)),hrs=[];
-  for(let i=i0;i<Math.min(h.time.length,i0+12);i++)hrs.push({t:+h.time[i].slice(11,13),tp:h.temperature_2m[i],p:h.precipitation_probability[i],c:h.weather_code[i]});
-  const rainy=hrs.find(x=>x.p>=50);
-  $('wBody').innerHTML=`<div class="wnow"><div class="wico">${ic}</div><div><div class="wtemp">${Math.round(c.temperature_2m)}<small>℃</small></div></div>
-    <div class="wtxt">${tx}<small>体感 ${Math.round(c.apparent_temperature)}℃・湿度 ${c.relative_humidity_2m}%・風 ${c.wind_speed_10m.toFixed(1)}m/s</small></div>
-    <div class="wmm">今日<br><span class="hi">${Math.round(dl.temperature_2m_max[0])}℃</span> / <span class="lo">${Math.round(dl.temperature_2m_min[0])}℃</span><br><small style="color:var(--muted)">降水 ${dl.precipitation_probability_max[0]??'–'}%</small></div></div>
-    <div class="hours">${hrs.map(x=>`<div class="hr"><div class="t">${x.t}時</div><div class="i">${wmo(x.c)[0]}</div><div>${Math.round(x.tp)}°</div>
-      <div class="bar"><i style="height:${x.p??0}%"></i></div><div class="p">${x.p??'–'}%</div></div>`).join('')}</div>
-    <div class="rainnote" style="color:${rainy?'var(--rain)':'var(--muted)'}">${rainy?`☔ ${rainy.t}時ごろ 降水確率${rainy.p}%：傘があると安心です`:'この先12時間は雨の心配は少なそうです（降水確率50%未満）'}</div>`;
-  const t=new Date();$('wUpd').textContent=`${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')} 更新`;
-}
-
 /* ── shops: hand the search to the map app ── */
 const GEN_WALK=[['🍜','ラーメン'],['🍣','寿司'],['🍖','焼肉'],['🍛','カレー'],['🍔','ハンバーガー'],['☕','カフェ'],['🍰','スイーツ'],['🍺','居酒屋'],
   ['🍽️','レストラン'],['🍱','定食'],['🏪','コンビニ'],['🚻','トイレ']];
 const GEN_CAR=[['🍜','ラーメン'],['🍣','回転寿司'],['🍖','焼肉'],['🍽️','ファミレス'],['🍔','ハンバーガー'],['☕','カフェ'],['🍱','定食'],['🍽️','レストラン'],
-  ['⛽','ガソリンスタンド'],['🅿️','駐車場'],['🏪','コンビニ'],['♨️','道の駅']];
+  ['⛽','ガソリン','ガソリンスタンド'],['🅿️','駐車場'],['🏪','コンビニ'],['🚻','トイレ']];
+// 観光地・おでかけ
+const SEE_WALK=[['🏯','観光地'],['⛩️','神社・寺'],['🌳','公園'],['🏛️','美術館','美術館・博物館'],['🗼','展望台'],['📸','名所'],['🎁','お土産'],['♨️','温泉・銭湯']];
+const SEE_CAR=[['🏯','観光地'],['🚗','道の駅'],['⛩️','神社・寺'],['🏞️','景勝地'],['🏛️','美術館','美術館・博物館'],['♨️','温泉'],['🌳','公園'],['🎡','レジャー施設']];
 function buildGen(){
-  const g=curMode()==='car'?GEN_CAR:GEN_WALK;
-  $('gen').innerHTML=g.map(([i,n])=>`<button type="button" data-q="${n}"><i>${i}</i>${n}</button>`).join('');
-  $('gen').querySelectorAll('button').forEach(b=>b.onclick=()=>search(b.dataset.q));
+  const car=curMode()==='car';
+  [['gen',car?GEN_CAR:GEN_WALK],['gen2',car?SEE_CAR:SEE_WALK]].forEach(([id,g])=>{
+    $(id).innerHTML=g.map(([i,n,q])=>`<button type="button" data-q="${q||n}"><i>${i}</i>${n}</button>`).join('');
+    $(id).querySelectorAll('button').forEach(b=>b.onclick=()=>search(b.dataset.q));});
 }
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const webUrl=(q,z)=>pos?`https://www.google.com/maps/search/${encodeURIComponent(q)}/@${pos.lat},${pos.lng},${z}z`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
@@ -253,7 +210,7 @@ $('mapSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.map=b.dataset
 /* ── start / refresh ── */
 function refreshAll(){pos=null;$('placeC').innerHTML='<div class="msg">現在地を取得しています…</div>';startWatch();}
 $('reB').onclick=refreshAll;
-// back from the map app: refresh when it has been a while (position / weather may be stale)
+// back from the map app: refresh when it has been a while (the position may be stale)
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();stopWatch();}
   else if(hiddenAt&&Date.now()-hiddenAt>10*60*1000)refreshAll();});
