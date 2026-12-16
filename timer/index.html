@@ -55,7 +55,6 @@ main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;
 .tm.over{border-color:var(--red);}
 .tm.over .tm-time{color:var(--red);}
 @keyframes blink{50%{background:#fde8eb;}}
-.empty{text-align:center;color:var(--muted);font-size:13px;padding:6px 0;}
 /* add */
 .ent{font-size:clamp(44px,14vw,58px);font-weight:700;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:1px;line-height:1.15;color:var(--faint);}
 .ent.has{color:var(--text);}
@@ -187,7 +186,7 @@ function renameT(t){const n=prompt('タイマーの名前',t.name||'');if(n==nul
 
 function render(){
   const L=$('list');
-  if(!S.timers.length){L.innerHTML='<div class="card empty">下の「タイマーを追加」から作ってください</div>';return;}
+  if(!S.timers.length){L.innerHTML='';return;}
   L.innerHTML=S.timers.map(t=>`<div class="card tm" data-id="${t.id}">
     <div class="tm-top"><div class="tm-name" data-a="name">${esc(t.name||'タイマー')}<small>${fmtDur(t.dur)}</small></div><div class="tm-sub"></div><button class="tm-del" data-a="del" aria-label="削除">✕</button></div>
     <div class="tm-time"></div><div class="btns"></div></div>`).join('');
