@@ -61,14 +61,13 @@ main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;
 .ent.has{color:var(--text);}
 .ent small{font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0;margin-left:4px;}
 .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:6px;
-  grid-template-areas:"k7 k8 k9 bs" "k4 k5 k6 cl" "k1 k2 k3 go" "k0 k0 k00 go" "add add add add";}
+  grid-template-areas:"k7 k8 k9 bs" "k4 k5 k6 cl" "k1 k2 k3 go" "k0 k0 k00 go";}
 .keys button{height:48px;border:1px solid var(--border2);border-radius:11px;background:#fff;font:inherit;font-size:24px;font-weight:500;color:var(--text);
   cursor:pointer;touch-action:manipulation;}
 .keys button:active{background:#dfe8f5;}
 .keys .fn{font-size:15px;background:var(--s2);}
 .keys .go{grid-area:go;height:auto;background:var(--accent);border-color:var(--accent);color:#fff;font-size:17px;font-weight:700;white-space:nowrap;padding:0;}
 .keys .go:active{background:#1468c0;}
-.keys .add{grid-area:add;height:40px;font-size:14px;font-weight:700;background:var(--bg);}
 .hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;}
 .snd{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;}
 .snd button{border:1px solid var(--border2);background:var(--bg);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--text);}
@@ -90,7 +89,6 @@ main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;
       <button style="grid-area:k4">4</button><button style="grid-area:k5">5</button><button style="grid-area:k6">6</button><button class="fn" style="grid-area:cl" data-k="cl">C</button>
       <button style="grid-area:k1">1</button><button style="grid-area:k2">2</button><button style="grid-area:k3">3</button><button class="go" data-k="go">スタート</button>
       <button style="grid-area:k0">0</button><button style="grid-area:k00">00</button>
-      <button class="add" data-k="add">スタートせずに追加</button>
     </div>
     <div class="snd">終了の音<button id="sndT" type="button">音を確かめる</button></div>
     <div class="hint">タイマーが動いている間は画面が自動で消えません。終了すると音が鳴り、カードが赤く点滅します（「止める」まで最長1分）。<br>
@@ -165,7 +163,7 @@ function updEnt(){const d=ent.padStart(4,'0');
   $('ent').className='ent'+(ent?' has':'');
   $('ent').innerHTML=`${d.slice(0,-2)}:${d.slice(-2)}`+(ent&&+d.slice(-2)>59?`<small>＝${fmtDur(entMs())}</small>`:'');}
 function key(k){
-  if(k==='go'||k==='add'){addTimer(k==='go');return;}
+  if(k==='go'){addTimer(true);return;}
   if(k==='cl'){ent='';fresh=false;}
   else if(k==='bs'){ent=fresh?'':ent.slice(0,-1);fresh=false;}
   else{if(fresh){ent='';fresh=false;}ent=(ent+k).replace(/^0+/,'').slice(0,4);}
