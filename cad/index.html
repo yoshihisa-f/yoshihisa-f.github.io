@@ -2467,7 +2467,11 @@ $('undoB').onclick=undo;$('redoB').onclick=redo;
 $('fitb').onclick=fit;$('stB').onclick=openStyle;
 $('escB').onclick=cancel;
 $('prompt').addEventListener('click',e=>{if(e.target.id==='slotEd')openSlot();});
-function kpClose(){$('kp').classList.remove('open');const a=document.activeElement;if(a&&a.tagName==='INPUT')a.blur();}
+// when the keypad closes under the finger, the click that ends that tap would land on whatever moved under it
+// (取消 of the command bar in portrait): ignore it
+let kpShut=0;
+document.addEventListener('click',e=>{if(Date.now()-kpShut<700&&!e.target.closest('#kp')){e.stopPropagation();e.preventDefault();}},true);
+function kpClose(){kpShut=Date.now();$('kp').classList.remove('open');const a=document.activeElement;if(a&&a.tagName==='INPUT')a.blur();}
 $('okB').onclick=()=>{lineLA();if(TOUCH)kpClose();};
 ['lenIn','angIn'].forEach(id=>$(id).addEventListener('input',()=>updPrompt()));
 ['lenIn','angIn'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lineLA();}}));
@@ -2496,7 +2500,7 @@ function kpTarget(){
 $('kp').querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>{
   e.preventDefault();
   const k=b.dataset.k||b.textContent,el=kpTarget();
-  if(k==='close'){$('kp').classList.remove('open');el.blur();return;}
+  if(k==='close'){kpShut=Date.now();$('kp').classList.remove('open');el.blur();return;}
   if(k==='abc'){$('kp').classList.remove('open');el.inputMode='text';el.blur();el.focus();return;}
   if(document.activeElement!==el){el._noSel=true;el.focus({preventScroll:true});}
   if(k==='ok'){
