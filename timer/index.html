@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'none';">
+<link rel="apple-touch-icon" href="icon.png?v=1">
+<title>作業タイマー</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Syne:wght@800&display=swap');
+:root{
+  --bg:#f5f7fa;--s1:#ffffff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;
+  --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;
+  --accent:#1a7fe8;--red:#e8334a;--green:#1f9d55;--orange:#f08a24;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{min-height:100%;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:14px;}
+.hdr{position:sticky;top:0;z-index:10;padding:calc(30px + env(safe-area-inset-top)) 14px 10px;background:var(--accent);color:#fff;
+  box-shadow:0 2px 8px rgba(26,35,51,.15);display:flex;align-items:center;}
+.hdr-back{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:30px;height:34px;margin:0 4px 0 -8px;color:inherit;text-decoration:none;}
+.hdr-back svg{width:22px;height:22px;}
+.hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:22px;font-weight:800;letter-spacing:1px;font-synthesis:none;-webkit-font-smoothing:antialiased;line-height:1.3;}
+main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;}
+.card h2{font-size:13px;color:var(--muted);font-weight:700;margin-bottom:8px;}
+/* wake lock status */
+.wl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);line-height:1.5;padding:8px 12px;}
+.wl i{flex-shrink:0;width:9px;height:9px;border-radius:50%;background:var(--faint);}
+.wl.on i{background:var(--green);box-shadow:0 0 0 3px rgba(31,157,85,.18);}
+.wl.on b{color:var(--green);}
+.wl.ng b{color:var(--red);}
+/* timers */
+.tm{position:relative;}
+.tm-top{display:flex;align-items:center;gap:8px;}
+.tm-name{font-size:14px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;}
+.tm-name small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px;}
+.tm-del{flex-shrink:0;width:30px;height:30px;border:none;background:none;color:var(--faint);font-size:18px;cursor:pointer;border-radius:8px;}
+.tm-del:active{background:var(--s2);}
+.tm-time{font-size:clamp(46px,15vw,64px);font-weight:700;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:1px;line-height:1.15;margin:4px 0 2px;}
+.tm-sub{text-align:center;font-size:12px;color:var(--muted);min-height:18px;}
+.bar{height:6px;background:var(--s2);border-radius:3px;overflow:hidden;margin:8px 0 10px;}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:3px;}
+.btns{display:flex;gap:8px;}
+.btns button{flex:1;padding:11px 4px;border-radius:10px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;border:1px solid var(--border2);background:var(--bg);color:var(--text);}
+.btns button:active{transform:scale(.97);}
+.btns .go{background:var(--accent);border-color:var(--accent);color:#fff;flex:1.6;}
+.btns .pz{background:var(--orange);border-color:var(--orange);color:#fff;flex:1.6;}
+.btns .stop{background:var(--red);border-color:var(--red);color:#fff;flex:2;}
+.tm.run .tm-time{color:var(--accent);}
+.tm.pause .tm-time{color:var(--orange);}
+.tm.done{border-color:var(--red);animation:blink 1s steps(1) infinite;}
+.tm.done .tm-time{color:var(--red);}
+.tm.done .bar i{background:var(--red);}
+.tm.over{border-color:var(--red);}
+.tm.over .tm-time{color:var(--red);}
+@keyframes blink{50%{background:#fde8eb;}}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:6px 0;}
+/* add */
+.pre{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.pre button{padding:9px 2px;border:1px solid var(--border);border-radius:9px;background:var(--bg);font:inherit;font-size:14px;font-weight:700;color:var(--text);cursor:pointer;}
+.pre button.on{border-color:var(--accent);background:#eef5ff;color:var(--accent);}
+.inrow{display:flex;align-items:center;gap:6px;margin-top:10px;}
+.inrow input{width:100%;min-width:0;font:inherit;font-size:18px;color:var(--text);background:var(--bg);text-align:right;
+  border:1px solid var(--border2);border-radius:8px;padding:7px 9px;outline:none;-webkit-appearance:none;appearance:none;font-variant-numeric:tabular-nums;}
+.inrow input:focus{border-color:var(--accent);background:#fff;}
+.inrow .u{flex-shrink:0;font-size:13px;color:var(--muted);}
+.inrow .nm{text-align:left;font-size:16px;}
+.addb{display:flex;gap:8px;margin-top:10px;}
+.addb button{flex:1;padding:11px 4px;border-radius:10px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;border:1px solid var(--border2);background:var(--bg);color:var(--text);}
+.addb .go{background:var(--accent);border-color:var(--accent);color:#fff;}
+.hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;}
+.snd{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;}
+.snd button{border:1px solid var(--border2);background:var(--bg);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--text);}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <a class="hdr-back" href="../" aria-label="ポータルへ戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><script>/* show the back-to-portal button only when this page was reached from the portal (in this tab) */(function(){var b=document.currentScript.previousElementSibling,ok=false;try{var u=new URL(document.referrer);ok=u.origin===location.origin&&(u.pathname==='/'||u.pathname==='/index.html');}catch(e){}try{if(ok)sessionStorage.setItem('fromPortal','1');ok=ok||sessionStorage.getItem('fromPortal')==='1';}catch(e){}if(!ok)b.style.display='none';})();</script>
+  <div class="hdr-title">作業タイマー</div>
+</div>
+<main>
+  <div class="card wl" id="wl"><i></i><div id="wlT"></div></div>
+  <div id="list"></div>
+  <div class="card">
+    <h2>タイマーを追加</h2>
+    <div class="pre" id="pre"></div>
+    <div class="inrow">
+      <input id="inM" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="u">分</span>
+      <input id="inS" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="0"><span class="u">秒</span>
+    </div>
+    <div class="inrow"><input id="inN" class="nm" type="text" placeholder="名前（なくても可）例：焼入れ・乾燥"></div>
+    <div class="addb"><button id="addB" type="button">追加</button><button id="addGo" class="go" type="button">追加して開始</button></div>
+    <div class="snd">終了の音<button id="sndT" type="button">音を確かめる</button></div>
+    <div class="hint">タイマーが動いている間は画面が自動で消えません。終了すると音が鳴り、カードが赤く点滅します（「止める」まで最長1分）。<br>
+      ほかのアプリに切り替えたり画面をロックしたりすると、その間は音が鳴りません。戻ると残り時間は正しく表示され、過ぎていれば何分過ぎたかを表示します。<br>
+      消音（マナー）モードでは音が出ないことがあります。音量も確かめておいてください。</div>
+  </div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='timer_v1';
+let S={timers:[],last:{m:5,s:0}};
+try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ALARM_MS=60000; // the alarm rings for at most a minute after the end
+
+/* ── time ── */
+// a timer keeps the moment it ends (end), so the time left is right even after the page was asleep
+const leftOf=t=>t.st==='run'?t.end-Date.now():t.st==='done'?0:t.left;
+function fmt(ms){
+  const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+  return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');
+}
+function fmtDur(ms){const s=Math.round(ms/1000),m=Math.floor(s/60),x=s%60;return (m?m+'分':'')+(x||!m?x+'秒':'');}
+function fmtOver(ms){const s=Math.floor(ms/1000);if(s<60)return s+'秒';const m=Math.floor(s/60);if(m<60)return m+'分'+(s%60?s%60+'秒':'');return Math.floor(m/60)+'時間'+(m%60?m%60+'分':'');}
+const clock=ts=>{const d=new Date(ts);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
+
+/* ── sound (Web Audio: unlocked by the first tap) ── */
+let AC=null;
+function audio(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){} // newer iOS: play even with the silent switch on
+  if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();}
+  if(AC.state==='suspended')AC.resume();
+  return AC;
+}
+function beep(t0,f,d){
+  const a=AC,o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=f;
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.25,t0+.01);g.gain.setValueAtTime(.25,t0+d-.03);g.gain.linearRampToValueAtTime(0,t0+d);
+  o.connect(g).connect(a.destination);o.start(t0);o.stop(t0+d+.02);
+}
+function ring(){ // one round: pi-pi-pi-pi
+  if(!audio())return;const t=AC.currentTime+.02;
+  for(let i=0;i<4;i++)beep(t+i*.16,2000,.1);
+}
+document.addEventListener('pointerdown',()=>audio(),{passive:true});
+
+/* ── keep the screen on while a timer is running ── */
+let lock=null,lockErr=false;
+const needLock=()=>S.timers.some(t=>t.st==='run'||(t.st==='done'&&Date.now()-t.doneAt<ALARM_MS));
+async function updLock(){
+  const need=needLock()&&!document.hidden;
+  if(need&&!lock&&'wakeLock' in navigator){
+    try{lock=await navigator.wakeLock.request('screen');lockErr=false;lock.addEventListener('release',()=>{lock=null;updWl();});}catch(e){lockErr=true;}
+  }else if(!need&&lock){try{await lock.release();}catch(e){}lock=null;}
+  updWl();
+}
+function updWl(){
+  const el=$('wl'),ok='wakeLock' in navigator,on=!!lock;
+  el.className='card wl'+(on?' on':(!ok||lockErr)&&needLock()?' ng':'');
+  $('wlT').innerHTML=on?'<b>画面を消さない：オン</b>（タイマーが動いている間）':
+    !ok?'<b>この端末・ブラウザでは画面のスリープを止められません</b>（iOS 16.4以降で使えます）。設定 → 画面表示と明るさ → 自動ロック を長めにしてください。':
+    lockErr&&needLock()?'<b>画面を消さない設定ができませんでした</b>。画面を一度タップすると再度試します。':
+    'タイマーが動いている間は画面を消さずにおきます';
+}
+
+/* ── timers ── */
+let uid=S.timers.reduce((a,t)=>Math.max(a,t.id),0)+1;
+function addTimer(start){
+  const m=Math.max(0,Math.floor(+$('inM').value||0)),s=Math.max(0,Math.floor(+$('inS').value||0)),ms=(m*60+s)*1000;
+  if(!(ms>0)){alert('時間を入れてください');return;}
+  const t={id:uid++,name:$('inN').value.trim(),dur:ms,st:'idle',left:ms};
+  S.timers.push(t);S.last={m,s};$('inN').value='';
+  if(start)startT(t);else{save();render();}
+}
+function startT(t){audio();if(t.st==='done'||t.left<=0)t.left=t.dur;t.end=Date.now()+t.left;t.st='run';save();render();updLock();}
+function pauseT(t){t.left=Math.max(0,t.end-Date.now());t.st='pause';save();render();updLock();}
+function resetT(t){t.st='idle';t.left=t.dur;delete t.end;delete t.doneAt;save();render();updLock();}
+function addMin(t){if(t.st==='run')t.end+=60000;else if(t.st==='done'){t.left=60000;t.end=Date.now()+60000;t.st='run';delete t.doneAt;}else t.left+=60000;
+  t.dur=Math.max(t.dur,leftOf(t));save();render();updLock();}
+function delT(t){if(t.st==='run'&&!confirm('動いているタイマーを消しますか？'))return;S.timers=S.timers.filter(x=>x!==t);save();render();updLock();}
+function renameT(t){const n=prompt('タイマーの名前',t.name||'');if(n==null)return;t.name=n.trim();save();render();}
+
+function render(){
+  const L=$('list');
+  if(!S.timers.length){L.innerHTML='<div class="card empty">下の「タイマーを追加」から作ってください</div>';return;}
+  L.innerHTML=S.timers.map(t=>`<div class="card tm" data-id="${t.id}">
+    <div class="tm-top"><div class="tm-name" data-a="name">${esc(t.name||'タイマー')}<small>${fmtDur(t.dur)}</small></div><button class="tm-del" data-a="del" aria-label="削除">✕</button></div>
+    <div class="tm-time"></div><div class="tm-sub"></div><div class="bar"><i></i></div><div class="btns"></div></div>`).join('');
+  L.querySelectorAll('.tm').forEach(el=>{
+    const t=S.timers.find(x=>x.id===+el.dataset.id);
+    el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;
+      ({name:renameT,del:delT,go:startT,pz:pauseT,re:resetT,p1:addMin,stop:resetT,again:startT})[b.dataset.a](t);});
+  });
+  tick();
+}
+let lastBtn={};
+function tick(){
+  const now=Date.now();let changed=false,soonest=null;
+  S.timers.forEach(t=>{
+    if(t.st==='run'&&now>=t.end){t.st='done';t.doneAt=t.end;t.left=0;changed=true;}
+    const el=document.querySelector(`.tm[data-id="${t.id}"]`);if(!el)return;
+    const over=t.st==='done'?now-t.doneAt:0,ringing=t.st==='done'&&over<ALARM_MS;
+    el.classList.toggle('run',t.st==='run');el.classList.toggle('pause',t.st==='pause');
+    el.classList.toggle('done',ringing);el.classList.toggle('over',t.st==='done'&&!ringing);
+    el.querySelector('.tm-time').textContent=t.st==='done'?'+'+fmt(Math.floor(over/1000)*1000):fmt(leftOf(t));
+    el.querySelector('.tm-sub').textContent=t.st==='run'?`${clock(t.end)} に終わります`:t.st==='pause'?'一時停止中':
+      t.st==='done'?`${clock(t.doneAt)} に終了（${fmtOver(over)}前）`:'';
+    el.querySelector('.bar i').style.width=(t.st==='done'?100:100*(1-leftOf(t)/t.dur)).toFixed(1)+'%';
+    const btn=t.st==='run'?'run':t.st==='pause'?'pause':t.st==='done'?'done':t.left<t.dur?'pause':'idle';
+    if(lastBtn[t.id]!==btn||!el.querySelector('.btns').childElementCount){lastBtn[t.id]=btn;
+      el.querySelector('.btns').innerHTML={
+        idle:'<button class="go" data-a="go">開始</button><button data-a="p1">+1分</button>',
+        run:'<button class="pz" data-a="pz">一時停止</button><button data-a="p1">+1分</button><button data-a="re">リセット</button>',
+        pause:'<button class="go" data-a="go">再開</button><button data-a="p1">+1分</button><button data-a="re">リセット</button>',
+        done:'<button class="stop" data-a="stop">止める</button><button data-a="p1">+1分</button><button data-a="again">もう一度</button>'}[btn];}
+    if(t.st==='run'&&(soonest==null||t.end<soonest.end))soonest=t;
+  });
+  if(changed){save();updLock();}
+  // ring while a finished timer is within its alarm minute
+  if(S.timers.some(t=>t.st==='done'&&now-t.doneAt<ALARM_MS)&&!document.hidden&&now-lastRing>=1000){lastRing=now;ring();}
+  document.title=soonest?fmt(soonest.end-now)+' 作業タイマー':'作業タイマー';
+}
+let lastRing=0;
+setInterval(tick,250);
+
+/* ── add form ── */
+const PRE=[1,3,5,10,15,20,30,60];
+function updPre(){const m=+$('inM').value||0,s=+$('inS').value||0;
+  $('pre').querySelectorAll('button').forEach(b=>b.classList.toggle('on',!s&&+b.dataset.m===m));}
+$('pre').innerHTML=PRE.map(m=>`<button type="button" data-m="${m}">${m}分</button>`).join('');
+$('pre').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('inM').value=b.dataset.m;$('inS').value='';updPre();});
+['inM','inS'].forEach(id=>$(id).addEventListener('input',updPre));
+$('inM').value=S.last.m||'';$('inS').value=S.last.s||'';updPre();
+$('addB').onclick=()=>addTimer(false);
+$('addGo').onclick=()=>addTimer(true);
+$('sndT').onclick=()=>{audio();ring();};
+
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();}updLock();});
+document.addEventListener('pointerdown',()=>{if(lockErr&&needLock())updLock();},{passive:true});
+render();updLock();
+</script>
+</body>
+</html>
