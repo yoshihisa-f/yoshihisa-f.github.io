@@ -38,8 +38,13 @@ main{padding:16px 14px calc(30px + env(safe-area-inset-bottom));max-width:640px;
 .app-body{flex:1;min-width:0;}
 .app-name{font-size:16px;font-weight:700;}
 .app-sub{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.chev{flex-shrink:0;color:var(--faint);}
-.chev svg{width:18px;height:18px;display:block;}
+.shr{flex-shrink:0;width:40px;height:40px;margin:-6px -6px -6px 0;border:none;border-radius:10px;background:transparent;color:var(--accent);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.shr:active{background:#e6f0fc;}
+.shr svg{width:21px;height:21px;display:block;}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(26,35,51,.9);color:#fff;
+  font-size:13px;padding:9px 16px;border-radius:20px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;}
 </style>
 </head>
 <body>
@@ -54,7 +59,7 @@ main{padding:16px 14px calc(30px + env(safe-area-inset-bottom));max-width:640px;
         <div class="app-name">旅のしおり</div>
         <div class="app-sub" id="tripTitle">旅程をタイムラインで管理</div>
       </div>
-      <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
+      <button class="shr" type="button" aria-label="アドレスを共有"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
     </a>
     <a class="app wide" href="near/">
       <div class="app-ico"><img src="near/icon.png?v=1" alt=""></div>
@@ -62,7 +67,7 @@ main{padding:16px 14px calc(30px + env(safe-area-inset-bottom));max-width:640px;
         <div class="app-name">周辺ナビ</div>
         <div class="app-sub">現在地の天気・近くのお店さがし</div>
       </div>
-      <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
+      <button class="shr" type="button" aria-label="アドレスを共有"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
     </a>
     <a class="app wide" href="cad/">
       <div class="app-ico"><img src="cad/icon.png?v=1" alt=""></div>
@@ -70,7 +75,7 @@ main{padding:16px 14px calc(30px + env(safe-area-inset-bottom));max-width:640px;
         <div class="app-name">2D CAD</div>
         <div class="app-sub">作図・寸法・DXF・プレス計算</div>
       </div>
-      <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
+      <button class="shr" type="button" aria-label="アドレスを共有"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
     </a>
     <a class="app wide" href="est/">
       <div class="app-ico"><img src="est/icon.png?v=1" alt=""></div>
@@ -78,7 +83,7 @@ main{padding:16px 14px calc(30px + env(safe-area-inset-bottom));max-width:640px;
         <div class="app-name">見積・採算</div>
         <div class="app-sub">プレス単価の見積もり・損益分岐点</div>
       </div>
-      <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
+      <button class="shr" type="button" aria-label="アドレスを共有"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
     </a>
     <a class="app wide" href="loan/">
       <div class="app-ico"><img src="loan/icon.png?v=1" alt=""></div>
@@ -86,11 +91,28 @@ main{padding:16px 14px calc(30px + env(safe-area-inset-bottom));max-width:640px;
         <div class="app-name">融資シミュレーション</div>
         <div class="app-sub">元本・利息の内訳と利息の合計</div>
       </div>
-      <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
+      <button class="shr" type="button" aria-label="アドレスを共有"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
     </a>
   </div>
 </main>
+<div class="toast" id="toast"></div>
 <script>
+// 共有: each app's own address (opened directly, it shows that app only, with no way back to the portal)
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);}
+function copyText(u){
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(u);
+  const ta=document.createElement('textarea');ta.value=u;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);
+  ta.select();ta.setSelectionRange(0,u.length);const ok=document.execCommand('copy');ta.remove();return ok?Promise.resolve():Promise.reject();
+}
+document.querySelectorAll('.app').forEach(a=>{
+  const b=a.querySelector('.shr');if(!b)return;
+  b.addEventListener('click',e=>{
+    e.preventDefault();e.stopPropagation();
+    const url=new URL(a.getAttribute('href'),location.href).href,name=a.querySelector('.app-name').textContent;
+    if(navigator.share){navigator.share({title:name,url}).catch(()=>{});return;}
+    copyText(url).then(()=>toast(name+' のアドレスをコピーしました'),()=>prompt('アドレス',url));
+  });
+});
 // show the trip title saved by 旅のしおり (same site → same storage)
 function showTrip(){
   let data=null;
