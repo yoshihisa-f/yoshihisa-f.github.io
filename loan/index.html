@@ -91,8 +91,10 @@ input[type=date]{text-align:left;min-height:38px;}
     <div id="varBox" style="margin-top:10px">
       <div class="seg" id="vk" style="margin-bottom:10px"><button data-k="once">ある時点で変わる</button><button data-k="step">少しずつ上がる</button></div>
       <div id="vOnce">
-        <div class="f"><label>変動時期</label><div class="in"><input id="vY" type="number" inputmode="decimal" step="any" min="0"></div><span class="u">年後</span></div>
-        <div class="f"><label>変動後の金利</label><div class="in"><input id="vR" type="number" inputmode="decimal" step="any"></div><span class="u">%</span></div>
+        <div class="f2" style="grid-template-columns:1fr 1fr;margin-bottom:0">
+          <div><div class="lb">変動時期</div><div class="in"><input id="vY" type="number" inputmode="decimal" step="any" min="0"><span class="u">年後</span></div></div>
+          <div><div class="lb">変動後の金利</div><div class="in"><input id="vR" type="number" inputmode="decimal" step="any"><span class="u">%</span></div></div>
+        </div>
       </div>
       <div id="vStep">
         <div class="f"><label>上がる間隔</label><div class="in"><input id="sK" type="number" inputmode="numeric" step="1" min="1"></div><span class="u">年ごと</span></div>
