@@ -129,6 +129,12 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .mi[hidden]{display:none;}
 .mi small{display:block;color:var(--muted);font-size:11px;margin-top:2px;}
 .mi.red{color:var(--red);}
+/* the main menu: short labels in a compact 2-column grid */
+#mask .sheet{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start;}
+#mask .sheet h3{grid-column:1/-1;margin:0 0 2px;}
+#mask .mi{margin:0;padding:10px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#mask .mi[data-a="close"]{grid-column:1/-1;text-align:center;}
+@media (orientation:landscape) and (max-height:560px){#mask .sheet{grid-template-columns:repeat(3,1fr);}#mask .mi{padding:8px 10px;font-size:13px;}}
 .stc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
 .stc button{touch-action:manipulation;display:inline-flex;align-items:center;gap:5px;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--bg);font:inherit;font-size:13px;color:var(--text);cursor:pointer;}
 .stc button.on{border-color:var(--accent);color:var(--accent);background:#eef5ff;font-weight:700;}
@@ -244,17 +250,17 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 <div class="mask" id="stMask"><div class="sheet" id="stSheet"></div></div>
 <div class="mask" id="mask"><div class="sheet">
   <h3>メニュー</h3>
-  <button class="mi" data-a="docs">図面一覧<small>保存した図面を開く・名前変更・複製・削除</small></button>
-  <button class="mi" data-a="new">新しい図面<small>今の図面は一覧に残ります</small></button>
-  <label class="mi">DXFを開く<small>DXFファイルを新しい図面として読み込む</small><input type="file" id="dxfIn" accept=".dxf" style="display:none"></label>
-  <label class="mi">PDFを開く<small>CADから出力したPDFの線・円・文字を新しい図面として読み込む</small><input type="file" id="pdfIn" accept="application/pdf,.pdf" style="display:none"></label>
-  <button class="mi" data-a="save">DXFで保存<small>ほかのCADで開ける形式で書き出す</small></button>
-  <button class="mi" data-a="png">画像で共有<small>図面をPNG画像にしてLINE・メールなどへ送る</small></button>
-  <button class="mi" data-a="origin">原点を移動<small>新しい原点にする点をタップ（図形の形・位置関係はそのまま）</small></button>
+  <button class="mi" data-a="docs">図面一覧</button>
+  <button class="mi" data-a="new">新しい図面</button>
+  <label class="mi">DXFを開く<input type="file" id="dxfIn" accept=".dxf" style="display:none"></label>
+  <label class="mi">PDFを開く<input type="file" id="pdfIn" accept="application/pdf,.pdf" style="display:none"></label>
+  <button class="mi" data-a="save">DXFで保存</button>
+  <button class="mi" data-a="png">画像で共有</button>
+  <button class="mi" data-a="origin">原点を移動</button>
   <button class="mi" data-a="grid" id="gridB">グリッド表示</button>
   <button class="mi" data-a="gsnap" id="gsnapB">グリッド吸着</button>
   <button class="mi" data-a="hand" id="handB">タッチのずらし</button>
-  <button class="mi" data-a="dimset">寸法の設定<small>寸法の文字の大きさ・小数点以下の桁数</small></button>
+  <button class="mi" data-a="dimset">寸法の設定</button>
   <button class="mi" data-a="close">閉じる</button>
 </div></div>
 
@@ -2191,9 +2197,9 @@ $('kp').querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e
   if(k==='bs'){const s=a===z?Math.max(0,a-1):a;el.value=el.value.slice(0,s)+el.value.slice(z);el.setSelectionRange(s,s);updPrompt();draw();return;}
   el.value=el.value.slice(0,a)+k+el.value.slice(z);el.setSelectionRange(a+k.length,a+k.length);updPrompt();draw();
 }));
-function updGrid(){$('gridB').innerHTML='グリッド表示：'+(opt.grid?'オン':'オフ')+'<small>方眼の線を表示する（タップで切替）</small>';}
-function updGsnap(){$('gsnapB').innerHTML='グリッド吸着：'+(opt.gsnap?'オン':'オフ')+'<small>点をグリッドの目に吸い付ける（タップで切替）</small>';}
-function updHand(){$('handB').innerHTML='タッチのずらし：'+(opt.hand==='l'?'左手用':'右手用')+'<small>長押し・ドラッグ時、点を指の'+(opt.hand==='l'?'右':'左')+'50px・上40pxに出す（タップで切替）</small>';}
+function updGrid(){$('gridB').innerHTML='グリッド表示：'+(opt.grid?'オン':'オフ');}
+function updGsnap(){$('gsnapB').innerHTML='グリッド吸着：'+(opt.gsnap?'オン':'オフ');}
+function updHand(){$('handB').innerHTML='タッチのずらし：'+(opt.hand==='l'?'左手用':'右手用');}
 updHand();
 $('menuB').onclick=()=>$('mask').classList.add('open');
 $('docT').onclick=openDocs;
