@@ -205,7 +205,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   /* fixed width for 3 tool columns (41px each + gaps + padding + border); an auto column came out too narrow on iPhone */
   body{display:grid;grid-template-columns:calc(134px + env(safe-area-inset-left)) minmax(0,1fr);grid-template-rows:auto 1fr auto;
     grid-template-areas:"hdr wrap" "tools wrap" "tools cmd";}
-  #trB{right:max(8px, calc(env(safe-area-inset-right) - 40px));}
+  #trB{right:35px;}
   #coord{right:calc(8px + env(safe-area-inset-right));}
   .cmd{padding-right:calc(6px + env(safe-area-inset-right))!important;}
   .hdr{grid-area:hdr;gap:3px;padding:max(4px,env(safe-area-inset-top)) 4px 4px calc(4px + env(safe-area-inset-left));box-shadow:none;}
