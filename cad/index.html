@@ -579,7 +579,12 @@ function snap(w,touch){
   if(opt.osnap){
     const near=ents.filter(e=>e.t!=='dim'&&e.t!=='dimd'&&e.t!=='dima'&&entDist(w,e)<tol*3);
     near.forEach(e=>snapCands(e).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best=c;}}));
-    const ps=near.flatMap(prims);
+    // the origin, and where shapes cross the axes through it
+    {const d=Math.hypot(w.x,w.y);if(d<bd){bd=d;best={x:0,y:0,k:'end'};}}
+    const ps=near.flatMap(prims),L=1e7,ax=[];
+    if(Math.abs(w.y)<tol*3)ax.push({k:'s',a:P(-L,0),b:P(L,0)});
+    if(Math.abs(w.x)<tol*3)ax.push({k:'s',a:P(0,-L),b:P(0,L)});
+    ax.forEach(a=>ps.forEach(q=>inter(a,q).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best={...c,k:'int'};}})));
     for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)inter(ps[i],ps[j]).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best={...c,k:'int'};}});
     // line end point: tangent points from the start point to nearby circles/arcs
     if(T.name==='line'&&T.pts.length&&!T.tan)near.filter(e=>e.t==='circle'||e.t==='arc').forEach(e=>
@@ -605,11 +610,13 @@ function snap(w,touch){
   if(opt.gsnap){const g=gridStep()/2;p.x=Math.round(p.x/g)*g;p.y=Math.round(p.y/g)*g;}
   if(opt.osnap&&!T.tan&&!T.per){const g=guideAt(w,(touch?12:7)/V.s);
     if(g.v){p.x=g.v.x;}if(g.h){p.y=g.h.y;}if(g.v||g.h)p.g=g;}
+  // on the axes through the origin
+  if(opt.osnap){if(Math.abs(w.y)<tol){p.y=0;p.k='on';}else if(Math.abs(w.x)<tol){p.x=0;p.k='on';}}
   return p;
 }
 // guides: the point lines up horizontally / vertically with a picked point or an end / mid / centre point on screen
 function guideRefs(){
-  const r=T.pts.map(q=>P(q.x,q.y)),m=30/V.s,a=toW(0,0),b=toW(W,H);
+  const r=T.pts.map(q=>P(q.x,q.y)).concat([P(0,0)]),m=30/V.s,a=toW(0,0),b=toW(W,H);
   ents.forEach(e=>{if(e.t!=='dim'&&e.t!=='dimd'&&e.t!=='dima'&&e.t!=='text')snapCands(e).forEach(c=>{
     if(c.x>=a.x-m&&c.x<=b.x+m&&c.y<=a.y+m&&c.y>=b.y-m)r.push(P(c.x,c.y));});});
   return r;
