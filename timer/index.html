@@ -27,12 +27,6 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;}
 .card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;}
 .card h2{font-size:13px;color:var(--muted);font-weight:700;margin-bottom:8px;}
-/* wake lock status */
-.wl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);line-height:1.5;padding:8px 12px;}
-.wl i{flex-shrink:0;width:9px;height:9px;border-radius:50%;background:var(--faint);}
-.wl.on i{background:var(--green);box-shadow:0 0 0 3px rgba(31,157,85,.18);}
-.wl.on b{color:var(--green);}
-.wl.ng b{color:var(--red);}
 /* timers */
 .tm{position:relative;padding:8px 12px 10px;}
 .tm-top{display:flex;align-items:center;gap:8px;}
@@ -78,7 +72,6 @@ main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;
   <div class="hdr-title">タイマー</div>
 </div>
 <main>
-  <div class="card wl" id="wl"><i></i><div id="wlT"></div></div>
   <div id="list"></div>
   <div class="card">
     <h2>時間を入れてスタート</h2>
@@ -144,14 +137,7 @@ async function updLock(){
   }else if(!need&&lock){try{await lock.release();}catch(e){}lock=null;}
   updWl();
 }
-function updWl(){
-  const el=$('wl'),ok='wakeLock' in navigator,on=!!lock;
-  el.className='card wl'+(on?' on':(!ok||lockErr)&&needLock()?' ng':'');
-  $('wlT').innerHTML=on?'<b>画面を消さない：オン</b>（タイマーが動いている間）':
-    !ok?'<b>この端末・ブラウザでは画面のスリープを止められません</b>（iOS 16.4以降で使えます）。設定 → 画面表示と明るさ → 自動ロック を長めにしてください。':
-    lockErr&&needLock()?'<b>画面を消さない設定ができませんでした</b>。画面を一度タップすると再度試します。':
-    'タイマーが動いている間は画面を消さずにおきます';
-}
+function updWl(){} // the screen stays on without a status card
 
 /* ── timers ── */
 let uid=S.timers.reduce((a,t)=>Math.max(a,t.id),0)+1;
