@@ -416,8 +416,16 @@ function add(e,raw){
   e.id=uid++;ents.push(e);return e;}
 
 /* ═════════ view ═════════ */
+// iOS 26 home screen app: after turning to landscape the page box can come out shorter than the screen and leave an
+// empty band at the bottom. Size the page from the screen (home screen app) or from the largest reported viewport.
+const STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function fitApp(){const b=document.body,de=document.documentElement,land=matchMedia('(orientation:landscape)').matches;
+  let h=Math.max(innerHeight,de.clientHeight),w=Math.max(innerWidth,de.clientWidth);
+  if(STANDALONE&&screen.width>0&&screen.height>0){const a=Math.min(screen.width,screen.height),c=Math.max(screen.width,screen.height);h=land?a:c;w=land?c:a;}
+  b.style.width=w+'px';b.style.height=h+'px';b.style.right='auto';b.style.bottom='auto';}
 function resize(){
   if(window.scrollX||window.scrollY)window.scrollTo(0,0);
+  fitApp();
   const r=$('wrap').getBoundingClientRect();DPR=window.devicePixelRatio||1;
   W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);draw();
 }
