@@ -1508,12 +1508,12 @@ function drawRuler(o,g){
   const a=toW(0,H),b=toW(W,0),big=g*5,lbl=v=>fmt(Math.abs(v)<1e-9?0:v,3);
   ctx.save();ctx.lineWidth=1;ctx.font='10px "Noto Sans JP",sans-serif';
   if(o.y>-10&&o.y<H+10){ // along the X axis
-    ctx.strokeStyle='#7fa9dc';ctx.fillStyle='#4f7fb8';ctx.textAlign='center';ctx.textBaseline='top';ctx.beginPath();
+    ctx.strokeStyle='#a3abb8';ctx.fillStyle='#6b7a90';ctx.textAlign='center';ctx.textBaseline='top';ctx.beginPath();
     for(let x=Math.ceil(a.x/g)*g;x<=b.x;x+=g){const sx=Math.round(toS(x,0).x)+.5,m=Math.abs(x/big-Math.round(x/big))<1e-6,L=m?7:4;
       ctx.moveTo(sx,o.y-L);ctx.lineTo(sx,o.y+L);if(m&&Math.abs(x)>1e-9)ctx.fillText(lbl(x),sx,o.y+8);}
     ctx.stroke();ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText('mm',W-6,o.y-4);}
   if(o.x>-10&&o.x<W+10){ // along the Y axis
-    ctx.strokeStyle='#e79aa5';ctx.fillStyle='#c25b6b';ctx.textAlign='left';ctx.textBaseline='middle';ctx.beginPath();
+    ctx.strokeStyle='#a3abb8';ctx.fillStyle='#6b7a90';ctx.textAlign='left';ctx.textBaseline='middle';ctx.beginPath();
     for(let y=Math.ceil(a.y/g)*g;y<=b.y;y+=g){const sy=Math.round(toS(0,y).y)+.5,m=Math.abs(y/big-Math.round(y/big))<1e-6,L=m?7:4;
       ctx.moveTo(o.x-L,sy);ctx.lineTo(o.x+L,sy);if(m&&Math.abs(y)>1e-9)ctx.fillText(lbl(y),o.x+9,sy);}
     ctx.stroke();}
