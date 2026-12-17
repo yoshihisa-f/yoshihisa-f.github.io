@@ -1511,7 +1511,7 @@ function drawRuler(o,g){
     ctx.strokeStyle='#a3abb8';ctx.fillStyle='#6b7a90';ctx.textAlign='center';ctx.textBaseline='top';ctx.beginPath();
     for(let x=Math.ceil(a.x/g)*g;x<=b.x;x+=g){const sx=Math.round(toS(x,0).x)+.5,m=Math.abs(x/big-Math.round(x/big))<1e-6,L=m?7:4;
       ctx.moveTo(sx,o.y-L);ctx.lineTo(sx,o.y+L);if(m&&Math.abs(x)>1e-9)ctx.fillText(lbl(x),sx,o.y+8);}
-    ctx.stroke();ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText('mm',W-6,o.y-4);}
+    ctx.stroke();}
   if(o.x>-10&&o.x<W+10){ // along the Y axis
     ctx.strokeStyle='#a3abb8';ctx.fillStyle='#6b7a90';ctx.textAlign='left';ctx.textBaseline='middle';ctx.beginPath();
     for(let y=Math.ceil(a.y/g)*g;y<=b.y;y+=g){const sy=Math.round(toS(0,y).y)+.5,m=Math.abs(y/big-Math.round(y/big))<1e-6,L=m?7:4;
@@ -1778,7 +1778,7 @@ function updSel(){
     (list.length===1&&list[0].t==='circle'?'<button data-a="dia">直径変更</button>':'')+
     (list.length===1&&list[0].t==='text'?'<button data-a="edit">文字変更</button>':'')+
     (list.length===1&&isDim(list[0])?'<button data-a="dimpos">寸法位置</button><button data-a="dimtxt">寸法文字</button>':'')+
-    `<button data-a="col">線色</button><button data-a="lt">線種</button><button data-a="del" class="del">削除</button>`+(m.geo?`<button data-a="shear" class="go ic"><svg viewBox="0 0 24 24"><path d="M9 3h6v7H9z"/><path d="M12 10v3"/><path d="M3 15h7M14 15h7"/><path d="M3 19h18"/></svg>せん断荷重</button><button data-a="layout" class="go ic"><svg viewBox="0 0 24 24"><path d="M2 5h20v14H2z"/><path d="M5 8h4v8H5zM10 8h4v8h-4zM15 8h4v8h-4z"/></svg>レイアウト</button>`:'')+`</div>`;
+    `<button data-a="col">線色</button><button data-a="lt">線種</button><button data-a="del" class="del">削除</button>`+(m.geo?`<button data-a="shear" class="go ic"><svg viewBox="0 0 24 24"><path d="M9 3h6v7H9z"/><path d="M12 10v3"/><path d="M3 15h7M14 15h7"/><path d="M3 19h18"/></svg>せん断荷重</button><button data-a="layout" class="go ic"><svg viewBox="0 0 24 24"><path d="M2 5h20v14H2z"/><path d="M5 8h4v8H5zM10 8h4v8h-4zM15 8h4v8h-4z"/></svg>レイアウト</button><button data-a="quote" class="go ic"><svg viewBox="0 0 24 24"><path d="M6 4l6 7 6-7M12 11v9M7 12h10M7 16h10"/></svg>見積</button>`:'')+`</div>`;
   el.innerHTML=h;
   $('selX').onclick=()=>{sel.clear();refresh();};
   el.querySelectorAll('.acts button[data-a]').forEach(b=>b.onclick=()=>selAction(b.dataset.a));
@@ -1798,10 +1798,11 @@ function selAction(a){
   if(a==='array'){openArray();return;}
   if(a==='cline'){centerLines(list);return;}
   if(a==='shear'||a==='layout'){toPress(list,a==='shear'?'shear':'yield');return;}
+  if(a==='quote'){toPress(list,'yield',true);return;}
   setTool(a);
 }
 // the press calculator (press/) runs inside the CAD; its back button calls closePress()
-function openPress(tab){$('pressFr').src='../press/?embed=1'+(tab?'&only='+tab:'')+'&t='+Date.now()+(tab?'#'+tab:'');$('pressOv').classList.add('open');}
+function openPress(tab,job){$('pressFr').src='../press/?embed=1'+(job?'&job=1':tab?'&only='+tab:'')+'&t='+Date.now()+(tab?'#'+tab:'');$('pressOv').classList.add('open');}
 // レイアウト「この配置で作図」: copies of the shapes sent to the calculator, placed as laid out, plus the strip / sheet outline.
 // spec: {U,V: outline size, lines: carrier edges [u1,v1,u2,v2] (dashed) (U = feed / sheet length → CAD x, V across → CAD down), places:[[u,v]], turn: the part turned 90° clockwise}
 let pressList=[];
@@ -1845,7 +1846,8 @@ function pressShape(geo,b){
   return out;
 }
 function pressState(){let S={};try{S=JSON.parse(localStorage.getItem('press_calc_v1')||'{}')||{};}catch(e){}return S;}
-function toPress(list,tab){
+// job: the 図面→工程→見積 flow (job_v1 names the drawing the press calc and the estimate came from)
+function toPress(list,tab,job){
   pressList=list.filter(isGeo).map(e=>e.id);
   const m=metrics(list),geo=list.filter(isGeo);
   const S=pressState();
@@ -1854,8 +1856,9 @@ function toPress(list,tab){
     S.y={...(S.y||{}),w:+w.toFixed(3),l:+l.toFixed(3),area:m.area!=null?+m.area.toFixed(2):''};
     S.cad={n:geo.length,w,l,area:m.area,L:m.L,shape:pressShape(geo,m.b)};}
   S.tab=tab;
-  try{localStorage.setItem('press_calc_v1',JSON.stringify(S));}catch(e){}
-  openPress(S.tab);
+  try{localStorage.setItem('press_calc_v1',JSON.stringify(S));
+    if(job)localStorage.setItem('job_v1',JSON.stringify({name:(curDoc()||{}).name||'',at:Date.now()}));}catch(e){}
+  openPress(S.tab,job);
 }
 
 /* ═════════ pointer input ═════════ */

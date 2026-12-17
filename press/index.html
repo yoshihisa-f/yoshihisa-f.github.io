@@ -47,6 +47,11 @@ select{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 input:focus,select:focus{border-color:var(--accent);background:#fff;}
 .cadsrc[hidden]{display:none;}
 .only .tabs{display:none;}
+.job{display:flex;align-items:center;gap:4px;padding-bottom:8px;font-size:12px;font-weight:700;}
+.job button{flex:0 0 auto;border:none;border-radius:14px;padding:4px 14px;background:rgba(255,255,255,.18);color:#fff;font:inherit;cursor:pointer;}
+.job button.on{background:#fff;color:var(--accent);}
+.job i{font-style:normal;opacity:.6;}
+.job span{flex:1;min-width:0;text-align:right;opacity:.85;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .todraw{margin-top:10px;}.todraw[hidden]{display:none;}
 .drawbtn{display:block;width:100%;padding:11px;border:none;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer;}
 .drawbtn:disabled{background:var(--faint);}
@@ -185,6 +190,7 @@ input:focus,select:focus{border-color:var(--accent);background:#fff;}
       <button class="drawbtn" id="y-go" type="button">この配置で作図</button>
       <div class="hint" id="y-gohint"></div>
     </div>
+    <button class="drawbtn" id="y-est" type="button" hidden style="margin-top:10px">この材料取りで見積へ ›</button>
   </div>
 </section>
 </main>
@@ -199,6 +205,15 @@ const EMBED=/[?&]embed=1/.test(location.search);
 if(/[?&]embed=1/.test(location.search)){document.documentElement.classList.add('embed');
   const b=document.querySelector('.hdr-back');if(b){b.style.display='';b.setAttribute('aria-label','CADに戻る');b.href='#';
     b.addEventListener('click',e=>{e.preventDefault();try{parent.closePress();}catch(_){history.back();}});}}
+// 案件の流れ（CADの「見積」から）: 図面 › 工程 › 見積 the bar under the header moves between the steps
+const JOB=EMBED&&/[?&]job=1/.test(location.search);
+function jobBar(cur){if(!JOB)return;let J={};try{J=JSON.parse(localStorage.getItem('job_v1')||'{}')||{};}catch(e){}
+  const n=document.createElement('nav');n.className='job';
+  n.innerHTML=[['cad','図面'],['press','工程'],['est','見積']].map(([k,t])=>`<button type="button" data-j="${k}" class="${k===cur?'on':''}">${t}</button>`).join('<i>›</i>')+(J.name?`<span>${J.name.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')}</span>`:'');
+  document.querySelector('.hdr-row').after(n);
+  n.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>jobGo(b.dataset.j)));}
+function jobGo(k){if(k==='cad'){try{parent.closePress();}catch(e){}return;}
+  location.href=k==='press'?'../press/?embed=1&job=1#yield':'../est/?embed=1&job=1';}
 /* 材料の目安（せん断抵抗は代表的な調質での値。実際は材料証明書の引張強さ×0.8程度で見直してください） */
 const MATS=[
   {id:'SPCC', name:'SPCC 冷延鋼板',        tmp:'',       tau:320},
@@ -309,7 +324,9 @@ function calcShear(){
     $('s-need').innerHTML=`${f(tf(need),1)}<small>tf</small> <small style="color:var(--muted)">（${f(kN(need),0)} kN）</small>`;
     const p=PRESS.find(x=>x>=tf(need));
     $('s-press').textContent=p?`${p} t 以上`:'1000 t 超';
-  }else{$('s-need').textContent='–';$('s-press').textContent='–';}
+    S.sr={tf:+tf(need).toFixed(2),pt:p||null};
+  }else{$('s-need').textContent='–';$('s-press').textContent='–';S.sr=null;}
+  save();
 }
 function setupShear(){
   fillMats($('s-mat'),S.s.mat);
@@ -456,7 +473,8 @@ function cadBanner(){
 
 $('y-pk').addEventListener('input',calcYield);
 $('y-go').addEventListener('click',()=>{if(!LAY||!LAY.places.length)return;try{parent.drawLayout(LAY);}catch(e){}});
-setupShear();setupYield();cadBanner();
+setupShear();setupYield();cadBanner();jobBar('press');
+if(JOB){$('y-est').hidden=false;$('y-est').addEventListener('click',()=>jobGo('est'));}
 showTab(location.hash.slice(1)||S.tab);
 </script>
 </body>

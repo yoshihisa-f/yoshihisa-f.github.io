@@ -67,6 +67,17 @@ input:focus,select:focus{border-color:var(--accent);background-color:#fff;}
 .kpi .v small{font-size:12px;font-weight:500;}
 .kpi.good .v{color:var(--green);}.kpi.bad .v{color:var(--red);}
 .chart svg{display:block;width:100%;height:auto;margin-top:8px;}
+.job{display:flex;align-items:center;gap:4px;padding-bottom:8px;font-size:12px;font-weight:700;}
+.job button{flex:0 0 auto;border:none;border-radius:14px;padding:4px 14px;background:rgba(255,255,255,.18);color:#fff;font:inherit;cursor:pointer;}
+.job button.on{background:#fff;color:var(--accent);}
+.job i{font-style:normal;opacity:.6;}
+.job span{flex:1;min-width:0;text-align:right;opacity:.85;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.embed .hdr{padding-top:12px;}
+.cadsrc{display:flex;gap:10px;align-items:center;border-color:var(--accent);background:#f2f8ff;}
+.cadsrc svg{flex-shrink:0;width:84px;height:64px;background:#fff;border:1px solid var(--border);border-radius:8px;}
+.cadsrc .tx{flex:1;min-width:0;font-size:12px;line-height:1.6;}
+.cadsrc .tx b{display:block;font-size:13px;color:var(--accent);}
+.cadsrc[hidden]{display:none;}
 .warn{color:var(--red);font-size:12px;font-weight:700;margin-top:6px;}
 </style>
 </head>
@@ -85,6 +96,7 @@ input:focus,select:focus{border-color:var(--accent);background-color:#fff;}
 <main>
 <!-- ═════════ 単価見積 ═════════ -->
 <section class="pane" id="p-est">
+  <div class="card cadsrc" id="jobCard" hidden></div>
   <div class="card">
     <h2>材料</h2>
     <div class="f"><label>材質</label><div class="in"><select id="mat"></select></div></div>
@@ -174,6 +186,21 @@ input:focus,select:focus{border-color:var(--accent);background-color:#fff;}
 <script>
 const $=id=>document.getElementById(id);
 const KEY='est_calc_v1';
+const EMBED=/[?&]embed=1/.test(location.search);
+// opened inside the 2D CAD: the back button closes the sheet and returns to the drawing
+if(EMBED){document.documentElement.classList.add('embed');
+  const b=document.querySelector('.hdr-back');if(b){b.style.display='';b.setAttribute('aria-label','CADに戻る');b.href='#';
+    b.addEventListener('click',e=>{e.preventDefault();try{parent.closePress();}catch(_){history.back();}});}}
+// 案件の流れ（CADの「見積」から）: 図面 › 工程 › 見積 the bar under the header moves between the steps
+const JOB=EMBED&&/[?&]job=1/.test(location.search);
+function jobBar(cur){if(!JOB)return;let J={};try{J=JSON.parse(localStorage.getItem('job_v1')||'{}')||{};}catch(e){}
+  const n=document.createElement('nav');n.className='job';
+  n.innerHTML=[['cad','図面'],['press','工程'],['est','見積']].map(([k,t])=>`<button type="button" data-j="${k}" class="${k===cur?'on':''}">${t}</button>`).join('<i>›</i>')+(J.name?`<span>${J.name.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')}</span>`:'');
+  document.querySelector('.hdr-row').after(n);
+  n.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>jobGo(b.dataset.j)));}
+function jobGo(k){if(k==='cad'){try{parent.closePress();}catch(e){}return;}
+  location.href=k==='press'?'../press/?embed=1&job=1#yield':'../est/?embed=1&job=1';}
+
 // density g/cm³ (typical values)
 const MATS=[
   {id:'SPCC',n:'SPCC 冷延鋼板',r:7.85},{id:'SECC',n:'SECC 電気亜鉛めっき鋼板',r:7.85},{id:'SPHC',n:'SPHC 熱延鋼板',r:7.85},{id:'HT590',n:'高張力鋼 590MPa級',r:7.85},
@@ -325,6 +352,20 @@ function drawChart(s,v,fc,bep){
 }
 function calc(){calcEst();calcBep();}
 
+// 案件: the layout, material and thickness come from the press calc each time; the shape and required press are shown on top
+function pressS(){try{return JSON.parse(localStorage.getItem('press_calc_v1')||'null')||{};}catch(e){return {};}}
+function jobLoad(){const L=pressLayout();if(!L)return;const e=S.e;
+  Object.keys(L).forEach(k=>{if(k==='mat'){if(L.mat&&MATS.some(m=>m.id===L.mat)){e.mat=L.mat;const r=MATS.find(m=>m.id===L.mat).r;if(r)e.rho=r;}}else if(L[k]!=null&&!(typeof L[k]==='number'&&!isFinite(L[k])))e[k]=L[k];});
+  save();}
+function jobCard(){const el=$('jobCard'),P=pressS(),c=P.cad,sr=P.sr;
+  if(!JOB||!c||!c.shape){el.hidden=true;return;}
+  const sc=Math.min(76/Math.max(c.w,1e-9),56/Math.max(c.l,1e-9)),ox=(84-c.w*sc)/2,oy=(64-c.l*sc)/2;
+  const d=c.shape.map(o=>o.p.map(([x,y],i)=>(i?'L':'M')+(ox+x*sc).toFixed(1)+' '+(oy+(c.l-y)*sc).toFixed(1)).join('')+(o.c?'Z':'')).join('');
+  el.hidden=false;
+  el.innerHTML=`<svg viewBox="0 0 84 64"><path d="${d}" fill="none" stroke="#1a7fe8" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
+    <div class="tx"><b>CADの図形から</b>外形 ${f(c.w,2)} × ${f(c.l,2)} mm${c.area!=null?`<br>面積 ${f(c.area,1)} mm²`:''}${sr&&sr.tf?`<br>必要荷重 ${f(sr.tf,1)} tf → ${sr.pt?sr.pt+' t 以上':'1000 t 超'}のプレス`:''}</div>`;}
+if(JOB){jobLoad();$('loadB').style.display='none';}
+jobBar('est');jobCard();
 fillInputs();showTab(S.tab);updLoad();calc();
 window.addEventListener('pageshow',updLoad);
 </script>
