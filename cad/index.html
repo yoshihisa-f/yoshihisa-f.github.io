@@ -807,7 +807,7 @@ function updPrompt(){
     copy:n?'コピー先をタップ／@dx,dy':'基点をタップ',
     rotate:n?'角度を入力／方向をタップ':'回転の中心をタップ',
     scale:n?'倍率を入力（2、0.5、1/2 など）':'拡大縮小の基準点をタップ',
-    mirror:n?'対称軸の2点目をタップ':'対称軸の1点目をタップ',
+    mirror:n?'対称軸の2点目をタップ':'対称軸にする線をタップ（線がない所は2点で指定）',
   };
   p=H[T.name]||'';
   const ch=calcHint();
@@ -947,7 +947,9 @@ function point(p){ // a point was entered (tap or typed)
       if(!n){T.pts.push(p);break;}
       rotateBy(Math.atan2(p.y-T.pts[0].y,p.x-T.pts[0].x));return;
     case 'mirror':
-      if(!n){T.pts.push(p);break;}
+      if(!n){const ax=mirAxis(p);
+        if(ax){snapshot();const had=sel.delete(ax.id);applySel(fMir(ax.a,ax.b),true,true);if(had)sel.add(ax.id);setTool('select');return;}
+        T.pts.push(p);break;}
       if(dist(T.pts[0],p)<1e-9)return;
       snapshot();applySel(fMir(T.pts[0],p),true,true);setTool('select');return;
   }
@@ -1383,6 +1385,12 @@ function applySel(f,copy,flip,k){
   save();
 }
 // 中間線: the tapped line (or side of a rectangle / polyline) as a plain line, or the circle / arc itself
+// ミラー: the line (or side of a rectangle / polyline) under the tap, as the mirror axis
+function mirAxis(p){
+  const e=pick(p,e=>e.t==='line'||e.t==='poly');if(!e)return null;
+  let b=null,bd=Infinity;prims(e).forEach(q=>{const d=dist(projSeg(p,q.a,q.b),p);if(d<bd){bd=d;b=q;}});
+  return b&&dist(b.a,b.b)>1e-9?{a:b.a,b:b.b,id:e.id}:null;
+}
 function midPick(p){
   const e=pick(p,e=>['line','poly','circle','arc'].includes(e.t));if(!e)return null;
   if(e.t!=='poly')return e;
@@ -1525,6 +1533,8 @@ function draw(){
     if(T.name==='cross'){const h=crossSize/2;pv({t:'line',x1:c.x-h,y1:c.y,x2:c.x+h,y2:c.y});pv({t:'line',x1:c.x,y1:c.y-h,x2:c.x,y2:c.y+h});}
     if((T.name==='move'||T.name==='copy')&&pts.length){const f=fMove(c.x-pts[0].x,c.y-pts[0].y);ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f)));}
     if(T.name==='rotate'&&pts.length){const f=fRot(pts[0],Math.atan2(c.y-pts[0].y,c.x-pts[0].x));ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f)));}
+    if(T.name==='mirror'&&!pts.length){const ax=mirAxis(c);if(ax){const f=fMir(ax.a,ax.b);ents.filter(e=>sel.has(e.id)&&e.id!==ax.id).forEach(e=>pv(xform(e,f,true)));
+      ctx.setLineDash([]);drawEnt({t:'line',x1:ax.a.x,y1:ax.a.y,x2:ax.b.x,y2:ax.b.y},'#f08a24',2.6);ctx.setLineDash([5,4]);}}
     if(T.name==='mirror'&&pts.length&&dist(pts[0],c)>1e-9){const f=fMir(pts[0],c);ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f,true)));pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});}
     if(T.name==='offset'&&T.ent){const d=T.dist??offDist(T.ent,c);const o=d>1e-9&&offsetEnt(T.ent,d,c);if(o)pv(o);
       if(T.dist==null){const s=toS(c.x,c.y),t='距離 '+fmt(d,2);ctx.setLineDash([]);ctx.font='12px "Noto Sans JP",sans-serif';
