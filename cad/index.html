@@ -693,7 +693,6 @@ function offsetEnt(e,d,side){
 
 /* ═════════ tools ═════════ */
 const TOOLS=[
-  ['select','選択','<path d="M5 3l14 8-6 2-2 6z"/>'],
   ['cross','十字','<path d="M12 3v18M3 12h18"/>'],
   ['line','線','<path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/>'],
   ['offset','平行線','<path d="M4 16L16 4M8 20L20 8"/>'],
@@ -787,7 +786,7 @@ function updPrompt(){
     rect:n?'対角をタップ／@幅,高さ':(rectCorner()?`角${rectCorner()}：1つ目の角をタップ（0で角なし）`:'1つ目の角をタップ（R5・C2 で角付き）'),
     slot:(S=>S.dd?`二面幅 φ${fmt(S.l,3)}×${fmt(S.w,3)}：中心をタップ`:`長穴 幅${fmt(S.w,3)}×長さ${fmt(S.l,3)}：中心をタップ`)(slotOpt())+'<button class="pb" id="slotEd">寸法</button>',
     arrc:`円周配列 ${T.arr?T.arr.n:''}個：回転の中心をタップ`,
-    circle:n?'直径を入力／円周をタップ':circD()?`φ${fmt(circD(),3)}：タップで配置（取消で解除）`:'直径を入力してタップで配置／中心をタップ',
+    circle:n?'直径を入力／円周をタップ':circD()?`φ${fmt(circD(),3)}：タップで配置（取消で終了）`:'直径を入力してタップで配置／中心をタップ',
     arc:opt.arcT?['接線：1つ目（始点側）の線・円・円弧／点をタップ','2つ目（通過側）の線・円・円弧／点をタップ','3つ目（終点側）の線・円・円弧／点をタップ'][n]:n?(n===1?'2点目（通過点）をタップ':'3点目（終点）をタップ／Rを入力（2点目が終点）'):'3点：始点をタップ（接線は右の「3点」ボタンで切替）',
     text:'文字の位置をタップ',
     cross:`タップで十字を追加（大きさ${fmt(crossSize,3)}）`,
@@ -1413,9 +1412,8 @@ function pick(p,filter){
   return best;
 }
 function cancel(){
-  if(T.name==='circle'&&T.d&&!T.pts.length){T.d=null;$('cin').value='';updPrompt();refresh();return;}
-  if(T.pts.length||T.ent||T.s1){T.pts=[];T.ent=null;T.tan=null;T.per=null;T.s1=T.s2=null;lastPt=null;updPrompt();refresh();return;}
-  if(T.name!=='select'){setTool('select');return;}
+  // 取消 ends the command and goes straight back to selecting (there is no 選択 button)
+  if(T.name!=='select'){T.d=null;$('cin').value='';T.pts=[];T.ent=null;T.tan=null;T.per=null;T.s1=T.s2=null;lastPt=null;setTool('select');return;}
   sel.clear();refresh();
 }
 
