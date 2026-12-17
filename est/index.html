@@ -78,6 +78,36 @@ input:focus,select:focus{border-color:var(--accent);background-color:#fff;}
 .cadsrc .tx{flex:1;min-width:0;font-size:12px;line-height:1.6;}
 .cadsrc .tx b{display:block;font-size:13px;color:var(--accent);}
 .cadsrc[hidden]{display:none;}
+[hidden]{display:none!important;}
+/* the result fixed at the bottom of the screen */
+.sbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;align-items:center;gap:10px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));
+  background:rgba(255,255,255,.96);border-top:1px solid var(--border);box-shadow:0 -4px 12px rgba(26,35,51,.08);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+.sbar .sv{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;cursor:pointer;}
+.sbar .sv span{font-size:11px;color:var(--muted);font-weight:700;}
+.sbar .sv b{font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums;margin-left:4px;}
+.sbar .sv b small{font-size:12px;font-weight:500;margin-left:2px;}
+.sbar .sv .s2 b{font-size:15px;color:var(--text);}
+.sbar .go{flex-shrink:0;border:none;border-radius:10px;padding:10px 14px;background:var(--accent);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;}
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important;}
+/* a value that just changed lights up for a moment */
+@keyframes chg{0%{background:#ffe27a;}100%{background:transparent;}}
+.chg{animation:chg 1.3s ease-out;border-radius:4px;}
+/* landscape: the inputs in two columns */
+@media (orientation:landscape) and (min-width:600px){
+  main{max-width:940px;}
+}
+@media (orientation:landscape) and (max-height:560px){
+  .hdr{padding-top:calc(6px + env(safe-area-inset-top));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));}
+  .hdr-row{padding-bottom:2px;}
+  .hdr-title{font-size:17px;}
+  .tab{padding:5px 4px 6px;}
+  .job{padding-bottom:4px;}
+  .sbar{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom));padding-left:max(14px,env(safe-area-inset-left));}
+  .sbar .go{padding:7px 14px;}
+  .card:not(.res):not(.cadsrc),.card:not(.res) div:has(> .f){display:grid;grid-template-columns:1fr 1fr;column-gap:18px;align-items:center;}
+  .card:not(.res):not(.cadsrc)>:not(.f),.card:not(.res) div:has(> .f)>:not(.f){grid-column:1/-1;}
+  .card:not(.res) .f,.card:not(.res) .f:last-child{margin-bottom:8px;}
+}
 .warn{color:var(--red);font-size:12px;font-weight:700;margin-top:6px;}
 </style>
 </head>
@@ -183,6 +213,7 @@ input:focus,select:focus{border-color:var(--accent);background-color:#fff;}
   </div>
 </section>
 </main>
+<div class="sbar" id="sbar"><div class="sv" id="sbV"></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const KEY='est_calc_v1';
@@ -222,7 +253,7 @@ const yen=v=>!isFinite(v)?'–':Math.abs(v)>=100?f(v,1):Math.abs(v)>=1?f(v,2):f(
 /* ── tabs ── */
 function showTab(t){if(!['est','bep'].includes(t))t='est';S.tab=t;save();
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
-  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));}
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));if($('sbar'))sbar();}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
 /* ── inputs ── */
@@ -350,7 +381,16 @@ function drawChart(s,v,fc,bep){
     <text x="${L+3}" y="${Y(fc)-4}" font-size="9" fill="#7a90a8">固定費</text></svg>
     <div class="legend" style="justify-content:flex-end">横軸：売上高（万円）</div>`;
 }
-function calc(){calcEst();calcBep();}
+// a value that changed since the last calculation lights up (not on the first showing)
+const PREV={};
+const forget=sel=>Object.keys(PREV).forEach(k=>{if(k.startsWith(sel+'#'))delete PREV[k];});
+function flash(sel){document.querySelectorAll(sel).forEach((el,i)=>{const k=sel+'#'+i,t=el.textContent;
+  if(PREV[k]!==undefined&&PREV[k]!==t&&t!=='–'){el.classList.remove('chg');void el.offsetWidth;el.classList.add('chg');}PREV[k]=t;});}
+function sbar(){const on=S.tab==='est';$('sbar').hidden=!on;if(!on){forget('#sbV b');return;}
+  const u=$('unit').textContent,lot=Math.floor(num(S.e.lot)),un=num(u.replace(/,/g,''));
+  $('sbV').innerHTML=`<div><span>見積単価</span><b>${u}<small>円/個</small></b></div>`+(isFinite(un)&&lot>0?`<div class="s2"><span>ロット ${f(lot,0)}個</span><b>${f(un*lot,0)}<small>円</small></b></div>`:'');}
+$('sbV').onclick=()=>document.querySelector('#p-est .res').scrollIntoView({behavior:'smooth',block:'center'});
+function calc(){calcEst();calcBep();sbar();flash('#unit');flash('#lines b');flash('#sbV b');flash('#bepS');flash('#kpis .v');flash('#bepLines b');flash('#unitLines b');}
 
 // 案件: the layout, material and thickness come from the press calc each time; the shape and required press are shown on top
 function pressS(){try{return JSON.parse(localStorage.getItem('press_calc_v1')||'null')||{};}catch(e){return {};}}

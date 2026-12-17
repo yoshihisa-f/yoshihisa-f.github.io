@@ -52,6 +52,36 @@ input:focus,select:focus{border-color:var(--accent);background:#fff;}
 .job button.on{background:#fff;color:var(--accent);}
 .job i{font-style:normal;opacity:.6;}
 .job span{flex:1;min-width:0;text-align:right;opacity:.85;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+[hidden]{display:none!important;}
+/* the result fixed at the bottom of the screen */
+.sbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;align-items:center;gap:10px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));
+  background:rgba(255,255,255,.96);border-top:1px solid var(--border);box-shadow:0 -4px 12px rgba(26,35,51,.08);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+.sbar .sv{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;cursor:pointer;}
+.sbar .sv span{font-size:11px;color:var(--muted);font-weight:700;}
+.sbar .sv b{font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums;margin-left:4px;}
+.sbar .sv b small{font-size:12px;font-weight:500;margin-left:2px;}
+.sbar .sv .s2 b{font-size:15px;color:var(--text);}
+.sbar .go{flex-shrink:0;border:none;border-radius:10px;padding:10px 14px;background:var(--accent);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;}
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important;}
+/* a value that just changed lights up for a moment */
+@keyframes chg{0%{background:#ffe27a;}100%{background:transparent;}}
+.chg{animation:chg 1.3s ease-out;border-radius:4px;}
+/* landscape: the inputs in two columns */
+@media (orientation:landscape) and (min-width:600px){
+  main{max-width:940px;}
+}
+@media (orientation:landscape) and (max-height:560px){
+  .hdr{padding-top:calc(6px + env(safe-area-inset-top));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));}
+  .hdr-row{padding-bottom:2px;}
+  .hdr-title{font-size:17px;}
+  .tab{padding:5px 4px 6px;}
+  .job{padding-bottom:4px;}
+  .sbar{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom));padding-left:max(14px,env(safe-area-inset-left));}
+  .sbar .go{padding:7px 14px;}
+  .card:not(.res):not(.cadsrc),.card:not(.res) div:has(> .f){display:grid;grid-template-columns:1fr 1fr;column-gap:18px;align-items:center;}
+  .card:not(.res):not(.cadsrc)>:not(.f),.card:not(.res) div:has(> .f)>:not(.f){grid-column:1/-1;}
+  .card:not(.res) .f,.card:not(.res) .f:last-child{margin-bottom:8px;}
+}
 .todraw{margin-top:10px;}.todraw[hidden]{display:none;}
 .drawbtn{display:block;width:100%;padding:11px;border:none;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer;}
 .drawbtn:disabled{background:var(--faint);}
@@ -190,10 +220,10 @@ input:focus,select:focus{border-color:var(--accent);background:#fff;}
       <button class="drawbtn" id="y-go" type="button">この配置で作図</button>
       <div class="hint" id="y-gohint"></div>
     </div>
-    <button class="drawbtn" id="y-est" type="button" hidden style="margin-top:10px">この材料取りで見積へ ›</button>
   </div>
 </section>
 </main>
+<div class="sbar" id="sbar"><div class="sv" id="sbV"></div><button class="go" id="sbGo" type="button" hidden>見積へ ›</button></div>
 
 <script>
 // ?only=shear|yield: one calculation on its own (from the CAD selection panel), without the tabs
@@ -214,6 +244,19 @@ function jobBar(cur){if(!JOB)return;let J={};try{J=JSON.parse(localStorage.getIt
   n.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>jobGo(b.dataset.j)));}
 function jobGo(k){if(k==='cad'){try{parent.closePress();}catch(e){}return;}
   location.href=k==='press'?'../press/?embed=1&job=1#yield':'../est/?embed=1&job=1';}
+// a value that changed since the last calculation lights up (not on the first showing)
+const PREV={};
+const forget=sel=>Object.keys(PREV).forEach(k=>{if(k.startsWith(sel+'#'))delete PREV[k];});
+function flash(sel){document.querySelectorAll(sel).forEach((el,i)=>{const k=sel+'#'+i,t=el.textContent;
+  if(PREV[k]!==undefined&&PREV[k]!==t&&t!=='–'){el.classList.remove('chg');void el.offsetWidth;el.classList.add('chg');}PREV[k]=t;});}
+// the bottom bar: required press on せん断荷重, yield and count on レイアウト (and 見積へ in the 案件 flow)
+let sbTab=null;
+function sbar(){if(!$('sbar'))return;const y=S.tab==='yield',g=id=>$(id).innerHTML;
+  if(sbTab!==S.tab){forget('#sbV b');sbTab=S.tab;}
+  $('sbV').innerHTML=y?`<div><span>歩留まり</span><b>${g('y-yield')}</b></div><div class="s2"><span>${$('y-cntl').textContent}</span><b>${g('y-cnt')}</b></div>`
+    :`<div><span>必要トン数</span><b>${$('s-need').textContent==='–'?'–':$('s-need').innerHTML.replace(/ <small style[^]*$/,'')}</b></div><div class="s2"><span>目安のプレス</span><b>${g('s-press')}</b></div>`;
+  $('sbGo').hidden=!(JOB&&y);
+  flash('#sbV b');}
 /* 材料の目安（せん断抵抗は代表的な調質での値。実際は材料証明書の引張強さ×0.8程度で見直してください） */
 const MATS=[
   {id:'SPCC', name:'SPCC 冷延鋼板',        tmp:'',       tau:320},
@@ -255,7 +298,7 @@ function showTab(t){
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));
   if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
-  window.scrollTo(0,0);
+  window.scrollTo(0,0);sbar();
 }
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 window.addEventListener('hashchange',()=>showTab(location.hash.slice(1)));
@@ -326,7 +369,7 @@ function calcShear(){
     $('s-press').textContent=p?`${p} t 以上`:'1000 t 超';
     S.sr={tf:+tf(need).toFixed(2),pt:p||null};
   }else{$('s-need').textContent='–';$('s-press').textContent='–';S.sr=null;}
-  save();
+  save();sbar();flash('#s-need');flash('#p-shear .rl b');
 }
 function setupShear(){
   fillMats($('s-mat'),S.s.mat);
@@ -419,6 +462,7 @@ function calcYield(){
 }
 // 「この配置で作図」 only inside the CAD, for the shape sent from it
 function drawUi(){
+  sbar();flash('#y-yield');flash('#y-cnt');flash('#y-lines b');
   const ok=EMBED&&cadMatch()&&typeof parent.drawLayout==='function';
   $('y-draw').hidden=!ok;if(!ok)return;
   $('y-pkw').style.display=S.y.m==='coil'?'':'none';
@@ -474,7 +518,7 @@ function cadBanner(){
 $('y-pk').addEventListener('input',calcYield);
 $('y-go').addEventListener('click',()=>{if(!LAY||!LAY.places.length)return;try{parent.drawLayout(LAY);}catch(e){}});
 setupShear();setupYield();cadBanner();jobBar('press');
-if(JOB){$('y-est').hidden=false;$('y-est').addEventListener('click',()=>jobGo('est'));}
+$('sbGo').addEventListener('click',()=>jobGo('est'));$('sbV').addEventListener('click',()=>document.querySelector('.pane.on .res').scrollIntoView({behavior:'smooth',block:'center'}));sbar();
 showTab(location.hash.slice(1)||S.tab);
 </script>
 </body>

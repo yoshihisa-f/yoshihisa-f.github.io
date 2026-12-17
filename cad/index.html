@@ -67,8 +67,9 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #coord{position:absolute;right:8px;top:50px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:6px;pointer-events:none;}
 #stB{position:absolute;right:8px;top:6px;display:flex;align-items:center;gap:6px;border:1px solid var(--border2);background:rgba(255,255,255,.95);border-radius:8px;
   padding:7px 12px;font:inherit;font-size:13px;color:var(--text);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
-#stB svg{width:40px;height:14px;display:block;}
-#stB{gap:0;} #stB::before{content:'\200b';width:0;}
+#stB svg{width:30px;height:12px;display:block;flex-shrink:0;}
+#stB span{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;}
+#stB{gap:6px;} #stB::before{content:'\200b';width:0;}
 #fitb,#stB{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;}
 #fitb::after,#stB::after{content:'';position:absolute;inset:-8px;} /* larger touch area */
 #fitb:active,#stB:active{background:#dfe8f5;}
@@ -110,10 +111,22 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   .tb svg{width:15px;height:15px;}
   .sep{display:none;}
 }
-@media (orientation:portrait) and (min-width:360px){
-  .tools{grid-template-columns:repeat(11,1fr);}
-  .tb{font-size:7.6px;letter-spacing:-.7px;}
+@media (orientation:portrait){
+  .tools{grid-template-columns:repeat(9,1fr);padding-top:4px;}
+  .tools .tb{padding:3px 0 2px;font-size:9.5px;letter-spacing:-.5px;}
+  .tools .tb svg{width:21px;height:21px;}
+  .tools .tb.ov{display:none;}
 }
+@media not (orientation:portrait){.tb.more{display:none;} #toolsMore{display:none!important;}}
+/* portrait: the tools that are not in the main row open from その他 */
+#toolsMore{position:fixed;left:0;right:0;z-index:25;display:none;grid-template-columns:repeat(6,1fr);gap:4px;padding:8px 8px 10px;
+  background:var(--s2);border-top:1px solid var(--border);box-shadow:0 -6px 16px rgba(26,35,51,.12);}
+#toolsMore.open{display:grid;}
+.tools .tb.more{overflow:hidden;}
+.tools .tb.more.long{font-size:8px;letter-spacing:-.8px;}
+.tb.more.open{background:#fff;border-color:var(--border2);}
+#toolsMore .tb{min-width:0;padding:6px 0 5px;font-size:10.5px;gap:2px;white-space:nowrap;letter-spacing:-.4px;}
+#toolsMore .tb svg{width:22px;height:22px;}
 /* press calculator opened over the drawing */
 #pressOv{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;background:var(--accent);
   padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);}
@@ -193,10 +206,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   #selp{left:auto;width:min(380px,calc(100% - 16px));max-height:calc(100% - 40px);padding:5px 8px 6px;}
   #selp .acts button{padding:4px 8px;}
 }
-#rot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(26,35,51,.85);color:#fff;border-radius:14px;
-  padding:14px 18px;font-size:13px;text-align:center;line-height:1.6;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s;}
+#rot{position:absolute;left:50%;top:52px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:rgba(26,35,51,.8);color:#fff;border-radius:16px;
+  padding:5px 12px;font-size:12px;line-height:1.4;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s;}
 #rot.show{opacity:1;}
-#rot svg{width:34px;height:34px;display:block;margin:0 auto 4px;}
+#rot svg{width:18px;height:18px;flex-shrink:0;}
 /* numeric keypad (touch devices) */
 #kp{display:none;flex-shrink:0;grid-template-columns:repeat(5,1fr);gap:5px;padding:5px 6px;background:var(--s2);border-top:1px solid var(--border);}
 #kp.open{display:grid;}
@@ -249,6 +262,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   <button class="op">(</button><button class="op">)</button><button class="fn" data-k="abc">ABC</button><button class="fn" data-k="close">閉じる</button><button class="ok" data-k="ok">確定</button>
 </div>
 <div class="tools" id="tools"></div>
+<div id="toolsMore"></div>
 <div id="pressOv"><div id="pressWrap"><iframe id="pressFr" title="プレス計算"></iframe></div></div>
 <div class="mask" id="stMask"><div class="sheet" id="stSheet"></div></div>
 <div class="mask" id="mask"><div class="sheet">
@@ -731,28 +745,45 @@ let T={name:'select',pts:[]};
 let hoverE=null; // shape under the mouse (select / erase)
 let selStyle=null; // 'col' | 'lt' while choosing a line colour / type for the selection
 let cursor=null;       // snapped world point
+// portrait: the main row (the rest under その他)
+const MAIN_TOOLS=['line','offset','rect','circle','trimdel','erase','dim','T:osnap'];
+const MORE_IC='<circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/>';
+const tbHtml=(t,cls='')=>`<button class="tb${t[0].startsWith('T:')?' tog':''}${cls}" data-t="${t[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg>${t[1]}</button>`;
+function moreOpen(on){const m=$('toolsMore');
+  if(on){m.style.bottom=(innerHeight-$('tools').getBoundingClientRect().top)+'px';}
+  m.classList.toggle('open',!!on);$('tools').querySelector('.more').classList.toggle('open',!!on);}
 function buildTools(){
-  $('tools').innerHTML=TOOLS.map(t=>t[0]==='|'?'<div class="sep"></div>':
-    `<button class="tb${t[0].startsWith('T:')?' tog':''}" data-t="${t[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg>${t[1]}</button>`).join('');
+  $('tools').innerHTML=TOOLS.map(t=>t[0]==='|'?'<div class="sep"></div>':tbHtml(t,MAIN_TOOLS.includes(t[0])?'':' ov')).join('')+
+    `<button class="tb more" data-t="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${MORE_IC}</svg>その他</button>`;
+  $('toolsMore').innerHTML=TOOLS.filter(t=>t[0]!=='|'&&!MAIN_TOOLS.includes(t[0])).map(t=>tbHtml(t)).join('');
   const act=b=>{const t=b.dataset.t;
+    if(t==='more'){moreOpen(!$('toolsMore').classList.contains('open'));return;}
+    moreOpen(false);
     if(t.startsWith('T:')){const k=t.slice(2);opt[k]=!opt[k];save();updTools();draw();return;}
     setTool(t);
     if(t==='cross')centerCross();
     if(t==='slot')openSlot();
   };
   // react on finger lift even if the finger slid a little (a plain click is dropped by iOS when the finger moves)
-  let pd=null;
-  $('tools').addEventListener('pointerdown',e=>{const b=e.target.closest('.tb');pd=b?{b,x:e.clientX,y:e.clientY,id:e.pointerId}:null;});
-  $('tools').addEventListener('pointerup',e=>{if(!pd||pd.id!==e.pointerId)return;const d=pd;pd=null;
-    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>24)return; // a scroll of the tool list
-    e.preventDefault();act(d.b);});
-  $('tools').addEventListener('pointercancel',()=>{pd=null;});
-  $('tools').querySelectorAll('.tb').forEach(b=>b.addEventListener('click',e=>{if(e.detail===0)act(b);})); // keyboard
+  ['tools','toolsMore'].forEach(id=>{const box=$(id);let pd=null;
+    box.addEventListener('pointerdown',e=>{const b=e.target.closest('.tb');pd=b?{b,x:e.clientX,y:e.clientY,id:e.pointerId}:null;});
+    box.addEventListener('pointerup',e=>{if(!pd||pd.id!==e.pointerId)return;const d=pd;pd=null;
+      if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>24)return; // a scroll of the tool list
+      e.preventDefault();act(d.b);});
+    box.addEventListener('pointercancel',()=>{pd=null;});
+    box.querySelectorAll('.tb').forEach(b=>b.addEventListener('click',e=>{if(e.detail===0)act(b);})); // keyboard
+  });
+  // a tap anywhere else closes その他
+  document.addEventListener('pointerdown',e=>{if($('toolsMore').classList.contains('open')&&!e.target.closest('#toolsMore,.tb.more'))moreOpen(false);},true);
+  addEventListener('resize',()=>moreOpen(false));
 }
 function updTools(){
-  $('tools').querySelectorAll('.tb').forEach(b=>{const t=b.dataset.t;b.classList.toggle('on',t.startsWith('T:')?!!opt[t.slice(2)]:t===T.name);});
+  document.querySelectorAll('#tools .tb:not(.more),#toolsMore .tb').forEach(b=>{const t=b.dataset.t;b.classList.toggle('on',t.startsWith('T:')?!!opt[t.slice(2)]:t===T.name);});
+  // その他 shows the tool in use when it is one of the hidden ones
+  {const mb=$('tools').querySelector('.more'),cur=TOOLS.find(t=>t[0]===T.name&&!MAIN_TOOLS.includes(t[0]));
+    if(mb){mb.classList.toggle('on',!!cur);mb.classList.toggle('long',!!cur&&cur[1].length>4);mb.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${cur?cur[2]:MORE_IC}</svg>${cur?cur[1]:'その他'}`;}}
   {const lt=ltOf(opt.lt),c=colOf(opt.col);
-    $('stB').innerHTML=`<svg viewBox="0 0 34 12" fill="none"><path d="M1 6h32" stroke="${c.c}" stroke-width="5" stroke-dasharray="${lt.d.map(x=>x/1.6).join(' ')}"/></svg>`;$('stB').title=$('stB').ariaLabel=`線：${c.n}・${lt.n}`;}
+    $('stB').innerHTML=`<svg viewBox="0 0 34 12" fill="none"><path d="M1 6h32" stroke="${c.c}" stroke-width="3.5" stroke-dasharray="${lt.d.map(x=>x/2).join(' ')}"/></svg><span>${c.n}・${lt.n}</span>`;$('stB').title=$('stB').ariaLabel=`線：${c.n}・${lt.n}`;}
 }
 // dimension text size / decimals
 function openDimSet(){
@@ -1763,6 +1794,7 @@ function metrics(list){
   return {L,area,b,geo:geo.length,closed:loops.length};
 }
 const TN={line:'線',poly:'連続線',circle:'円',arc:'円弧',text:'文字',dim:'寸法',dimd:'径・C寸法',dima:'角度寸法'};
+let selPress=false; // the selection panel shows the press sub-menu (せん断荷重・レイアウト・見積)
 function updSel(){
   const el=$('selp');const list=selEnts();
   if(!list.length||!['select'].includes(T.name)){el.style.display='none';return;}
@@ -1770,6 +1802,10 @@ function updSel(){
   // no info rows: only the actions (and ✕ to clear the selection)
   const m=metrics(list);
   let h='<div hidden>';
+  if(selPress&&m.geo){
+    h+=`</div><div class="acts pm"><button data-a="pback">‹ 戻る</button><button data-a="shear" class="go ic"><svg viewBox="0 0 24 24"><path d="M9 3h6v7H9z"/><path d="M12 10v3"/><path d="M3 15h7M14 15h7"/><path d="M3 19h18"/></svg>せん断荷重</button><button data-a="layout" class="go ic"><svg viewBox="0 0 24 24"><path d="M2 5h20v14H2z"/><path d="M5 8h4v8H5zM10 8h4v8h-4zM15 8h4v8h-4z"/></svg>レイアウト</button><button data-a="quote" class="go ic"><svg viewBox="0 0 24 24"><path d="M6 4l6 7 6-7M12 11v9M7 12h10M7 16h10"/></svg>見積</button></div>`;
+    el.innerHTML=h;el.querySelectorAll('.acts button[data-a]').forEach(b=>b.onclick=()=>selAction(b.dataset.a));return;}
+  selPress=false;
   if(selStyle){const cur=list[0][selStyle]||'';
     h+=`</div><div class="acts sty">`+(selStyle==='col'?LCOL.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><i style="background:${c.c}"></i>${c.n}</button>`).join(''):
       LTYP.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><svg viewBox="0 0 30 6"><path d="M1 3h28" stroke="currentColor" stroke-width="1.6" stroke-dasharray="${c.d.map(x=>x/2).join(' ')}"/></svg>${c.n}</button>`).join(''))+`<button data-s="x">戻る</button>`;
@@ -1778,7 +1814,7 @@ function updSel(){
     (list.length===1&&list[0].t==='circle'?'<button data-a="dia">直径変更</button>':'')+
     (list.length===1&&list[0].t==='text'?'<button data-a="edit">文字変更</button>':'')+
     (list.length===1&&isDim(list[0])?'<button data-a="dimpos">寸法位置</button><button data-a="dimtxt">寸法文字</button>':'')+
-    `<button data-a="col">線色</button><button data-a="lt">線種</button><button data-a="del" class="del">削除</button>`+(m.geo?`<button data-a="shear" class="go ic"><svg viewBox="0 0 24 24"><path d="M9 3h6v7H9z"/><path d="M12 10v3"/><path d="M3 15h7M14 15h7"/><path d="M3 19h18"/></svg>せん断荷重</button><button data-a="layout" class="go ic"><svg viewBox="0 0 24 24"><path d="M2 5h20v14H2z"/><path d="M5 8h4v8H5zM10 8h4v8h-4zM15 8h4v8h-4z"/></svg>レイアウト</button><button data-a="quote" class="go ic"><svg viewBox="0 0 24 24"><path d="M6 4l6 7 6-7M12 11v9M7 12h10M7 16h10"/></svg>見積</button>`:'')+`</div>`;
+    `<button data-a="col">線色</button><button data-a="lt">線種</button><button data-a="del" class="del">削除</button>`+(m.geo?`<button data-a="pmenu" class="go ic"><svg viewBox="0 0 24 24"><path d="M9 3h6v7H9z"/><path d="M12 10v3"/><path d="M3 15h7M14 15h7"/><path d="M3 19h18"/></svg>プレス ▸</button>`:'')+`</div>`;
   el.innerHTML=h;
   $('selX').onclick=()=>{sel.clear();refresh();};
   el.querySelectorAll('.acts button[data-a]').forEach(b=>b.onclick=()=>selAction(b.dataset.a));
@@ -1789,6 +1825,7 @@ function updSel(){
 function selAction(a){
   const list=selEnts();
   if(a==='col'||a==='lt'){selStyle=a;updSel();return;}
+  if(a==='pmenu'||a==='pback'){selPress=a==='pmenu';updSel();return;}
   if(a==='del'){snapshot();ents=ents.filter(e=>!sel.has(e.id));sel.clear();save();refresh();return;}
   if(a==='dia'){const e=list[0];const v=num(prompt('直径',fmt(e.r*2,3).replace(/,/g,'')));if(v>0){snapshot();e.r=v/2;ents.filter(d=>d.t==='dimd'&&Math.abs(d.cx-e.cx)<1e-9&&Math.abs(d.cy-e.cy)<1e-9).forEach(d=>d.r=v/2);save();refresh();}return;}
   if(a==='edit'){const e=list[0];const s=prompt('文字',e.s);if(s){snapshot();e.s=s;save();refresh();}return;}
@@ -1797,6 +1834,7 @@ function selAction(a){
   if(a==='dimpos'){setTool('dimpos',{ent:list[0]});return;}
   if(a==='array'){openArray();return;}
   if(a==='cline'){centerLines(list);return;}
+  selPress=false;
   if(a==='shear'||a==='layout'){toPress(list,a==='shear'?'shear':'yield');return;}
   if(a==='quote'){toPress(list,'yield',true);return;}
   setTool(a);
