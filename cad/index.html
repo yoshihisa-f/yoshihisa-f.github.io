@@ -257,7 +257,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   <button class="mi" data-a="new">新しい図面</button>
   <label class="mi">DXFを開く<input type="file" id="dxfIn" accept=".dxf" style="display:none"></label>
   <label class="mi">PDFを開く<input type="file" id="pdfIn" accept="application/pdf,.pdf" style="display:none"></label>
-  <button class="mi" data-a="save">DXFで保存</button>
+  <button class="mi" data-a="save">DXFを送る</button>
   <button class="mi" data-a="png">画像で共有</button>
   <button class="mi" data-a="origin">原点を移動</button>
   <button class="mi" data-a="grid" id="gridB">グリッド表示</button>
@@ -2137,8 +2137,12 @@ function fromDXF(txt){
 }
 function saveDXF(){
   const name=fileBase()+'.dxf';
-  const file=new File([toDXF()],name,{type:'application/dxf'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return;}
+  const txt=toDXF();
+  // send it straight from the share sheet (mail, AirDrop, LINE…); iOS may refuse the DXF type, so try more general ones
+  for(const type of ['application/dxf','application/octet-stream','text/plain']){
+    const f=new File([txt],name,{type});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(()=>{});return;}}
+  const file=new File([txt],name,{type:'application/dxf'});
   const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
@@ -2275,6 +2279,8 @@ if(matchMedia('(orientation:portrait) and (pointer:coarse)').matches&&!localStor
   const r=$('rot');r.classList.add('show');document.addEventListener('pointerdown',()=>r.classList.remove('show'),{once:true,capture:true});
   const hide=()=>r.classList.remove('show');setTimeout(hide,3500);matchMedia('(orientation:landscape)').addEventListener('change',hide);
 }
+// offline: a service worker for the whole site keeps the last copy of every page (sw.js at the site root)
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
 docsLoad();load();updGsnap();updGrid();updHand();buildTools();setTool('select');updUndo();resize();
 // the photo underlay feature was removed: free the space old photos took
 try{Object.keys(localStorage).filter(k=>k.startsWith('cad_bg_')).forEach(k=>localStorage.removeItem(k));}catch(e){}
