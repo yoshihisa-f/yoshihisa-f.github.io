@@ -1647,7 +1647,7 @@ function draw(){
     ctx.fillStyle='rgba(26,127,232,.18)';ctx.fill('evenodd');ctx.strokeStyle=SELC;ctx.lineWidth=2;ctx.stroke();}
   if(hoverE&&!box&&selLike()&&ents.includes(hoverE))drawEnt(hoverE,T.name==='erase'?'#e03131':sel.has(hoverE.id)?'#0b5cad':'#5aa6f2',T.name==='erase'?2.6:3);
   if(box&&T.name==='erase')boxHits(box).forEach(e=>drawEnt(e,'#e03131',2.6));
-  if(box){ctx.fillStyle=box.cross?'rgba(24,168,90,.08)':'rgba(26,127,232,.08)';ctx.strokeStyle=box.cross?'#18a85a':SELC;
+  if(box){ctx.fillStyle='rgba(26,127,232,.08)';ctx.strokeStyle=SELC; // both directions blue; crossing (to the left) is dashed
     if(T.name==='erase'){ctx.fillStyle='rgba(224,49,49,.07)';ctx.strokeStyle='#e03131';}ctx.setLineDash(box.cross?[4,3]:[]);
     const x=Math.min(box.x0,box.x1),y=Math.min(box.y0,box.y1),w=Math.abs(box.x1-box.x0),h=Math.abs(box.y1-box.y0);ctx.fillRect(x,y,w,h);ctx.strokeRect(x+.5,y+.5,w,h);ctx.setLineDash([]);}
   // cursor & snap marker
