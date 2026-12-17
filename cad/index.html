@@ -200,7 +200,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .pb.on{background:#eef5ff;font-weight:700;}
 .pb.go{background:var(--accent);color:#fff;font-weight:700;padding:3px 12px;}
 #prompt.wide{max-width:none!important;flex:1 1 auto!important;display:flex!important;align-items:center;gap:4px;overflow:visible;white-space:nowrap;}
-#prompt.wide .pb{margin:0;padding:4px 10px;font-size:13px;}#prompt.wide .pb.go{margin-left:auto;}
+#prompt.wide .pb{margin:0;padding:4px 8px;font-size:13px;}#prompt.wide{gap:3px;}
+#prompt .ck{display:inline-flex;align-items:center;gap:3px;margin-left:3px;border:none;background:none;font:inherit;font-size:13px;color:var(--text);padding:4px 2px;cursor:pointer;}
+#prompt .ck i{width:16px;height:16px;border:1.5px solid #8894a3;border-radius:4px;box-sizing:border-box;display:inline-block;position:relative;}
+#prompt .ck.on i{background:var(--accent);border-color:var(--accent);}
+#prompt .ck.on i::after{content:'';position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);}#prompt.wide .pb.go{margin-left:auto;}
 .calc{margin-right:6px;color:var(--accent);font-weight:700;}
 .af input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;width:100%;box-sizing:border-box;}
 .af p{grid-column:1/-1;font-size:11px;color:var(--muted);margin:0;}
@@ -945,10 +949,13 @@ function dimOrthoKind(a,b,q){
 }
 const dimK=(a,b,q)=>T.dk||(dimKind==='o'?dimOrthoKind(a,b,q):'a');
 // 複写 / 回転 on the toolbar: pick the shapes first (like 選択), then 決定 starts the chosen command on them
-const XCP_M=[['copy','複写'],['move','移動'],['scale','拡大'],['mirror','対称']];
-const xcpMode=()=>XCP_M.some(m=>m[0]===opt.xm)?opt.xm:'copy';
+// 元図を残す (opt.xk, on by default): 移動 becomes a copy, 拡大縮小 / 対称 leave the original where it is
+const XCP_M=[['move','移動'],['scale','拡大縮小'],['mirror','対称']];
+const xcpMode=()=>XCP_M.some(m=>m[0]===opt.xm)?opt.xm:'move';
+const xKeep=()=>opt.xk!==false;
 function xGo(){if(!sel.size){flash('先に図形をタップ・範囲選択してください');return;}
-  const via=T.name;setTool(via==='xrot'?'rotate':xcpMode(),{via});}
+  const via=T.name;if(via==='xrot'){setTool('rotate',{via});return;}
+  const m=xcpMode(),keep=xKeep();setTool(m==='move'&&keep?'copy':m,{via,keep});}
 function setTool(name,extra){
   T={name,pts:[],...(extra||{})};selStyle=null;hoverE=null;updArea();
   T.wantsOrtho=['line','move','copy','rect','slot'].includes(name);
@@ -960,8 +967,9 @@ function updPrompt(){
   const n=T.pts.length;let p='';
   const H={ // keep each to one short line
     select:'タップで選択・ドラッグで範囲選択',
-    xcp:XCP_M.map(([k,nm])=>`<button class="pb${xcpMode()===k?' on':''}" data-xm="${k}">${nm}</button>`).join('')+`<button class="pb go" id="xGo">${sel.size?sel.size+'個を':''}決定 ›</button>`,
-    xrot:`<span>回転する図形を選択</span><button class="pb go" id="xGo">${sel.size?sel.size+'個を':''}決定 ›</button>`,
+    xcp:XCP_M.map(([k,nm])=>`<button class="pb${xcpMode()===k?' on':''}" data-xm="${k}">${nm}</button>`).join('')+
+      `<button class="ck${xKeep()?' on':''}" data-xk="1"><i></i>元図を残す</button><button class="pb go" id="xGo">決定 ›</button>`,
+    xrot:`<span>回転する図形を選択</span><button class="pb go" id="xGo">決定 ›</button>`,
     area:'閉じた図形の内側をタップで面積・重量',
     hatch:`斜線 ピッチ${fmt(hatchOpt().p,3)}・${fmt(hatchOpt().a,3)}°：閉じた図形の内側をタップ（「3,45」で変更）`,
     pdfcal:T.ent?(T.ent.t==='circle'?'この円の実際の直径を入力':'この線の実際の長さを入力'):'縮尺合わせ：長さの分かる線（円）をタップ／「1:2」などを入力',
@@ -1144,10 +1152,10 @@ function point(p){ // a point was entered (tap or typed)
       rotateBy(Math.atan2(p.y-T.pts[0].y,p.x-T.pts[0].x));return;
     case 'mirror':
       if(!n){const ax=mirAxis(p);
-        if(ax){snapshot();const had=sel.delete(ax.id);applySel(fMir(ax.a,ax.b),true,true);if(had)sel.add(ax.id);setTool('select');return;}
+        if(ax){snapshot();const had=sel.delete(ax.id);applySel(fMir(ax.a,ax.b),T.keep!==false,true);if(had)sel.add(ax.id);setTool('select');return;}
         T.pts.push(p);break;}
       if(dist(T.pts[0],p)<1e-9)return;
-      snapshot();applySel(fMir(T.pts[0],p),true,true);setTool('select');return;
+      snapshot();applySel(fMir(T.pts[0],p),T.keep!==false,true);setTool('select');return;
   }
   lastPt=T.pts.length?T.pts[T.pts.length-1]:null;
   updPrompt();refresh();
@@ -1430,7 +1438,7 @@ function arrayCirc(c){
 function circD(){const m=calcStr($('cin').value.trim()).match(/^([dDφΦrR]?)\s*(\d*\.?\d+)$/);
   if(m&&+m[2]>0)return /[rR]/.test(m[1])?2*m[2]:+m[2];return T.d||null;}
 function makeCircle(r){if(!(r>0))return;snapshot();add({t:'circle',cx:T.pts[0].x,cy:T.pts[0].y,r});save();T.pts=[];lastPt=null;updPrompt();refresh();}
-function scaleBy(k){if(!(k>0)){flash('倍率は0より大きい数で入力してください');return;}snapshot();applySel(fScale(T.pts[0],k),false,false,k);$('cin').value='';setTool('select');}
+function scaleBy(k){if(!(k>0)){flash('倍率は0より大きい数で入力してください');return;}snapshot();applySel(fScale(T.pts[0],k),!!T.keep,false,k);$('cin').value='';setTool('select');}
 // factor typed in the number box: 2, 0.5, 1/2, ×3 …
 function scaleIn(str){const t=normNum(str??$('cin').value).trim().replace(/^[×*]/,'').replace(/^.+$/,calcStr);
   let m=t.match(/^(\d*\.?\d+)\s*\/\s*(\d*\.?\d+)$/);if(m)return +m[1]/+m[2];m=t.match(/^(\d*\.?\d+)$/);return m?+m[1]:null;}
@@ -1997,7 +2005,7 @@ function updSel(){
     h+=`</div><div class="acts sty">`+(selStyle==='ly'?LYS.filter(l=>l.v!==false&&!l.lk).map(l=>`<button data-s="${l.id}" class="${l.id===(list[0].ly||'0')?'on':''}">${esc(l.n)}</button>`).join(''):selStyle==='col'?LCOL.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><i style="background:${c.c}"></i>${c.n}</button>`).join(''):
       LTYP.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><svg viewBox="0 0 30 6"><path d="M1 3h28" stroke="currentColor" stroke-width="1.6" stroke-dasharray="${c.d.map(x=>x/2).join(' ')}"/></svg>${c.n}</button>`).join(''))+`<button data-s="x">戻る</button>`;
   }
-  h+=`</div><div class="acts"${selStyle?' hidden':''}><button id="selX">✕</button><button data-a="move">移動</button><button data-a="copy">コピー</button><button data-a="rotate">回転</button><button data-a="scale">拡大縮小</button>`+(list.some(e=>e.t==='circle'||e.t==='arc')?'<button data-a="cline">中心線</button>':'')+`<button data-a="mirror">ミラー</button>`+
+  h+=`</div><div class="acts"${selStyle?' hidden':''}><button id="selX">✕</button>`+(list.some(e=>e.t==='circle'||e.t==='arc')?'<button data-a="cline">中心線</button>':'')+
     (list.length===1&&list[0].t==='circle'?'<button data-a="dia">直径変更</button>':'')+
     (list.length===1&&list[0].t==='text'?'<button data-a="edit">文字変更</button>':'')+
     (list.length===1&&isDim(list[0])?'<button data-a="dimpos">寸法位置</button><button data-a="dimtxt">寸法文字</button>':'')+
@@ -2410,7 +2418,8 @@ $('fitb').onclick=fit;$('stB').onclick=openStyle;$('lyB').onclick=openLayers;
 $('escB').onclick=cancel;
 $('prompt').addEventListener('click',e=>{if(e.target.id==='slotEd')openSlot();
   if(e.target.id==='xGo')xGo();
-  const m=e.target.closest&&e.target.closest('[data-xm]');if(m){opt.xm=m.dataset.xm;save();updPrompt();}});
+  const m=e.target.closest&&e.target.closest('[data-xm]');if(m){opt.xm=m.dataset.xm;save();updPrompt();}
+  if(e.target.closest&&e.target.closest('[data-xk]')){opt.xk=!xKeep();save();updPrompt();}});
 // when the keypad closes under the finger, the click that ends that tap would land on whatever moved under it
 // (取消 of the command bar in portrait): ignore it
 let kpShut=0;
