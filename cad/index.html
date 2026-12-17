@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- default (not black-translucent): iOS 26 makes a home screen app with a see-through status bar shorter than the screen (an empty band at the bottom)
+     and blurs what lies under the status bar; with its own status bar the page fills the rest of the screen -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1a7fe8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src 'self'; object-src 'none'; base-uri 'none';">
 <link rel="apple-touch-icon" href="icon.png?v=4">
 <title>2D CAD</title>
@@ -18,6 +21,7 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;}
 html{background:#eef1f6;}
+#satP{position:absolute;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);}
 /* iOS 26 home screen app shown shorter than the screen: the bar under the page clears the home bar, so the tools sit at the bottom */
 html.shortvp .tools{padding-bottom:3px!important;}
 html.shortvp body{background:#eef1f6;}
@@ -25,7 +29,7 @@ html.shortvp body{background:#eef1f6;}
 body{position:fixed;inset:0;}
 body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:14px;display:flex;flex-direction:column;
   -webkit-user-select:none;user-select:none;}
-.hdr{flex-shrink:0;padding:calc(30px + env(safe-area-inset-top)) 10px 8px 14px;background:var(--accent);color:#fff;
+.hdr{flex-shrink:0;padding:calc(8px + env(safe-area-inset-top)) 10px 8px 14px;background:var(--accent);color:#fff;
   display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(26,35,51,.15);z-index:5;}
 .hdr-back{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:30px;height:34px;margin:0 2px 0 -8px;color:inherit;text-decoration:none;}
 .hdr-back svg{width:22px;height:22px;}
@@ -269,6 +273,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   <button id="fitb" type="button">全体表示</button>
   <div id="trB"><button id="lyB" type="button" aria-label="レイヤ"></button><button id="stB" type="button" aria-label="新しく描く線の色・線種"></button></div>
   <div id="coord"></div>
+  <div id="satP"></div>
   <div id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M7 3.5a9 9 0 0 1 10 0M15.5 2l1.5 1.5L15 4.5"/></svg>横向きにすると広く使えます</div>
 </div>
 <div class="cmd">
@@ -470,8 +475,9 @@ function fitApp(){const b=document.body,de=document.documentElement,land=isLand(
   b.style.width=w+'px';b.style.height=h+'px';b.style.right='auto';b.style.bottom='auto';
   // home screen app shown shorter than the screen (iOS 26): ask iOS once to lay the page out again
   const full=STANDALONE&&screen.height>0?(land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height)):0;
-  de.classList.toggle('shortvp',!!full&&full-h>20);
-  if(full&&full-h>20&&!fitApp.nudged){fitApp.nudged=true;const m=document.querySelector('meta[name=viewport]'),c0=m.content;
+  const sat=parseFloat(getComputedStyle($('satP')).paddingTop)||0,short=!!full&&full-h>20&&sat>0;
+  de.classList.toggle('shortvp',short);
+  if(short&&!fitApp.nudged){fitApp.nudged=true;const m=document.querySelector('meta[name=viewport]'),c0=m.content;
     m.content=c0+', height=device-height';requestAnimationFrame(()=>{m.content=c0;setTimeout(()=>{resize();},120);});}
 }
 function resize(){
