@@ -1926,7 +1926,7 @@ function updSel(){
     h+=`</div><div class="acts sty">`+(selStyle==='ly'?LYS.filter(l=>l.v!==false&&!l.lk).map(l=>`<button data-s="${l.id}" class="${l.id===(list[0].ly||'0')?'on':''}">${esc(l.n)}</button>`).join(''):selStyle==='col'?LCOL.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><i style="background:${c.c}"></i>${c.n}</button>`).join(''):
       LTYP.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><svg viewBox="0 0 30 6"><path d="M1 3h28" stroke="currentColor" stroke-width="1.6" stroke-dasharray="${c.d.map(x=>x/2).join(' ')}"/></svg>${c.n}</button>`).join(''))+`<button data-s="x">戻る</button>`;
   }
-  h+=`</div><div class="acts"${selStyle?' hidden':''}><button id="selX">✕</button><button data-a="move">移動</button><button data-a="copy">コピー</button><button data-a="rotate">回転</button><button data-a="scale">拡大縮小</button><button data-a="array">配列</button>`+(list.some(e=>e.t==='circle'||e.t==='arc')?'<button data-a="cline">中心線</button>':'')+`<button data-a="mirror">ミラー</button>`+
+  h+=`</div><div class="acts"${selStyle?' hidden':''}><button id="selX">✕</button><button data-a="move">移動</button><button data-a="copy">コピー</button><button data-a="rotate">回転</button><button data-a="scale">拡大縮小</button>`+(list.some(e=>e.t==='circle'||e.t==='arc')?'<button data-a="cline">中心線</button>':'')+`<button data-a="mirror">ミラー</button>`+
     (list.length===1&&list[0].t==='circle'?'<button data-a="dia">直径変更</button>':'')+
     (list.length===1&&list[0].t==='text'?'<button data-a="edit">文字変更</button>':'')+
     (list.length===1&&isDim(list[0])?'<button data-a="dimpos">寸法位置</button><button data-a="dimtxt">寸法文字</button>':'')+
