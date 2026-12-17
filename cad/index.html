@@ -17,6 +17,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;}
+html{background:#eef1f6;}
 body{position:fixed;inset:0;}
 body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:14px;display:flex;flex-direction:column;
   -webkit-user-select:none;user-select:none;}
@@ -462,9 +463,13 @@ function add(e,raw){
 const STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 function isLand(){return typeof window.orientation==='number'?Math.abs(window.orientation)===90:matchMedia('(orientation:landscape)').matches;}
 function fitApp(){const b=document.body,de=document.documentElement,land=isLand();
-  let h=Math.max(innerHeight,de.clientHeight),w=Math.max(innerWidth,de.clientWidth);
-  if(STANDALONE&&screen.width>0&&screen.height>0){const a=Math.min(screen.width,screen.height),c=Math.max(screen.width,screen.height);h=land?a:c;w=land?c:a;}
+  // size to what iOS shows (a page sized to the screen got its bottom tools cut off)
+  const h=Math.max(innerHeight,de.clientHeight),w=Math.max(innerWidth,de.clientWidth);
   b.style.width=w+'px';b.style.height=h+'px';b.style.right='auto';b.style.bottom='auto';
+  // home screen app shown shorter than the screen (iOS 26): ask iOS once to lay the page out again
+  const full=STANDALONE&&screen.height>0?(land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height)):0;
+  if(full&&full-h>20&&!fitApp.nudged){fitApp.nudged=true;const m=document.querySelector('meta[name=viewport]'),c0=m.content;
+    m.content=c0+', height=device-height';requestAnimationFrame(()=>{m.content=c0;setTimeout(()=>{resize();},120);});}
   if(DBG)$('dbg').textContent=`in ${innerWidth}×${innerHeight} cl ${de.clientWidth}×${de.clientHeight} vv ${window.visualViewport?Math.round(visualViewport.width)+'×'+Math.round(visualViewport.height):'-'} sc ${screen.width}×${screen.height} sa ${STANDALONE?1:0} o ${window.orientation} → ${w}×${h}`;}
 // temporary readout of the sizes iOS reports (to find the cause of the empty band); off with ?dbg=0
 const DBG=!/[?&]dbg=0/.test(location.search);
@@ -2414,7 +2419,7 @@ $('dxfIn').addEventListener('change',e=>{
   document.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-fired<700&&Math.hypot(e.clientX-fx,e.clientY-fy)<40){fired=0;e.stopPropagation();e.preventDefault();}},true);}
 window.addEventListener('resize',resize);
 if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe($('wrap'));
-window.addEventListener('orientationchange',()=>{[60,250,700,1200].forEach(t=>setTimeout(()=>{window.scrollTo(0,0);resize();},t));});
+window.addEventListener('orientationchange',()=>{fitApp.nudged=false;[60,250,700,1200].forEach(t=>setTimeout(()=>{window.scrollTo(0,0);resize();},t));});
 // iOS can leave the page scrolled after the keyboard or a rotation: pull it back
 window.addEventListener('scroll',()=>{if(window.scrollX||window.scrollY)window.scrollTo(0,0);});
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(resize,50));
