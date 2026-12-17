@@ -1532,8 +1532,8 @@ function draw(){
       for(let y=Math.ceil(a.y/step)*step;y<=b.y;y+=step){const s=toS(0,y).y;ctx.moveTo(0,Math.round(s)+.5);ctx.lineTo(W,Math.round(s)+.5);}
       ctx.stroke();
     }
-    const o=toS(0,0);ctx.strokeStyle='#f3b5bd';ctx.beginPath();ctx.moveTo(o.x,0);ctx.lineTo(o.x,H);ctx.stroke();
-    ctx.strokeStyle='#b5d3f3';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
+    const o=toS(0,0);ctx.strokeStyle='#b4bcc8';ctx.beginPath();ctx.moveTo(o.x,0);ctx.lineTo(o.x,H);ctx.stroke();
+    ctx.strokeStyle='#b4bcc8';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
     drawRuler(o,g);
   }
   ents.forEach(e=>drawEnt(e,sel.has(e.id)?SELC:entCol(e),sel.has(e.id)?2.4:1.6));
