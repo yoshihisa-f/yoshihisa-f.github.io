@@ -18,6 +18,10 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;}
 html{background:#eef1f6;}
+/* iOS 26 home screen app shown shorter than the screen: the bar under the page clears the home bar, so the tools sit at the bottom */
+html.shortvp .tools{padding-bottom:3px!important;}
+html.shortvp body{background:#eef1f6;}
+@media (orientation:landscape) and (max-height:560px){html.shortvp .cmd{padding-bottom:3px!important;}}
 body{position:fixed;inset:0;}
 body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:14px;display:flex;flex-direction:column;
   -webkit-user-select:none;user-select:none;}
@@ -468,6 +472,7 @@ function fitApp(){const b=document.body,de=document.documentElement,land=isLand(
   b.style.width=w+'px';b.style.height=h+'px';b.style.right='auto';b.style.bottom='auto';
   // home screen app shown shorter than the screen (iOS 26): ask iOS once to lay the page out again
   const full=STANDALONE&&screen.height>0?(land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height)):0;
+  de.classList.toggle('shortvp',!!full&&full-h>20);
   if(full&&full-h>20&&!fitApp.nudged){fitApp.nudged=true;const m=document.querySelector('meta[name=viewport]'),c0=m.content;
     m.content=c0+', height=device-height';requestAnimationFrame(()=>{m.content=c0;setTimeout(()=>{resize();},120);});}
   if(DBG)$('dbg').textContent=`in ${innerWidth}×${innerHeight} cl ${de.clientWidth}×${de.clientHeight} vv ${window.visualViewport?Math.round(visualViewport.width)+'×'+Math.round(visualViewport.height):'-'} sc ${screen.width}×${screen.height} sa ${STANDALONE?1:0} o ${window.orientation} → ${w}×${h}`;}
