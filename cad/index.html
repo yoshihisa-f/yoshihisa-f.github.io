@@ -1530,18 +1530,18 @@ function draw(){
   if(T.name==='arc'&&opt.arcT)T.pts.forEach(q=>{if(q.c&&q.c.k!=='p')drawCons(q.c,'#f08a24',2.2);else{const s=toS(q.x,q.y);ctx.fillStyle='#f08a24';ctx.beginPath();ctx.arc(s.x,s.y,4,0,TAU);ctx.fill();}});
   if(T.name==='line'&&T.per)drawEnt({t:'line',x1:T.per.a.x,y1:T.per.a.y,x2:T.per.b.x,y2:T.per.b.y},'#f08a24',2.2);
   if(T.name==='dima'&&T.s1){[T.s1,T.s2].forEach(q=>q&&drawEnt({t:'line',x1:q.a.x,y1:q.a.y,x2:q.b.x,y2:q.b.y},'#f08a24',2.2));}
-  // preview
-  if(T.name==='scale'&&T.pts.length===1){const k=scaleIn();if(k>0){ctx.setLineDash([5,4]);const f=fScale(T.pts[0],k);
-    ents.filter(e=>sel.has(e.id)).forEach(e=>drawEnt(xform(e,f,false,k),SELC,1.4));ctx.setLineDash([]);}}
+  // preview of what the next tap will make: solid purple (own line type kept, e.g. centre lines)
+  if(T.name==='scale'&&T.pts.length===1){const k=scaleIn();if(k>0){ctx.setLineDash([]);const f=fScale(T.pts[0],k);
+    ents.filter(e=>sel.has(e.id)).forEach(e=>drawEnt(xform(e,f,false,k),PREVC,1.6));ctx.setLineDash([]);}}
   // size given but no finger on the screen yet: show it in the middle of the view (it follows the finger, the tap places it)
-  if(!cursor&&!T.pts.length&&(T.name==='circle'&&circD()||T.name==='slot'&&opt.slot)){const c=P(V.x,V.y);ctx.setLineDash([5,4]);
-    (T.name==='circle'?[{t:'circle',cx:c.x,cy:c.y,r:circD()/2}]:slotShape(c)||[]).forEach(e=>drawEnt(e,SELC,1.4));ctx.setLineDash([]);}
+  if(!cursor&&!T.pts.length&&(T.name==='circle'&&circD()||T.name==='slot'&&opt.slot)){const c=P(V.x,V.y);ctx.setLineDash([]);
+    (T.name==='circle'?[{t:'circle',cx:c.x,cy:c.y,r:circD()/2}]:slotShape(c)||[]).forEach(e=>drawEnt(e,PREVC,1.6));ctx.setLineDash([]);}
   if(!cursor&&T.name==='arc'&&!opt.arcT&&T.pts.length===2&&arcRIn()!=null){const a=arc2R(T.pts[0],T.pts[1],arcRIn(),T.side);
-    if(a){ctx.setLineDash([5,4]);drawEnt(a,SELC,1.4);ctx.setLineDash([]);}}
+    if(a){ctx.setLineDash([]);drawEnt(a,PREVC,1.6);ctx.setLineDash([]);}}
   if(cursor){
-    ctx.setLineDash([5,4]);
-    const c=cursor,pts=T.pts,col=SELC;
-    const pv=e=>drawEnt(e,col,1.4);
+    ctx.setLineDash([]);
+    const c=cursor,pts=T.pts,col=PREVC;
+    const pv=e=>drawEnt(e,col,1.6);
     if(T.name==='line'&&pts.length){const s0=lineStart(c);if(s0)pv({t:'line',x1:s0.x,y1:s0.y,x2:c.x,y2:c.y});}
     if(T.name==='rect'&&pts.length){const a=pts[0],r=rectEnts(a,c)||[{t:'poly',closed:true,pts:[[a.x,a.y],[c.x,a.y],[c.x,c.y],[a.x,c.y]]}];r.forEach(pv);}
     if(T.name==='slot'){const l=slotShape(c);if(l)l.forEach(pv);}
@@ -1552,22 +1552,22 @@ function draw(){
     if(T.name==='dimpos'&&T.ent)drawEnt(dimMoved(T.ent,c),col,1);
     if(T.name==='arc'&&!opt.arcT&&pts.length===2){T.side=P(c.x,c.y);const a=arcRIn()!=null?arc2R(pts[0],pts[1],arcRIn(),c):arc3(pts[0],pts[1],c);if(a)pv(a);}
     if(T.name==='arc'&&opt.arcT&&pts.length===2){const a=arcTan3([...pts.map(q=>q.c),c.k==='tobj'?c.c:{k:'p',p:P(c.x,c.y)}]);if(a)pv(a);}
-    if(T.name==='arc'&&opt.arcT&&c.k==='tobj'){ctx.setLineDash([]);drawCons(c.c,'#f08a24',2.2);ctx.setLineDash([5,4]);}
+    if(T.name==='arc'&&opt.arcT&&c.k==='tobj'){ctx.setLineDash([]);drawCons(c.c,'#f08a24',2.2);ctx.setLineDash([]);}
     if(T.name==='arc'&&!opt.arcT&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if(T.name==='dim'&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if(T.name==='dim'&&pts.length===2){ctx.setLineDash([]);drawEnt({t:'dim',k:dimKind,x1:pts[0].x,y1:pts[0].y,x2:pts[1].x,y2:pts[1].y,qx:c.x,qy:c.y},col,1.4);}
-    if(T.name==='dima'&&T.s2){const d=makeDima(T.s1,T.s2,c);if(d){ctx.setLineDash([]);drawEnt(d,col,1.4);ctx.setLineDash([5,4]);}}
+    if(T.name==='dima'&&T.s2){const d=makeDima(T.s1,T.s2,c);if(d){ctx.setLineDash([]);drawEnt(d,col,1.4);ctx.setLineDash([]);}}
     if(T.name==='extend'&&T.ent){const n2=stretched(T.ent,T.endB,c);if(n2)pv({...T.ent,...n2,lt:''});}
     if(T.name==='cross'){const h=crossSize/2;pv({t:'line',x1:c.x-h,y1:c.y,x2:c.x+h,y2:c.y});pv({t:'line',x1:c.x,y1:c.y-h,x2:c.x,y2:c.y+h});}
     if((T.name==='move'||T.name==='copy')&&pts.length){const f=fMove(c.x-pts[0].x,c.y-pts[0].y);ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f)));}
     if(T.name==='rotate'&&pts.length){const f=fRot(pts[0],Math.atan2(c.y-pts[0].y,c.x-pts[0].x));ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f)));}
     if(T.name==='mirror'&&!pts.length){const ax=mirAxis(c);if(ax){const f=fMir(ax.a,ax.b);ents.filter(e=>sel.has(e.id)&&e.id!==ax.id).forEach(e=>pv(xform(e,f,true)));
-      ctx.setLineDash([]);drawEnt({t:'line',x1:ax.a.x,y1:ax.a.y,x2:ax.b.x,y2:ax.b.y},'#f08a24',2.6);ctx.setLineDash([5,4]);}}
+      ctx.setLineDash([]);drawEnt({t:'line',x1:ax.a.x,y1:ax.a.y,x2:ax.b.x,y2:ax.b.y},'#f08a24',2.6);ctx.setLineDash([]);}}
     if(T.name==='mirror'&&pts.length&&dist(pts[0],c)>1e-9){const f=fMir(pts[0],c);ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f,true)));pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});}
     if(T.name==='offset'&&T.ent){const d=T.dist??offDist(T.ent,c);const o=d>1e-9&&offsetEnt(T.ent,d,c);if(o)pv(o);
       if(T.dist==null){const s=toS(c.x,c.y),t='距離 '+fmt(d,2);ctx.setLineDash([]);ctx.font='12px "Noto Sans JP",sans-serif';
         const w=ctx.measureText(t).width+12,lx=Math.min(Math.max(s.x+12,4),W-w-4),ly=Math.min(Math.max(s.y+10,4),H-24);
-        ctx.fillStyle='rgba(240,138,36,.92)';ctx.fillRect(lx,ly,w,20);ctx.fillStyle='#fff';ctx.fillText(t,lx+6,ly+14);ctx.setLineDash([5,4]);}}
+        ctx.fillStyle='rgba(240,138,36,.92)';ctx.fillRect(lx,ly,w,20);ctx.fillStyle='#fff';ctx.fillText(t,lx+6,ly+14);ctx.setLineDash([]);}}
     ctx.setLineDash([]);
   }
   // picked points
@@ -1584,8 +1584,7 @@ function draw(){
   // box selection
   if(T.name==='area'&&T.area){ctx.beginPath();[T.area.outer,...T.area.holes].forEach(l=>{l.pts.forEach(([x,y],i)=>{const q=toS(x,y);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);});ctx.closePath();});
     ctx.fillStyle='rgba(26,127,232,.18)';ctx.fill('evenodd');ctx.strokeStyle=SELC;ctx.lineWidth=2;ctx.stroke();}
-  // shape under the mouse: solid purple (red when 削除 would remove it)
-  if(hoverE&&!box&&selLike()&&ents.includes(hoverE)){ctx.setLineDash([]);drawEnt({...hoverE,lt:''},T.name==='erase'?'#e03131':sel.has(hoverE.id)?'#6a1fc2':'#8b5cf6',T.name==='erase'?2.6:3);}
+  if(hoverE&&!box&&selLike()&&ents.includes(hoverE))drawEnt(hoverE,T.name==='erase'?'#e03131':sel.has(hoverE.id)?'#0b5cad':'#5aa6f2',T.name==='erase'?2.6:3);
   if(box&&T.name==='erase')boxHits(box).forEach(e=>drawEnt(e,'#e03131',2.6));
   if(box){ctx.fillStyle=box.cross?'rgba(24,168,90,.08)':'rgba(26,127,232,.08)';ctx.strokeStyle=box.cross?'#18a85a':SELC;
     if(T.name==='erase'){ctx.fillStyle='rgba(224,49,49,.07)';ctx.strokeStyle='#e03131';}ctx.setLineDash(box.cross?[4,3]:[]);
@@ -1612,7 +1611,7 @@ function draw(){
   $('coord').textContent=cursor?`X ${fmt(cursor.x,2)}  Y ${fmt(cursor.y,2)}`:'';
 }
 // line colours / line types (k is stored on the entity as col / lt; '' = default)
-const SELC='#1a7fe8',DIMC='#d99a00'; // selection / dimension & text colour (yellow, darkened to read on white)
+const SELC='#1a7fe8',DIMC='#d99a00',PREVC='#8b5cf6'; // PREVC: preview before placing (purple) // selection / dimension & text colour (yellow, darkened to read on white)
 const LCOL=[{k:'',n:'黒',c:'#1a2333',aci:7},{k:'y',n:'黄',c:'#d99a00',aci:7},{k:'r',n:'赤',c:'#e03131',aci:1},{k:'b',n:'青',c:'#1c62d6',aci:5},
   {k:'g',n:'緑',c:'#2b9a3e',aci:3}]; // 紫 was dropped: old purple shapes show black
 const LTYP=[{k:'',n:'実線',d:[],dxf:'CONTINUOUS',pat:[]},{k:'da',n:'破線',d:[9,5],dxf:'DASHED',pat:[3,-1.5]},
