@@ -59,6 +59,9 @@ main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;
   cursor:pointer;touch-action:manipulation;}
 .keys button:active{background:#dfe8f5;}
 .keys .fn{font-size:15px;background:var(--s2);}
+.keys .bs{font-size:30px;}
+.keys .cl{font-size:28px;font-weight:700;background:#f2542d;border-color:#f2542d;color:#fff;}
+.keys .cl:active{background:#d23f1b;}
 .keys .go{grid-area:go;height:auto;background:var(--accent);border-color:var(--accent);color:#fff;font-size:17px;font-weight:700;white-space:nowrap;padding:0;}
 .keys .go:active{background:#1468c0;}
 .hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;}
@@ -77,8 +80,8 @@ main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;
     <h2>時間を入れてスタート</h2>
     <div class="ent" id="ent"></div>
     <div class="keys" id="keys">
-      <button style="grid-area:k7">7</button><button style="grid-area:k8">8</button><button style="grid-area:k9">9</button><button class="fn" style="grid-area:bs" data-k="bs">⌫</button>
-      <button style="grid-area:k4">4</button><button style="grid-area:k5">5</button><button style="grid-area:k6">6</button><button class="fn" style="grid-area:cl" data-k="cl">C</button>
+      <button style="grid-area:k7">7</button><button style="grid-area:k8">8</button><button style="grid-area:k9">9</button><button class="fn bs" style="grid-area:bs" data-k="bs" aria-label="1文字消す">⌫</button>
+      <button style="grid-area:k4">4</button><button style="grid-area:k5">5</button><button style="grid-area:k6">6</button><button class="fn cl" style="grid-area:cl" data-k="cl">C</button>
       <button style="grid-area:k1">1</button><button style="grid-area:k2">2</button><button style="grid-area:k3">3</button><button class="go" data-k="go">スタート</button>
       <button style="grid-area:k0">0</button><button style="grid-area:k00">00</button>
     </div>
