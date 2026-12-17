@@ -1535,6 +1535,11 @@ function flash(msg){const el=$('prompt');el.innerHTML=`<span style="color:var(--
 /* ═════════ drawing ═════════ */
 function textW(s,fs=13){ctx.save();ctx.font=fs+'px "Noto Sans JP",sans-serif';const w=ctx.measureText(s).width;ctx.restore();return w;}
 // rulers on the axes through the origin: a tick at every grid step, a longer tick and the value (mm) every 5 steps
+// origin: a cross, horizontal orange and vertical green (drawn over the shapes)
+function drawOrigin(){const o=toS(0,0),R=16;if(!(o.x>-R&&o.x<W+R&&o.y>-R&&o.y<H+R))return;
+  ctx.save();ctx.lineWidth=2;ctx.lineCap='round';ctx.setLineDash([]);
+  ctx.strokeStyle='#f08a24';ctx.beginPath();ctx.moveTo(o.x-R,o.y);ctx.lineTo(o.x+R,o.y);ctx.stroke();
+  ctx.strokeStyle='#2b9a3e';ctx.beginPath();ctx.moveTo(o.x,o.y-R);ctx.lineTo(o.x,o.y+R);ctx.stroke();ctx.restore();}
 function drawRuler(o,g){
   const a=toW(0,H),b=toW(W,0),big=g*5,lbl=v=>fmt(Math.abs(v)<1e-9?0:v,3);
   ctx.save();ctx.lineWidth=1;ctx.font='10px "Noto Sans JP",sans-serif';
@@ -1548,7 +1553,6 @@ function drawRuler(o,g){
     for(let y=Math.ceil(a.y/g)*g;y<=b.y;y+=g){const sy=Math.round(toS(0,y).y)+.5,m=Math.abs(y/big-Math.round(y/big))<1e-6,L=m?7:4;
       ctx.moveTo(o.x,sy);ctx.lineTo(o.x+L,sy);if(m&&Math.abs(y)>1e-9)ctx.fillText(lbl(y),o.x+9,sy);}
     ctx.stroke();}
-  if(o.x>-10&&o.x<W+10&&o.y>-10&&o.y<H+10){ctx.fillStyle='#6b7a90';ctx.textAlign='right';ctx.textBaseline='top';ctx.fillText('0',o.x-4,o.y+4);}
   ctx.restore();
 }
 function draw(){
@@ -1568,6 +1572,7 @@ function draw(){
     drawRuler(o,g);
   }
   ents.forEach(e=>drawEnt(e,sel.has(e.id)?SELC:entCol(e),sel.has(e.id)?2.4:1.6));
+  drawOrigin();
   if(['offset','midl','corner','fillet','chamfer','dimd','pdfcal'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
   if(T.name==='extend'&&T.ent){drawEnt(T.ent,'#f08a24',2.6);const q=entEnds(T.ent)[T.endB?1:0],s=toS(q.x,q.y);ctx.fillStyle='#f08a24';ctx.beginPath();ctx.arc(s.x,s.y,5,0,TAU);ctx.fill();}
   // what the first point was taken on (stays visible after the finger is lifted)
