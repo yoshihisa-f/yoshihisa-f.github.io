@@ -129,10 +129,12 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .mi[hidden]{display:none;}
 .mi small{display:block;color:var(--muted);font-size:11px;margin-top:2px;}
 .mi.red{color:var(--red);}
+/* iOS: keep text at its set size when the phone is turned (no automatic enlarging) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 /* the main menu: short labels in a compact 2-column grid */
 #mask .sheet{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start;}
 #mask .sheet h3{grid-column:1/-1;margin:0 0 2px;}
-#mask .mi{margin:0;padding:10px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#mask .mi{margin:0;padding:8px 10px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #mask .mi[data-a="close"]{grid-column:1/-1;text-align:center;}
 @media (orientation:landscape) and (max-height:560px){#mask .sheet{grid-template-columns:repeat(3,1fr);}#mask .mi{padding:8px 10px;font-size:13px;}}
 .stc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
