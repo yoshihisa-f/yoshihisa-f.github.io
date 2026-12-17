@@ -68,6 +68,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #selp .sty button.on{border-color:var(--accent);color:var(--accent);background:#eef5ff;}
 #selp .sty i{width:12px;height:12px;border-radius:3px;display:inline-block;box-shadow:0 0 0 1px #8894a3;}
 #selp .sty svg{width:26px;height:6px;}
+#selp .sty .br{flex-basis:100%;height:0;}
 #selp .acts button{touch-action:manipulation;flex:1 0 auto;white-space:nowrap;padding:6px 9px;border:1px solid var(--border2);border-radius:8px;background:#fff;font:inherit;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;}
 #selp .acts button.del{color:var(--red);}
 #selp .acts button.ic{display:inline-flex;align-items:center;justify-content:center;gap:4px;}
@@ -1922,7 +1923,11 @@ function updSel(){
     h+=`</div><div class="acts pm"><button data-a="pback">‹ 戻る</button><button data-a="shear" class="go ic"><svg viewBox="0 0 24 24"><path d="M9 3h6v7H9z"/><path d="M12 10v3"/><path d="M3 15h7M14 15h7"/><path d="M3 19h18"/></svg>せん断荷重</button><button data-a="layout" class="go ic"><svg viewBox="0 0 24 24"><path d="M2 5h20v14H2z"/><path d="M5 8h4v8H5zM10 8h4v8h-4zM15 8h4v8h-4z"/></svg>レイアウト</button><button data-a="quote" class="go ic"><svg viewBox="0 0 24 24"><path d="M6 4l6 7 6-7M12 11v9M7 12h10M7 16h10"/></svg>見積</button></div>`;
     el.innerHTML=h;el.querySelectorAll('.acts button[data-a]').forEach(b=>b.onclick=()=>selAction(b.dataset.a));return;}
   selPress=false;
-  if(selStyle){const cur=list[0][selStyle]||'';
+  if(selStyle==='cl'){const same=k=>{const v=list[0][k]||'';return list.every(e=>(e[k]||'')===v)?v:null;},cc=same('col'),ct=same('lt'),sc=colOf(cc||'').c;
+    h+=`</div><div class="acts sty">`+LCOL.map(c=>`<button data-k="col" data-s="${c.k}" class="${c.k===cc?'on':''}"><i style="background:${c.c}"></i>${c.n}</button>`).join('')+
+      `<b class="br"></b>`+LTYP.map(c=>`<button data-k="lt" data-s="${c.k}" class="${c.k===ct?'on':''}"><svg viewBox="0 0 30 6"><path d="M1 3h28" stroke="${sc}" stroke-width="1.8" stroke-dasharray="${c.d.map(x=>x/2).join(' ')}"/></svg>${c.n}</button>`).join('')+`<button data-s="x" class="go">完了</button>`;
+  }
+  else if(selStyle){const cur=list[0][selStyle]||'';
     h+=`</div><div class="acts sty">`+(selStyle==='ly'?LYS.filter(l=>l.v!==false&&!l.lk).map(l=>`<button data-s="${l.id}" class="${l.id===(list[0].ly||'0')?'on':''}">${esc(l.n)}</button>`).join(''):selStyle==='col'?LCOL.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><i style="background:${c.c}"></i>${c.n}</button>`).join(''):
       LTYP.map(c=>`<button data-s="${c.k}" class="${c.k===cur?'on':''}"><svg viewBox="0 0 30 6"><path d="M1 3h28" stroke="currentColor" stroke-width="1.6" stroke-dasharray="${c.d.map(x=>x/2).join(' ')}"/></svg>${c.n}</button>`).join(''))+`<button data-s="x">戻る</button>`;
   }
@@ -1930,17 +1935,18 @@ function updSel(){
     (list.length===1&&list[0].t==='circle'?'<button data-a="dia">直径変更</button>':'')+
     (list.length===1&&list[0].t==='text'?'<button data-a="edit">文字変更</button>':'')+
     (list.length===1&&isDim(list[0])?'<button data-a="dimpos">寸法位置</button><button data-a="dimtxt">寸法文字</button>':'')+
-    `<button data-a="col">線色</button><button data-a="lt">線種</button><button data-a="ly">レイヤ</button><button data-a="del" class="del">削除</button>`+(m.geo?`<button data-a="pmenu" class="go ic"><svg viewBox="0 0 24 24"><path d="M9 3h6v7H9z"/><path d="M12 10v3"/><path d="M3 15h7M14 15h7"/><path d="M3 19h18"/></svg>プレス ▸</button>`:'')+`</div>`;
+    `<button data-a="cl" class="ic"><svg viewBox="0 0 24 24"><path d="M3 8h18"/><path d="M3 16h3M9 16h3M15 16h3"/></svg>線色・線種</button><button data-a="ly">レイヤ</button><button data-a="del" class="del">削除</button>`+(m.geo?`<button data-a="pmenu" class="go ic"><svg viewBox="0 0 24 24"><path d="M9 3h6v7H9z"/><path d="M12 10v3"/><path d="M3 15h7M14 15h7"/><path d="M3 19h18"/></svg>プレス ▸</button>`:'')+`</div>`;
   el.innerHTML=h;
   $('selX').onclick=()=>{sel.clear();refresh();};
   el.querySelectorAll('.acts button[data-a]').forEach(b=>b.onclick=()=>selAction(b.dataset.a));
   el.querySelectorAll('.acts button[data-s]').forEach(b=>b.onclick=()=>{const v=b.dataset.s;
+    if(selStyle==='cl'){if(v==='x'){selStyle=null;refresh();return;}const k=b.dataset.k;snapshot();list.forEach(e=>{if(v)e[k]=v;else delete e[k];});save();refresh();return;}
     if(v!=='x'){snapshot();list.forEach(e=>{if(selStyle==='ly'&&v==='0')delete e.ly;else if(v)e[selStyle]=v;else delete e[selStyle];});save();}
     selStyle=null;refresh();});
 }
 function selAction(a){
   const list=selEnts();
-  if(a==='col'||a==='lt'||a==='ly'){selStyle=a;updSel();return;}
+  if(a==='cl'||a==='col'||a==='lt'||a==='ly'){selStyle=a;updSel();return;}
   if(a==='pmenu'||a==='pback'){selPress=a==='pmenu';updSel();return;}
   if(a==='del'){snapshot();ents=ents.filter(e=>!sel.has(e.id));sel.clear();save();refresh();return;}
   if(a==='dia'){const e=list[0];const v=num(prompt('直径',fmt(e.r*2,3).replace(/,/g,'')));if(v>0){snapshot();e.r=v/2;ents.filter(d=>d.t==='dimd'&&Math.abs(d.cx-e.cx)<1e-9&&Math.abs(d.cy-e.cy)<1e-9).forEach(d=>d.r=v/2);save();refresh();}return;}
