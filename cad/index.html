@@ -459,7 +459,7 @@ function redo(){if(!redoS.length)return;undoS.push(JSON.stringify(allEnts()));ly
 function updUndo(){$('undoB').disabled=!undoS.length;$('redoB').disabled=!redoS.length;}
 // raw: keep e as it is (file import). Otherwise a newly drawn line / circle / arc gets the current line colour & type
 // outline geometry for area / weight / press (centre lines are not part of the part)
-const isGeo=e=>['line','poly','circle','arc'].includes(e.t)&&e.lt!=='ce';
+const isGeo=e=>['line','poly','circle','arc'].includes(e.t)&&e.lt!=='ce'&&!e.hg; // hatching is not part of the outline
 function add(e,raw){
   if(!raw&&e.id==null&&!e.col&&!e.lt&&['line','poly','circle','arc'].includes(e.t)){if(opt.col)e.col=opt.col;if(opt.lt)e.lt=opt.lt;}
   if(!raw&&e.ly==null&&CLY!=='0')e.ly=CLY;
@@ -661,7 +661,7 @@ function snapCands(e){
 let lastPt=null;      // reference for relative input / ortho
 function gridStep(){const raw=24/V.s;const p=10**Math.floor(Math.log10(raw));const m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
 function snap(w,touch){
-  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd','dimpos','area','pdfcal','midl'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
+  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd','dimpos','area','hatch','pdfcal','midl'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
   if(T.name==='arc'&&opt.arcT)return arcTSnap(w,touch);
   const tol=(touch?22:12)/V.s;
   let best=null,bd=tol;
@@ -790,6 +790,7 @@ const TOOLS=[
   ['circle','円','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'],
   ['slot','小判','<path d="M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7z"/>'],
   ['arc','円弧','<path d="M4 18a10 10 0 0 1 16 0"/>'],
+  ['hatch','斜線','<path d="M4 4h16v16H4z"/><path d="M4 12l8-8M4 20L20 4M12 20l8-8" stroke-width="1.3"/>'],
   ['|'],
   ['corner','角','<path d="M5 20V5h15"/><circle cx="5" cy="5" r="1.6" fill="currentColor"/>'],
   ['fillet','コーナーR','<path d="M5 20v-8a7 7 0 0 1 7-7h8"/>'],
@@ -938,6 +939,7 @@ function updPrompt(){
   const H={ // keep each to one short line
     select:'タップで選択・ドラッグで範囲選択',
     area:'閉じた図形の内側をタップで面積・重量',
+    hatch:`斜線 ピッチ${fmt(hatchOpt().p,3)}・${fmt(hatchOpt().a,3)}°：閉じた図形の内側をタップ（「3,45」で変更）`,
     pdfcal:T.ent?(T.ent.t==='circle'?'この円の実際の直径を入力':'この線の実際の長さを入力'):'縮尺合わせ：長さの分かる線（円）をタップ／「1:2」などを入力',
     erase:'タップで削除・ドラッグで範囲削除（左へは触れたものも）',
     line:n?(T.tan?'接線が通る点をタップ':T.per&&lineAng()==null?'垂直線の終点をタップ／長さを入力':lineAng()!=null&&!$('lenIn').value.trim()?`角度${fmt(lineAng()*180/Math.PI,2)}°固定：長さはタップ`:'終点をタップ／長さ・角度を入力'):'始点をタップ（円で接線・線で垂直）',
@@ -1043,6 +1045,7 @@ function point(p){ // a point was entered (tap or typed)
         if(T.s1){if(!makeDima(T.s1,sg,p)&&!makeDima(T.s1,sg,P(p.x+1e-3,p.y+1e-3))){flash('平行な線には角度を付けられません');return;}T.s2=sg;}else T.s1=sg;break;}
       const d=makeDima(T.s1,T.s2,p);if(d){snapshot();add(d);save();}T.s1=T.s2=null;break;}
     case 'area':areaAt(p);return;
+    case 'hatch':hatchAt(p);return;
     case 'midl':{const e=midPick(p);if(!e){flash('線・円・円弧をタップしてください');return;}
       if(!T.ent){T.ent=e;updPrompt();draw();return;}
       const m=midOf(T.ent,e);if(typeof m==='string'){flash(m);return;}
@@ -1541,9 +1544,9 @@ function lineLA(){
   $('lenIn').value='';
 }
 function applySel(f,copy,flip,k){
-  const ids=[...sel];const newIds=[];
+  const ids=[...sel];const newIds=[],hgMap={};
   ids.forEach(id=>{const i=ents.findIndex(e=>e.id===id);if(i<0)return;const n=xform(ents[i],f,flip,k);
-    if(copy){add(n);newIds.push(n.id);}else{n.id=ents[i].id;ents[i]=n;}});
+    if(copy){if(n.hg)n.hg=hgMap[n.hg]||(hgMap[n.hg]=n.hg+'c'+uid);add(n);newIds.push(n.id);}else{n.id=ents[i].id;ents[i]=n;}});
   if(copy&&!flip){sel=new Set(newIds);}
   save();
 }
@@ -1599,6 +1602,8 @@ function typed(str){
   const N='(-?\\d*\\.?\\d+)';
   let m;
   // tool-specific single values
+  if(T.name==='hatch'&&(m=s.match(new RegExp('^'+N+'(?:\\s*[,，、]\\s*'+N+')?$')))){const v=Math.abs(+m[1]);
+    if(!(v>0)){flash('ピッチは0より大きい数で入力してください');return;}opt.hp=v;if(m[2]!=null)opt.ha=+m[2];save();updPrompt();return;}
   if(T.name==='cross'&&(m=s.match(new RegExp('^'+N+'$')))){const v=Math.abs(+m[1]);if(v>0){crossSize=v;updPrompt();draw();}return;}
   if((T.name==='fillet'||T.name==='chamfer')&&(m=s.match(new RegExp('^[rRcC]?\\s*'+N+'$')))){const v=Math.abs(+m[1]);if(T.name==='fillet')filletR=v;else chamferC=v;updPrompt();return;}
   if(T.name==='extend'&&T.ent&&T.ent.t==='line'&&(m=s.match(new RegExp('^'+N+'$')))){const v=+m[1];
@@ -1887,6 +1892,30 @@ function areaAt(w){
   const holes=inner.filter(h=>!inner.some(o=>o!==h&&o.area>h.area&&inPoly(h.pts[0][0],h.pts[0][1],o.pts)));
   T.area={outer,holes,area:outer.area-holes.reduce((a,h)=>a+h.area,0)};updArea();draw();
 }
+// 斜線 (hatching): parallel lines inside the tapped closed outline, skipping the holes in it
+function hatchOpt(){return {p:opt.hp>0?opt.hp:3,a:opt.ha??45};}
+function hatchAt(w){
+  const loops=loopsOf(ents.filter(isGeo)),cont=loops.filter(l=>inPoly(w.x,w.y,l.pts));
+  if(!cont.length){flash('閉じた図形の内側をタップしてください');return;}
+  const outer=cont.reduce((a,l)=>l.area<a.area?l:a),inside=l=>inPoly(l.pts[0][0],l.pts[0][1],outer.pts);
+  const inner=loops.filter(l=>l!==outer&&l.area<outer.area&&inside(l));
+  const holes=inner.filter(h=>!inner.some(o=>o!==h&&o.area>h.area&&inPoly(h.pts[0][0],h.pts[0][1],o.pts)));
+  const {p:pitch,a:deg}=hatchOpt(),an=deg*Math.PI/180,dx=Math.cos(an),dy=Math.sin(an),nx=-dy,ny=dx;
+  const polys=[outer,...holes].map(l=>l.pts);let s0=Infinity,s1=-Infinity;
+  polys.forEach(ps=>ps.forEach(([x,y])=>{const s=x*nx+y*ny;s0=Math.min(s0,s);s1=Math.max(s1,s);}));
+  const segs=[];
+  for(let s=Math.ceil(s0/pitch)*pitch;s<=s1&&segs.length<5000;s+=pitch){
+    const ox=nx*s,oy=ny*s,ts=[];
+    polys.forEach(ps=>ps.forEach((a,i)=>{const b=ps[(i+1)%ps.length],sa=a[0]*nx+a[1]*ny-s,sb=b[0]*nx+b[1]*ny-s;
+      if((sa>0)!==(sb>0)){const k=sa/(sa-sb),x=a[0]+(b[0]-a[0])*k,y=a[1]+(b[1]-a[1])*k;ts.push((x-ox)*dx+(y-oy)*dy);}}));
+    ts.sort((a,b)=>a-b);
+    for(let i=0;i+1<ts.length;i+=2)if(ts[i+1]-ts[i]>1e-6)segs.push([ox+dx*ts[i],oy+dy*ts[i],ox+dx*ts[i+1],oy+dy*ts[i+1]]);
+  }
+  if(!segs.length){flash('ピッチが大きすぎます');return;}
+  snapshot();const g=Date.now().toString(36)+uid;segs.forEach(([x1,y1,x2,y2])=>add({t:'line',x1,y1,x2,y2,hg:g}));save();refresh();
+  flash('斜線 '+segs.length+'本（選択・削除はまとめて）');
+}
+const hatchMates=e=>e&&e.hg?ents.filter(o=>o.hg===e.hg):e?[e]:[];
 function areaWeight(){const a=T.area,m=MATS[opt.mat??0]||MATS[0],t=opt.thk??1;if(!a||!(t>0))return '–';
   const g=a.area*t*m[1]/1000;return g<1000?fmt(g,2)+' g':fmt(g/1000,3)+' kg';}
 function updArea(){
@@ -2072,13 +2101,13 @@ function endPtr(e,cancelled){
   if(!gest||cancelled||wasPinch){gest=null;return;}
   const g=gest;gest=null;clearTimeout(g.timer);
   if(T.name==='erase'){ // tap: the shape under the finger / drag: everything in (→) or touching (←) the box
-    const del=box?boxHits(box):[pick(toW(g.p0.x,g.p0.y))].filter(Boolean);box=null;
+    const del=box?boxHits(box):hatchMates(pick(toW(g.p0.x,g.p0.y)));box=null;
     if(del.length){snapshot();const ids=new Set(del.map(e=>e.id));ents=ents.filter(e=>!ids.has(e.id));save();if(del.length>1)flash(del.length+'個を削除しました');}
     refresh();return;
   }
   if(T.name==='select'){
     if(box){boxSelect(box);box=null;}
-    else{const w=toW(g.p0.x,g.p0.y);const e=pick(w);if(e){sel.has(e.id)?sel.delete(e.id):sel.add(e.id);}else sel.clear();}
+    else{const w=toW(g.p0.x,g.p0.y);const e=pick(w);if(e){const on=!sel.has(e.id);hatchMates(e).forEach(o=>on?sel.add(o.id):sel.delete(o.id));}else sel.clear();}
     refresh();return;
   }
   const p=evPt(e);
