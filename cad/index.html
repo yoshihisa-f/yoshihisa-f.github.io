@@ -888,8 +888,8 @@ function lyThumb(id){const TW=64,TH=44,all=allEnts().filter(e=>['line','poly','c
   if(!b)return `<svg class="lth" viewBox="0 0 ${TW} ${TH}"></svg>`;
   const w=Math.max(b.x2-b.x1,1e-6),h=Math.max(b.y2-b.y1,1e-6),sc=Math.min((TW-6)/w,(TH-6)/h),ox=(TW-w*sc)/2,oy=(TH-h*sc)/2;
   const path=list=>pressShape(list,b).map(o=>o.p.map(([x,y],i)=>(i?'L':'M')+(ox+x*sc).toFixed(1)+' '+(TH-oy-y*sc).toFixed(1)).join('')+(o.c?'Z':'')).join('');
-  const mine=all.filter(e=>(e.ly||'0')===id),rest=all.filter(e=>(e.ly||'0')!==id);
-  return `<svg class="lth" viewBox="0 0 ${TW} ${TH}"><path d="${path(rest)}" fill="none" stroke="#cfd6e1" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="${path(mine)}" fill="none" stroke="#1a7fe8" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;}
+  const mine=all.filter(e=>(e.ly||'0')===id);
+  return `<svg class="lth" viewBox="0 0 ${TW} ${TH}"><path d="${path(mine)}" fill="none" stroke="#1a7fe8" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;}
 function lyApply(){lySplit(allEnts());save();updTools();refresh();}
 function openLayers(){
   const cnt=id=>allEnts().filter(e=>(e.ly||'0')===id).length;
