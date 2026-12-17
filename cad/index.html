@@ -572,7 +572,7 @@ function snapCands(e){
 let lastPt=null;      // reference for relative input / ortho
 function gridStep(){const raw=24/V.s;const p=10**Math.floor(Math.log10(raw));const m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
 function snap(w,touch){
-  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd','dimpos','area','pdfcal'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
+  if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd','dimpos','area','pdfcal','midl'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
   if(T.name==='arc'&&opt.arcT)return arcTSnap(w,touch);
   const tol=(touch?22:12)/V.s;
   let best=null,bd=tol;
@@ -697,6 +697,7 @@ const TOOLS=[
   ['cross','十字','<path d="M12 3v18M3 12h18"/>'],
   ['line','線','<path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/>'],
   ['offset','平行線','<path d="M4 16L16 4M8 20L20 8"/>'],
+  ['midl','中間線','<path d="M3 15L15 3M9 21L21 9"/><path d="M6 18L18 6" stroke-dasharray="2.5 2"/>'],
   ['rect','長方形','<rect x="4" y="6" width="16" height="12" rx="1"/>'],
   ['slot','長穴','<path d="M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7z"/>'],
   ['circle','円','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'],
@@ -715,7 +716,6 @@ const TOOLS=[
   ['dima','角度','<path d="M4 20h16M4 20L16 6"/><path d="M12 20a8 8 0 0 0-2.6-5.9"/>'],
   ['text','文字','<path d="M5 6h14M12 6v13"/>'],
   ['area','面積','<path d="M5 5h14v14H5z" fill="currentColor" fill-opacity=".18"/><path d="M9 15l6-6M12 15l3-3M9 12l3-3" stroke-width="1.3"/>'],
-  ['|'],
   ['T:osnap','スナップ','<rect x="9" y="9" width="6" height="6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>'],
 ];
 let T={name:'select',pts:[]};
@@ -802,6 +802,7 @@ function updPrompt(){
     extend:T.ent?(T.ent.t==='line'?'どこまで伸縮するかタップ／長さを入力':'どこまで伸縮するかタップ'):'伸縮する線・円弧の端の近くをタップ',
     trimdel:'消したい区間をタップ',
     trimkeep:'残したい区間をタップ',
+    midl:T.ent?'2つ目の線・同心の円をタップ':'1つ目の線・円・円弧をタップ',
     offset:T.ent?(T.dist==null?'置く位置をタップ':`距離${fmt(T.dist,3)}：側をタップ`):(T.dist==null?'元の線・円をタップ':`距離${fmt(T.dist,3)}：元の線・円をタップ`),
     move:n?'移動先をタップ／@dx,dy':'基点をタップ',
     copy:n?'コピー先をタップ／@dx,dy':'基点をタップ',
@@ -814,7 +815,7 @@ function updPrompt(){
   $('prompt').innerHTML=(ch?`<span class="calc">${ch}</span>`:'')+p;
   const la=T.name==='line'&&n>0;
   // tools that take no typed value: no number box (select: no bar at all, ✕ on the selection panel clears it)
-  const noIn=['select','erase','corner','trimkeep','trimdel','dimd','dima','area','dimpos'].includes(T.name);
+  const noIn=['select','erase','midl','corner','trimkeep','trimdel','dimd','dima','area','dimpos'].includes(T.name);
   $('okB').hidden=!la;$('la').hidden=!la;$('cin').hidden=la||noIn;$('escB').hidden=T.name==='select';
   document.querySelector('.cmd').classList.toggle('noin',noIn);
   $('dimK').hidden=T.name!=='dim';
@@ -880,6 +881,10 @@ function point(p){ // a point was entered (tap or typed)
         if(T.s1){if(!makeDima(T.s1,sg,p)&&!makeDima(T.s1,sg,P(p.x+1e-3,p.y+1e-3))){flash('平行な線には角度を付けられません');return;}T.s2=sg;}else T.s1=sg;break;}
       const d=makeDima(T.s1,T.s2,p);if(d){snapshot();add(d);save();}T.s1=T.s2=null;break;}
     case 'area':areaAt(p);return;
+    case 'midl':{const e=midPick(p);if(!e){flash('線・円・円弧をタップしてください');return;}
+      if(!T.ent){T.ent=e;updPrompt();draw();return;}
+      const m=midOf(T.ent,e);if(typeof m==='string'){flash(m);return;}
+      snapshot();add(m);save();T.ent=null;updPrompt();refresh();return;}
     case 'origin':{ // the tapped point becomes (0,0): every shape shifts by −p, the view follows so nothing jumps on screen
       if(Math.hypot(p.x,p.y)<1e-9){setTool('select');flash('そこはすでに原点です');return;}
       snapshot();const f=fMove(-p.x,-p.y);ents=ents.map(e=>{const n=xform(e,f);n.id=e.id;return n;});
@@ -1378,6 +1383,30 @@ function applySel(f,copy,flip,k){
   if(copy&&!flip){sel=new Set(newIds);}
   save();
 }
+// 中間線: the tapped line (or side of a rectangle / polyline) as a plain line, or the circle / arc itself
+function midPick(p){
+  const e=pick(p,e=>['line','poly','circle','arc'].includes(e.t));if(!e)return null;
+  if(e.t!=='poly')return e;
+  let b=null,bd=Infinity;prims(e).forEach(q=>{const d=dist(projSeg(p,q.a,q.b),p);if(d<bd){bd=d;b=q;}});
+  return b&&{t:'line',x1:b.a.x,y1:b.a.y,x2:b.b.x,y2:b.b.y};
+}
+// the line halfway between two lines (ends paired with the nearer end), or the circle / arc halfway between concentric ones
+function midOf(a,b){
+  if(a===b)return '別の線・円をタップしてください';
+  if(a.t==='line'&&b.t==='line'){
+    let [p1,p2]=[P(b.x1,b.y1),P(b.x2,b.y2)];const a1=P(a.x1,a.y1),a2=P(a.x2,a.y2);
+    if(dist(a1,p1)+dist(a2,p2)>dist(a1,p2)+dist(a2,p1))[p1,p2]=[p2,p1];
+    const m1=P((a1.x+p1.x)/2,(a1.y+p1.y)/2),m2=P((a2.x+p2.x)/2,(a2.y+p2.y)/2);
+    if(dist(m1,m2)<1e-9)return '中間線の長さが0になります';
+    return {t:'line',x1:m1.x,y1:m1.y,x2:m2.x,y2:m2.y};}
+  const rnd=e=>e.t==='circle'||e.t==='arc';
+  if(rnd(a)&&rnd(b)){
+    if(dist(P(a.cx,a.cy),P(b.cx,b.cy))>1e-6)return '中心が同じ円・円弧を選んでください';
+    if(Math.abs(a.r-b.r)<1e-9)return '同じ大きさの円です';
+    const r=(a.r+b.r)/2,arc=a.t==='arc'?a:b.t==='arc'?b:null;
+    return arc?{t:'arc',cx:a.cx,cy:a.cy,r,a0:arc.a0,a1:arc.a1}:{t:'circle',cx:a.cx,cy:a.cy,r};}
+  return '線どうし、または同心の円どうしを選んでください';
+}
 function pick(p,filter){
   const tol=22/V.s;let best=null,bd=tol;
   ents.forEach(e=>{if(filter&&!filter(e))return;const d=entDist(p,e);if(d<bd){bd=d;best=e;}});
@@ -1460,7 +1489,7 @@ function draw(){
     ctx.strokeStyle='#b5d3f3';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
   }
   ents.forEach(e=>drawEnt(e,sel.has(e.id)?SELC:entCol(e),sel.has(e.id)?2.4:1.6));
-  if(['offset','corner','fillet','chamfer','dimd','pdfcal'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
+  if(['offset','midl','corner','fillet','chamfer','dimd','pdfcal'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
   if(T.name==='extend'&&T.ent){drawEnt(T.ent,'#f08a24',2.6);const q=entEnds(T.ent)[T.endB?1:0],s=toS(q.x,q.y);ctx.fillStyle='#f08a24';ctx.beginPath();ctx.arc(s.x,s.y,5,0,TAU);ctx.fill();}
   // what the first point was taken on (stays visible after the finger is lifted)
   if(T.name==='line'&&T.tan)drawEnt(T.tan.e,'#f08a24',2.2);
