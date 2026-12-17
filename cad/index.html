@@ -1479,6 +1479,23 @@ function flash(msg){const el=$('prompt');el.innerHTML=`<span style="color:var(--
 
 /* ═════════ drawing ═════════ */
 function textW(s,fs=13){ctx.save();ctx.font=fs+'px "Noto Sans JP",sans-serif';const w=ctx.measureText(s).width;ctx.restore();return w;}
+// rulers on the axes through the origin: a tick at every grid step, a longer tick and the value (mm) every 5 steps
+function drawRuler(o,g){
+  const a=toW(0,H),b=toW(W,0),big=g*5,lbl=v=>fmt(Math.abs(v)<1e-9?0:v,3);
+  ctx.save();ctx.lineWidth=1;ctx.font='10px "Noto Sans JP",sans-serif';
+  if(o.y>-10&&o.y<H+10){ // along the X axis
+    ctx.strokeStyle='#7fa9dc';ctx.fillStyle='#4f7fb8';ctx.textAlign='center';ctx.textBaseline='top';ctx.beginPath();
+    for(let x=Math.ceil(a.x/g)*g;x<=b.x;x+=g){const sx=Math.round(toS(x,0).x)+.5,m=Math.abs(x/big-Math.round(x/big))<1e-6,L=m?7:4;
+      ctx.moveTo(sx,o.y-L);ctx.lineTo(sx,o.y+L);if(m&&Math.abs(x)>1e-9)ctx.fillText(lbl(x),sx,o.y+8);}
+    ctx.stroke();ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText('mm',W-6,o.y-4);}
+  if(o.x>-10&&o.x<W+10){ // along the Y axis
+    ctx.strokeStyle='#e79aa5';ctx.fillStyle='#c25b6b';ctx.textAlign='left';ctx.textBaseline='middle';ctx.beginPath();
+    for(let y=Math.ceil(a.y/g)*g;y<=b.y;y+=g){const sy=Math.round(toS(0,y).y)+.5,m=Math.abs(y/big-Math.round(y/big))<1e-6,L=m?7:4;
+      ctx.moveTo(o.x-L,sy);ctx.lineTo(o.x+L,sy);if(m&&Math.abs(y)>1e-9)ctx.fillText(lbl(y),o.x+9,sy);}
+    ctx.stroke();}
+  if(o.x>-10&&o.x<W+10&&o.y>-10&&o.y<H+10){ctx.fillStyle='#6b7a90';ctx.textAlign='right';ctx.textBaseline='top';ctx.fillText('0',o.x-4,o.y+4);}
+  ctx.restore();
+}
 function draw(){
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
   ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
@@ -1493,6 +1510,7 @@ function draw(){
     }
     const o=toS(0,0);ctx.strokeStyle='#f3b5bd';ctx.beginPath();ctx.moveTo(o.x,0);ctx.lineTo(o.x,H);ctx.stroke();
     ctx.strokeStyle='#b5d3f3';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
+    drawRuler(o,g);
   }
   ents.forEach(e=>drawEnt(e,sel.has(e.id)?SELC:entCol(e),sel.has(e.id)?2.4:1.6));
   if(['offset','midl','corner','fillet','chamfer','dimd','pdfcal'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
