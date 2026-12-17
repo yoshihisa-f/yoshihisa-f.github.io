@@ -64,6 +64,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #selp .acts button.ic{display:inline-flex;align-items:center;justify-content:center;gap:4px;}
 #selp .acts button.ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
 #selp .acts button.go{background:var(--accent);border-color:var(--accent);color:#fff;}
+#dbg{position:absolute;left:6px;bottom:4px;font-size:10px;color:#8a97a8;pointer-events:none;white-space:nowrap;}
 #coord{position:absolute;right:8px;top:50px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:6px;pointer-events:none;}
 #stB{position:absolute;right:8px;top:6px;display:flex;align-items:center;gap:6px;border:1px solid var(--border2);background:rgba(255,255,255,.95);border-radius:8px;
   padding:7px 12px;font:inherit;font-size:13px;color:var(--text);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
@@ -192,7 +193,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   /* left column: compact header + tools; right: canvas + one-line command bar */
   /* fixed width for 3 tool columns (41px each + gaps + padding + border); an auto column came out too narrow on iPhone */
   body{display:grid;grid-template-columns:calc(134px + env(safe-area-inset-left)) minmax(0,1fr);grid-template-rows:auto 1fr auto;
-    grid-template-areas:"hdr wrap" "tools wrap" "tools cmd";padding-right:env(safe-area-inset-right);}
+    grid-template-areas:"hdr wrap" "tools wrap" "tools cmd";}
+  #trB{right:calc(8px + env(safe-area-inset-right));}
+  #coord{right:calc(8px + env(safe-area-inset-right));}
+  .cmd{padding-right:calc(6px + env(safe-area-inset-right))!important;}
   .hdr{grid-area:hdr;gap:3px;padding:max(4px,env(safe-area-inset-top)) 4px 4px calc(4px + env(safe-area-inset-left));box-shadow:none;}
   .hdr-title{display:none;}
   .hdr-back{width:24px;height:28px;margin:0;}
@@ -258,6 +262,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   <button id="fitb" type="button">全体表示</button>
   <div id="trB"><button id="lyB" type="button" aria-label="レイヤ"></button><button id="stB" type="button" aria-label="新しく描く線の色・線種"></button></div>
   <div id="coord"></div>
+  <div id="dbg"></div>
   <div id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M7 3.5a9 9 0 0 1 10 0M15.5 2l1.5 1.5L15 4.5"/></svg>横向きにすると広く使えます</div>
 </div>
 <div class="cmd">
@@ -452,10 +457,14 @@ function add(e,raw){
 // iOS 26 home screen app: after turning to landscape the page box can come out shorter than the screen and leave an
 // empty band at the bottom. Size the page from the screen (home screen app) or from the largest reported viewport.
 const STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-function fitApp(){const b=document.body,de=document.documentElement,land=matchMedia('(orientation:landscape)').matches;
+function isLand(){return typeof window.orientation==='number'?Math.abs(window.orientation)===90:matchMedia('(orientation:landscape)').matches;}
+function fitApp(){const b=document.body,de=document.documentElement,land=isLand();
   let h=Math.max(innerHeight,de.clientHeight),w=Math.max(innerWidth,de.clientWidth);
   if(STANDALONE&&screen.width>0&&screen.height>0){const a=Math.min(screen.width,screen.height),c=Math.max(screen.width,screen.height);h=land?a:c;w=land?c:a;}
-  b.style.width=w+'px';b.style.height=h+'px';b.style.right='auto';b.style.bottom='auto';}
+  b.style.width=w+'px';b.style.height=h+'px';b.style.right='auto';b.style.bottom='auto';
+  if(DBG)$('dbg').textContent=`in ${innerWidth}×${innerHeight} cl ${de.clientWidth}×${de.clientHeight} vv ${window.visualViewport?Math.round(visualViewport.width)+'×'+Math.round(visualViewport.height):'-'} sc ${screen.width}×${screen.height} sa ${STANDALONE?1:0} o ${window.orientation} → ${w}×${h}`;}
+// temporary readout of the sizes iOS reports (to find the cause of the empty band); off with ?dbg=0
+const DBG=!/[?&]dbg=0/.test(location.search);
 function resize(){
   if(window.scrollX||window.scrollY)window.scrollTo(0,0);
   fitApp();
@@ -2395,7 +2404,7 @@ $('dxfIn').addEventListener('change',e=>{
   document.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-fired<700&&Math.hypot(e.clientX-fx,e.clientY-fy)<40){fired=0;e.stopPropagation();e.preventDefault();}},true);}
 window.addEventListener('resize',resize);
 if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe($('wrap'));
-window.addEventListener('orientationchange',()=>{setTimeout(resize,250);setTimeout(resize,700);});
+window.addEventListener('orientationchange',()=>{[60,250,700,1200].forEach(t=>setTimeout(()=>{window.scrollTo(0,0);resize();},t));});
 // iOS can leave the page scrolled after the keyboard or a rotation: pull it back
 window.addEventListener('scroll',()=>{if(window.scrollX||window.scrollY)window.scrollTo(0,0);});
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(resize,50));
