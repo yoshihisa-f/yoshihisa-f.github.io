@@ -1935,7 +1935,7 @@ function updSel(){
     (list.length===1&&list[0].t==='circle'?'<button data-a="dia">直径変更</button>':'')+
     (list.length===1&&list[0].t==='text'?'<button data-a="edit">文字変更</button>':'')+
     (list.length===1&&isDim(list[0])?'<button data-a="dimpos">寸法位置</button><button data-a="dimtxt">寸法文字</button>':'')+
-    `<button data-a="cl" class="ic"><svg viewBox="0 0 24 24"><path d="M3 8h18"/><path d="M3 16h3M9 16h3M15 16h3"/></svg>線色・線種</button><button data-a="ly">レイヤ</button><button data-a="del" class="del">削除</button>`+(m.geo?`<button data-a="pmenu" class="go ic"><svg viewBox="0 0 24 24"><path d="M9 3h6v7H9z"/><path d="M12 10v3"/><path d="M3 15h7M14 15h7"/><path d="M3 19h18"/></svg>プレス ▸</button>`:'')+`</div>`;
+    `<button data-a="cl">線色・線種</button><button data-a="ly">レイヤ</button><button data-a="del" class="del">削除</button>`+(m.geo?`<button data-a="pmenu" class="go ic"><svg viewBox="0 0 24 24"><path d="M9 3h6v7H9z"/><path d="M12 10v3"/><path d="M3 15h7M14 15h7"/><path d="M3 19h18"/></svg>プレス ▸</button>`:'')+`</div>`;
   el.innerHTML=h;
   $('selX').onclick=()=>{sel.clear();refresh();};
   el.querySelectorAll('.acts button[data-a]').forEach(b=>b.onclick=()=>selAction(b.dataset.a));
