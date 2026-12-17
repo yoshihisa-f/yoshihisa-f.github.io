@@ -373,7 +373,8 @@ function docCreate(name,list){
   if(!docStash())return false;
   const id=docId();DOCS.list.push({id,name:docNewName(name),t:Date.now()});
   docOpen(id,{ents:[]});
-  if(list){list.forEach(e=>add(e,true));save();fit();}
+  if(list){list.forEach(e=>add(e,true));save();}
+  fit();
   return true;
 }
 function openDocs(){
@@ -437,8 +438,8 @@ function zoomAt(sx,sy,f){
 }
 function fit(){
   let b=bboxOf(ents.filter(e=>e.t!=='text'||true));
-  // empty drawing: origin in the middle, 100 mm fits across the shorter side
-  if(!b){V={x:0,y:0,s:(Math.min(W,H)-24)/100};draw();save();return;}
+  // empty drawing: the origin near the bottom left, a 100 mm square fits on the screen
+  if(!b){const M=36,s=Math.min((W-M-24)/100,(H-M-64)/100);V={x:(W/2-M)/s,y:(H/2-M)/s,s};draw();save();return;} // 64: room for the buttons at the top
   const w=Math.max(b.x2-b.x1,1),h=Math.max(b.y2-b.y1,1);
   V.s=Math.min((W-40)/w,(H-60)/h);V.x=(b.x1+b.x2)/2;V.y=(b.y1+b.y2)/2;draw();save();
 }
@@ -2338,7 +2339,8 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{sco
 docsLoad();load();updGsnap();updGrid();updHand();buildTools();setTool('select');updUndo();resize();
 // the photo underlay feature was removed: free the space old photos took
 try{Object.keys(localStorage).filter(k=>k.startsWith('cad_bg_')).forEach(k=>localStorage.removeItem(k));}catch(e){}
-if(!ents.length)fit();
+// start: the whole drawing on the screen (an empty one: origin at the bottom left, 100 mm square)
+fit();
 </script>
 </body>
 </html>
