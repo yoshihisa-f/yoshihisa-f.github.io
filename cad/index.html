@@ -160,7 +160,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 /* landscape: tools in a left column, slim header */
 @media (orientation:landscape) and (max-height:560px){
   /* left column: compact header + tools; right: canvas + one-line command bar */
-  body{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr auto;
+  /* fixed width for 4 tool columns (41px each + gaps + padding + border); an auto column came out too narrow on iPhone */
+  body{display:grid;grid-template-columns:calc(178px + env(safe-area-inset-left)) minmax(0,1fr);grid-template-rows:auto 1fr auto;
     grid-template-areas:"hdr wrap" "tools wrap" "tools cmd";padding-right:env(safe-area-inset-right);}
   .hdr{grid-area:hdr;gap:3px;padding:max(4px,env(safe-area-inset-top)) 4px 4px calc(4px + env(safe-area-inset-left));box-shadow:none;}
   .hdr-title{display:none;}
