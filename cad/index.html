@@ -235,7 +235,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   <div class="cmd-row">
     <input id="cin" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="数値入力">
     <div id="la" hidden><label>長さ<input id="lenIn" type="text" inputmode="none" autocomplete="off"></label><label>角度<input id="angIn" type="text" inputmode="none" autocomplete="off" placeholder="°"></label></div>
-    <button class="cb" id="dimK" hidden>平行</button>
+    <button class="cb" id="dimK" hidden>直交</button>
     <button class="cb" id="arcK" hidden>3点</button>
     <button class="cb pri" id="okB" hidden>確定</button>
     <button class="cb" id="escB">取消</button>
@@ -777,7 +777,15 @@ function openStyle(){
     const v=b.dataset.v;if(v)opt[b.dataset.k]=v;else delete opt[b.dataset.k];save();updTools();openStyle();});
   $('stMask').classList.add('open');
 }
-let dimKind='a';
+let dimKind='o'; // 'o' 直交 (horizontal or vertical, chosen by where the dimension line goes) / 'a' 2点間 (along the two points)
+// 直交: above/below the two points → horizontal, left/right → vertical; otherwise the side it is further out on
+function dimOrthoKind(a,b,q){
+  const x1=Math.min(a.x,b.x),x2=Math.max(a.x,b.x),y1=Math.min(a.y,b.y),y2=Math.max(a.y,b.y);
+  const ox=q.x<x1?x1-q.x:q.x>x2?q.x-x2:0,oy=q.y<y1?y1-q.y:q.y>y2?q.y-y2:0;
+  if(oy>ox)return 'h';if(ox>oy)return 'v';
+  return x2-x1>=y2-y1?'h':'v';
+}
+const dimK=(a,b,q)=>T.dk||(dimKind==='o'?dimOrthoKind(a,b,q):'a');
 function setTool(name,extra){
   T={name,pts:[],...(extra||{})};selStyle=null;hoverE=null;updArea();
   T.wantsOrtho=['line','move','copy','rect','slot'].includes(name);
@@ -829,7 +837,7 @@ function updPrompt(){
   document.querySelector('.cmd').classList.toggle('noin',noIn);
   $('dimK').hidden=T.name!=='dim';
   $('arcK').hidden=T.name!=='arc';$('arcK').textContent=opt.arcT?'接線':'3点';$('arcK').classList.toggle('pri',!!opt.arcT);
-  $('dimK').textContent={a:'平行',h:'水平',v:'垂直'}[dimKind];
+  $('dimK').textContent=dimKind==='o'?'直交':'2点間';
 }
 // what the number being typed works out to (sums, and 度分秒 ↔ degrees for angles), shown before the prompt
 function calcHint(){
@@ -882,7 +890,7 @@ function point(p){ // a point was entered (tap or typed)
       const s=prompt('文字を入力してください');if(s){snapshot();add({t:'text',x:p.x,y:p.y,s,h:3.5});save();}break;}
     case 'dim':
       T.pts.push(p);
-      if(T.pts.length===3){const [a,b,q]=T.pts;const d={t:'dim',k:dimKind,x1:a.x,y1:a.y,x2:b.x,y2:b.y,qx:q.x,qy:q.y};if(dimGeom(d).val>1e-9){snapshot();add(d);save();}else flash('寸法が0です（水平/垂直を確認）');T.pts=[];}
+      if(T.pts.length===3){const [a,b,q]=T.pts;const d={t:'dim',k:dimK(a,b,q),x1:a.x,y1:a.y,x2:b.x,y2:b.y,qx:q.x,qy:q.y};if(dimGeom(d).val>1e-9){snapshot();add(d);save();}else flash('寸法が0です（直交／2点間を確認）');T.pts=[];T.dk=null;}
       break;
     case 'dima':{
       if(!T.s2){const e=pick(p,e=>e.t==='line'||e.t==='poly');if(!e){flash('線をタップしてください');return;}
@@ -1470,7 +1478,8 @@ function typed(str){
   if(T.name==='rotate'&&n===1&&(m=s.match(new RegExp('^'+N+'$')))){rotateBy(+m[1]*Math.PI/180);return;}
   if(T.name==='dim'&&n===2&&(m=s.match(new RegExp('^'+N+'$')))){
     const [a,b]=T.pts,off=+m[1];let q;
-    if(dimKind==='h')q=P(a.x,Math.max(a.y,b.y)+off);else if(dimKind==='v')q=P(Math.max(a.x,b.x)+off,a.y);
+    const k=dimKind==='o'?(Math.abs(b.x-a.x)>=Math.abs(b.y-a.y)?'h':'v'):'a';T.dk=k;
+    if(k==='h')q=P(a.x,Math.max(a.y,b.y)+off);else if(k==='v')q=P(Math.max(a.x,b.x)+off,a.y);
     else{const L=dist(a,b)||1;q=P(a.x-(b.y-a.y)/L*off,a.y+(b.x-a.x)/L*off);}
     point(q);return;
   }
@@ -1555,7 +1564,7 @@ function draw(){
     if(T.name==='arc'&&opt.arcT&&c.k==='tobj'){ctx.setLineDash([]);drawCons(c.c,'#f08a24',2.2);ctx.setLineDash([]);}
     if(T.name==='arc'&&!opt.arcT&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
     if(T.name==='dim'&&pts.length===1)pv({t:'line',x1:pts[0].x,y1:pts[0].y,x2:c.x,y2:c.y});
-    if(T.name==='dim'&&pts.length===2){ctx.setLineDash([]);drawEnt({t:'dim',k:dimKind,x1:pts[0].x,y1:pts[0].y,x2:pts[1].x,y2:pts[1].y,qx:c.x,qy:c.y},col,1.4);}
+    if(T.name==='dim'&&pts.length===2){ctx.setLineDash([]);drawEnt({t:'dim',k:dimK(pts[0],pts[1],c),x1:pts[0].x,y1:pts[0].y,x2:pts[1].x,y2:pts[1].y,qx:c.x,qy:c.y},col,1.4);}
     if(T.name==='dima'&&T.s2){const d=makeDima(T.s1,T.s2,c);if(d){ctx.setLineDash([]);drawEnt(d,col,1.4);ctx.setLineDash([]);}}
     if(T.name==='extend'&&T.ent){const n2=stretched(T.ent,T.endB,c);if(n2)pv({...T.ent,...n2,lt:''});}
     if(T.name==='cross'){const h=crossSize/2;pv({t:'line',x1:c.x-h,y1:c.y,x2:c.x+h,y2:c.y});pv({t:'line',x1:c.x,y1:c.y-h,x2:c.x,y2:c.y+h});}
@@ -2163,7 +2172,7 @@ $('okB').onclick=()=>{lineLA();if(TOUCH)kpClose();};
 ['lenIn','angIn'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lineLA();}}));
 ['lenIn','angIn','cin'].forEach(id=>$(id).addEventListener('focus',e=>setTimeout(()=>{if(e.target._noSel){e.target._noSel=false;return;}e.target.select();},0)));
 $('arcK').onclick=()=>{opt.arcT=!opt.arcT;save();setTool('arc');flash(opt.arcT?'接線モード：線・円・円弧をタップするとそれに接する円弧':'3点モード：始点・通過点・終点');};
-$('dimK').onclick=()=>{dimKind={a:'h',h:'v',v:'a'}[dimKind];updPrompt();draw();};
+$('dimK').onclick=()=>{dimKind=dimKind==='o'?'a':'o';updPrompt();draw();};
 function cinEnter(){const el=$('cin'),v=el.value;el.value='';typed(v);}
 $('cin').addEventListener('input',()=>{updPrompt();draw();});
 $('cin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();cinEnter();}});
