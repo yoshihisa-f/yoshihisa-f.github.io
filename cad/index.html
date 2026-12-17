@@ -250,6 +250,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   <label class="mi">PDFを開く<small>CADから出力したPDFの線・円・文字を新しい図面として読み込む</small><input type="file" id="pdfIn" accept="application/pdf,.pdf" style="display:none"></label>
   <button class="mi" data-a="save">DXFで保存<small>ほかのCADで開ける形式で書き出す</small></button>
   <button class="mi" data-a="png">画像で共有<small>図面をPNG画像にしてLINE・メールなどへ送る</small></button>
+  <button class="mi" data-a="origin">原点を移動<small>新しい原点にする点をタップ（図形の形・位置関係はそのまま）</small></button>
   <button class="mi" data-a="grid" id="gridB">グリッド表示</button>
   <button class="mi" data-a="gsnap" id="gsnapB">グリッド吸着</button>
   <button class="mi" data-a="hand" id="handB">タッチのずらし</button>
@@ -785,6 +786,7 @@ function updPrompt(){
     cross:`タップで十字を追加（大きさ${fmt(crossSize,3)}）`,
     dim:['1点目をタップ','2点目をタップ','寸法線の位置をタップ'][n],
     dimpos:'寸法線・文字を置く位置をタップ',
+    origin:'新しい原点にする点をタップ／x,y を入力',
     dimd:T.ent?'寸法の位置をタップ（円の外なら引出し）':'円(φ)・円弧(R)・面取り線(C)',
     dima:T.s2?'角度を書く側をタップ':T.s1?'2本目の線をタップ':'1本目の線をタップ',
     corner:T.ent?'2本目の線・円弧をタップ':'角の近く／1本目の線・円弧をタップ',
@@ -871,6 +873,10 @@ function point(p){ // a point was entered (tap or typed)
         if(T.s1){if(!makeDima(T.s1,sg,p)&&!makeDima(T.s1,sg,P(p.x+1e-3,p.y+1e-3))){flash('平行な線には角度を付けられません');return;}T.s2=sg;}else T.s1=sg;break;}
       const d=makeDima(T.s1,T.s2,p);if(d){snapshot();add(d);save();}T.s1=T.s2=null;break;}
     case 'area':areaAt(p);return;
+    case 'origin':{ // the tapped point becomes (0,0): every shape shifts by −p, the view follows so nothing jumps on screen
+      if(Math.hypot(p.x,p.y)<1e-9){setTool('select');flash('そこはすでに原点です');return;}
+      snapshot();const f=fMove(-p.x,-p.y);ents=ents.map(e=>{const n=xform(e,f);n.id=e.id;return n;});
+      V.x-=p.x;V.y-=p.y;save();setTool('select');refresh();flash('原点を移動しました（元に戻すで取消）');return;}
     case 'pdfcal':{const e=pick(p,e=>e.t==='line'||e.t==='circle');if(!e){flash('線か円をタップしてください');return;}T.ent=e;updPrompt();draw();return;}
     case 'dimpos':{const e=T.ent;if(e&&ents.includes(e)){snapshot();Object.assign(e,dimMoved(e,p));save();}setTool('select');if(e)sel.add(e.id);refresh();return;}
     case 'dimd':{
@@ -2139,6 +2145,7 @@ document.querySelectorAll('.mi[data-a]').forEach(b=>b.onclick=()=>{
   if(a==='grid'){opt.grid=!opt.grid;save();updGrid();draw();}
   if(a==='gsnap'){opt.gsnap=!opt.gsnap;save();updGsnap();draw();flash(opt.gsnap?'グリッド吸着：オン':'グリッド吸着：オフ');}
   if(a==='dimset')openDimSet();
+  if(a==='origin')setTool('origin');
   if(a==='hand'){opt.hand=opt.hand==='l'?'r':'l';save();updHand();flash(opt.hand==='l'?'左手用：点は指の右上に出ます':'右手用：点は指の左上に出ます');}
 });
 $('pdfIn').addEventListener('change',async e=>{
