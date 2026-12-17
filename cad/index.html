@@ -79,6 +79,9 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #lyB::after{content:'';position:absolute;inset:-8px;}
 #lyB:active{background:#dfe8f5;}
 .lyr{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;background:#fff;}
+.lthw{flex-shrink:0;width:64px;height:44px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;overflow:hidden;}
+.lthw.off{opacity:.45;}
+.lth{display:block;width:64px;height:44px;}
 .lyr.cur{border-color:var(--accent);background:#eef5ff;}
 .lyr .ln{flex:1;min-width:0;display:flex;flex-direction:column;cursor:pointer;}
 .lyr .ln b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -867,15 +870,22 @@ const IC_LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const IC_UNLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>';
 function lyNewId(){let i=1;while(LYS.some(l=>l.id==='L'+i))i++;return 'L'+i;}
 function lyByName(n){n=String(n||'0');if(n==='0')return '0';let l=LYS.find(x=>x.n===n);if(!l){l={id:lyNewId(),n};LYS.push(l);}return l.id;}
+// small picture of a layer: the whole drawing faint, this layer's shapes in blue (lines, polylines, circles, arcs)
+function lyThumb(id){const TW=64,TH=44,all=allEnts().filter(e=>['line','poly','circle','arc'].includes(e.t)),b=bboxOf(all);
+  if(!b)return `<svg class="lth" viewBox="0 0 ${TW} ${TH}"></svg>`;
+  const w=Math.max(b.x2-b.x1,1e-6),h=Math.max(b.y2-b.y1,1e-6),sc=Math.min((TW-6)/w,(TH-6)/h),ox=(TW-w*sc)/2,oy=(TH-h*sc)/2;
+  const path=list=>pressShape(list,b).map(o=>o.p.map(([x,y],i)=>(i?'L':'M')+(ox+x*sc).toFixed(1)+' '+(TH-oy-y*sc).toFixed(1)).join('')+(o.c?'Z':'')).join('');
+  const mine=all.filter(e=>(e.ly||'0')===id),rest=all.filter(e=>(e.ly||'0')!==id);
+  return `<svg class="lth" viewBox="0 0 ${TW} ${TH}"><path d="${path(rest)}" fill="none" stroke="#cfd6e1" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="${path(mine)}" fill="none" stroke="#1a7fe8" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;}
 function lyApply(){lySplit(allEnts());save();updTools();refresh();}
 function openLayers(){
   const cnt=id=>allEnts().filter(e=>(e.ly||'0')===id).length;
   $('stSheet').innerHTML=`<h3>レイヤ</h3>`+LYS.map(l=>`<div class="lyr${l.id===CLY?' cur':''}" data-id="${l.id}">
-      <div class="ln" data-l="cur"><b>${esc(l.n)}</b><small>${l.id===CLY?'描くレイヤ · ':''}${cnt(l.id)}個${l.v===false?' · 非表示':''}${l.lk?' · ロック':''}</small></div>
+      <div class="lthw${l.v===false?' off':''}" data-l="cur">${lyThumb(l.id)}</div><div class="ln" data-l="cur"><b>${esc(l.n)}</b><small>${l.id===CLY?'描くレイヤ · ':''}${cnt(l.id)}個${l.v===false?' · 非表示':''}${l.lk?' · ロック':''}</small></div>
       <button data-l="vis" class="${l.v===false?'off':''}" aria-label="表示">${l.v===false?IC_EYEX:IC_EYE}</button>
       <button data-l="lock" class="${l.lk?'lk':''}" aria-label="ロック">${l.lk?IC_LOCK:IC_UNLOCK}</button>
       <button data-l="ren">名前</button>${l.id==='0'?'':'<button data-l="del" class="red">削除</button>'}</div>`).join('')+
-    `<div class="hint" style="grid-column:1/-1;font-size:11px;color:var(--muted);margin:2px 2px 8px">名前をタップすると、そのレイヤに描きます。ロックしたレイヤの図形は見えますが、選択・変更できません。</div>
+    `<div class="hint" style="grid-column:1/-1;font-size:11px;color:var(--muted);margin:2px 2px 8px">図か名前をタップすると、そのレイヤに描きます。ロックしたレイヤの図形は見えますが、選択・変更できません。</div>
     <button class="mi" data-l="new">＋ 新しいレイヤ</button><button class="mi" data-l="close">閉じる</button>`;
   $('stSheet').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{
     const k=b.dataset.l,row=b.closest('.lyr'),l=row&&LYS.find(x=>x.id===row.dataset.id);
