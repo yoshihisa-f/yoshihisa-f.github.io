@@ -1368,6 +1368,23 @@ function slotShape(c){
   const d=(l-w)/2,r=w/2,o=Math.min(Math.max(2,r*0.2),5);
   return [...slotEnts(P(x-d,y),P(x+d,y),w),CL(x-l/2-o,y,x+l/2+o,y),CL(x,y-r-o,x,y+r+o)];
 }
+// 二段の公差: upper and lower deviation with their own +/− (the iPhone number pad has no minus key)
+function openTol(e){
+  const sg=v=>String(v??'').trim().startsWith('-')?-1:1,ab=v=>{const n=Math.abs(num(String(v??'').replace(/^[+-]/,'')));return isFinite(n)&&n?String(n):'';};
+  const st={u:e.tu!=null?sg(e.tu):1,l:e.tl!=null?sg(e.tl):-1};
+  const row=(k,l,v)=>`<label>${l}<span style="display:flex;gap:6px"><button type="button" class="pb" data-sg="${k}" style="margin:0;min-width:44px;font-size:18px;font-weight:700">${st[k]<0?'−':'+'}</button><input data-k="${k}" type="text" inputmode="decimal" value="${ab(v)}" placeholder="0"></span></label>`;
+  $('stSheet').innerHTML=`<h3>公差（${esc(dimShown(e))}）</h3><div class="af">${row('u','上の公差',e.tu)}${row('l','下の公差',e.tl)}
+    <p>寸法の右に上下2段で小さく表示します（例 +0.1 / −0.05）。空欄は 0 です。</p></div>`+
+    `<button class="mi" data-m="ok" style="background:var(--accent);color:#fff;border-color:var(--accent);text-align:center">OK</button><button class="mi" data-m="del">公差を消す</button><button class="mi" data-m="close">閉じる</button>`;
+  $('stSheet').querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{const k=b.dataset.sg;st[k]=-st[k];b.textContent=st[k]<0?'−':'+';});
+  $('stSheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;
+    if(m!=='close'){snapshot();
+      if(m==='del'){delete e.tu;delete e.tl;}
+      else{const v=k=>$('stSheet').querySelector(`input[data-k="${k}"]`).value;e.tu=tolFmt(st.u,v('u')||'0');e.tl=tolFmt(st.l,v('l')||'0');}
+      save();}
+    $('stMask').classList.remove('open');refresh();});
+  $('stMask').classList.add('open');
+}
 function openSlot(){
   const S=slotOpt();
   const f=(k,l,v)=>`<label>${l}<input data-k="${k}" type="text" inputmode="decimal" value="${v}"></label>`;
@@ -1842,11 +1859,18 @@ function arrow(s,ang,col){ // filled arrow head at screen point s pointing along
   ctx.lineTo(s.x-L*Math.cos(ang)+w*Math.sin(ang),s.y-L*Math.sin(ang)-w*Math.cos(ang));
   ctx.lineTo(s.x-L*Math.cos(ang)-w*Math.sin(ang),s.y-L*Math.sin(ang)+w*Math.cos(ang));ctx.closePath();ctx.fill();
 }
-function label(txt,s,ang,col){
+function label(txt,s,ang,col,tol){
   ctx.save();ctx.translate(s.x,s.y);let a=ang;if(a>Math.PI/2||a<-Math.PI/2)a+=Math.PI;ctx.rotate(a);
-  const fs=dimFs();ctx.font=fs+'px "Noto Sans JP",sans-serif';const w=ctx.measureText(txt).width;
-  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(-w/2-2,-fs-4,w+4,fs+2);ctx.fillStyle=col;ctx.fillText(txt,-w/2,-5);ctx.restore();
+  const fs=dimFs(),ft=Math.round(fs*0.62),F=n=>n+'px "Noto Sans JP",sans-serif';ctx.font=F(fs);const w=ctx.measureText(txt).width;
+  let wt=0;if(tol){ctx.font=F(ft);wt=Math.max(...tol.map(t=>ctx.measureText(t).width))+2;}
+  const x0=-(w+wt)/2;
+  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(x0-2,-fs-4,w+wt+4,fs+2);ctx.fillStyle=col;ctx.font=F(fs);ctx.fillText(txt,x0,-5);
+  if(tol){ctx.font=F(ft);ctx.fillText(tol[0],x0+w+2,-5-fs*0.48);ctx.fillText(tol[1],x0+w+2,-5);} // 二段の公差: upper over lower
+  ctx.restore();
 }
+// 二段の公差 of a dimension: [upper, lower] as shown, or null
+const tolOf=e=>e&&(e.tu!=null||e.tl!=null)?[e.tu??'0',e.tl??'0']:null;
+function tolFmt(sign,v){const n=Math.abs(num(v));if(!isFinite(n)||n===0)return '0';return (sign<0?'-':'+')+String(+n.toFixed(4));}
 const entCol=e=>e.col?colOf(e.col).c:['dim','dimd','dima','dimo','text'].includes(e.t)?DIMC:LCOL[0].c;
 function drawEnt(e,col,lw){
   if(!e.lt)return drawEnt0(e,col,lw);
@@ -1865,7 +1889,7 @@ function drawEnt0(e,col,lw){
     const ext=(p,d)=>{const L=Math.hypot(d.x-p.x,d.y-p.y);if(L<1)return;const ux=(d.x-p.x)/L,uy=(d.y-p.y)/L;ctx.moveTo(p.x+ux*3,p.y+uy*3);ctx.lineTo(d.x+ux*5,d.y+uy*5);};
     ext(p1,d1);ext(p2,d2);ctx.moveTo(d1.x,d1.y);ctx.lineTo(d2.x,d2.y);ctx.stroke();
     const ang=Math.atan2(d2.y-d1.y,d2.x-d1.x);if(Math.hypot(d2.x-d1.x,d2.y-d1.y)>4){arrow(d2,ang,col);arrow(d1,ang+Math.PI,col);}
-    label(e.txt||fmtD(g.val),P((d1.x+d2.x)/2,(d1.y+d2.y)/2),ang,col);
+    label(e.txt||fmtD(g.val),P((d1.x+d2.x)/2,(d1.y+d2.y)/2),ang,col,tolOf(e));
   }
   else if(e.t==='dima'){
     const c=toS(e.cx,e.cy),R=e.r*V.s,sw=normA(e.a1-e.a0);ctx.lineWidth=1;ctx.beginPath();
@@ -1873,20 +1897,20 @@ function drawEnt0(e,col,lw){
     [[e.a0,e.L0],[e.a1,e.L1]].forEach(([a,L])=>{if(e.r>L+1e-9){const u=P(Math.cos(a),-Math.sin(a)),g0=(L*V.s)+(L>0?3:0);ctx.moveTo(c.x+u.x*g0,c.y+u.y*g0);ctx.lineTo(c.x+u.x*(R+5),c.y+u.y*(R+5));}});
     ctx.stroke();
     if(R*sw>22){arrow(P(c.x+R*Math.cos(-e.a0),c.y+R*Math.sin(-e.a0)),-e.a0+Math.PI/2,col);arrow(P(c.x+R*Math.cos(-e.a1),c.y+R*Math.sin(-e.a1)),-e.a1-Math.PI/2,col);}
-    const m=e.a0+sw/2;label(e.txt||fmtD(dimaVal(e))+'°',P(c.x+R*Math.cos(-m),c.y+R*Math.sin(-m)),-m+Math.PI/2,col);
+    const m=e.a0+sw/2;label(e.txt||fmtD(dimaVal(e))+'°',P(c.x+R*Math.cos(-m),c.y+R*Math.sin(-m)),-m+Math.PI/2,col,tolOf(e));
   }
   else if(e.t==='dimo'){
     const a=toS(e.x,e.y),q=dimoEnd(e),b=toS(q.x,q.y),L=Math.hypot(b.x-a.x,b.y-a.y);ctx.lineWidth=1;
     if(L>4){const ux=(b.x-a.x)/L,uy=(b.y-a.y)/L;ctx.beginPath();ctx.moveTo(a.x+ux*3,a.y+uy*3);ctx.lineTo(b.x,b.y);ctx.stroke();
       const t=e.txt||fmtD(dimoVal(e));ctx.font=dimFs()+'px "Noto Sans JP",sans-serif';const w=ctx.measureText(t).width;
-      const back=Math.min(w/2+3,L/2);label(t,P(b.x-ux*back,b.y-uy*back),Math.atan2(uy,ux),col);}
+      const back=Math.min(w/2+3+(tolOf(e)?w*0.35:0),L/2);label(t,P(b.x-ux*back,b.y-uy*back),Math.atan2(uy,ux),col,tolOf(e));}
   }
   else if(e.t==='dimd'){
     const g=dimdGeom(e,1/V.s),S=q=>toS(q.x,q.y);
     ctx.lineWidth=1;ctx.beginPath();const a=S(g.a),b=S(g.b);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
     if(g.c){const c=S(g.c),d=S(g.d);ctx.moveTo(c.x,c.y);ctx.lineTo(d.x,d.y);}ctx.stroke();
     g.arrows.forEach(([q,an])=>arrow(S(q),-an,col));
-    label(g.text,S(g.lab),-g.ang,col);
+    label(g.text,S(g.lab),-g.ang,col,tolOf(e));
   }
 }
 
@@ -2008,7 +2032,7 @@ function updSel(){
   h+=`</div><div class="acts"${selStyle?' hidden':''}><button id="selX">✕</button>`+(list.some(e=>e.t==='circle'||e.t==='arc')?'<button data-a="cline">中心線</button>':'')+
     (list.length===1&&list[0].t==='circle'?'<button data-a="dia">直径変更</button>':'')+
     (list.length===1&&list[0].t==='text'?'<button data-a="edit">文字変更</button>':'')+
-    (list.length===1&&isDim(list[0])?'<button data-a="dimpos">寸法位置</button><button data-a="dimtxt">寸法文字</button>':'')+
+    (list.length===1&&isDim(list[0])?'<button data-a="dimpos">寸法位置</button><button data-a="dimtxt">寸法文字</button><button data-a="dimtol">公差</button>':'')+
     `<button data-a="cl">線色・線種</button><button data-a="ly">レイヤ</button><button data-a="del" class="del">削除</button>`+(m.geo?`<button data-a="pmenu" class="go ic"><svg viewBox="0 0 24 24"><path d="M9 3h6v7H9z"/><path d="M12 10v3"/><path d="M3 15h7M14 15h7"/><path d="M3 19h18"/></svg>プレス ▸</button>`:'')+`</div>`;
   el.innerHTML=h;
   $('selX').onclick=()=>{sel.clear();refresh();};
@@ -2028,6 +2052,7 @@ function selAction(a){
   if(a==='dimtxt'){const e=list[0],cur=dimShown(e),s=prompt('寸法の文字（空欄で測った値に戻す）',cur);if(s==null)return;
     snapshot();if(s.trim()&&s.trim()!==dimShown({...e,txt:undefined}))e.txt=s.trim();else delete e.txt;save();refresh();return;}
   if(a==='dimpos'){setTool('dimpos',{ent:list[0]});return;}
+  if(a==='dimtol'){openTol(list[0]);return;}
   if(a==='array'){openArray();return;}
   if(a==='cline'){centerLines(list);return;}
   selPress=false;
@@ -2320,6 +2345,9 @@ function toDXF(){
   const sty=e=>{if(!e)return;if(e.col)g(62,colOf(e.col).aci);if(e.lt)g(6,ltOf(e.lt).dxf);};
   const line=(a,b,l,e)=>{if(l==null)l=lyN(e);g(0,'LINE');g(8,l);sty(e);g(10,f(a.x));g(20,f(a.y));g(30,0);g(11,f(b.x));g(21,f(b.y));g(31,0);};
   const text=(p,h,s,rot=0,l='0')=>{g(0,'TEXT');g(8,l);g(10,f(p.x));g(20,f(p.y));g(30,0);g(40,f(h));g(1,s);if(rot)g(50,f(rot));};
+  // dimension text followed by the 二段の公差 (smaller, upper raised)
+  const dtext=(e,tw,p,h,s,ra)=>{text(p,h,s,ra,'DIM');const t=tolOf(e);if(!t)return;const rr=ra*Math.PI/180,ux=Math.cos(rr),uy=Math.sin(rr),q=P(p.x+ux*(tw+h*0.3),p.y+uy*(tw+h*0.3));
+    text(P(q.x-uy*h*0.48,q.y+ux*h*0.48),h*0.6,t[0],ra,'DIM');text(q,h*0.6,t[1],ra,'DIM');};
   const arrowL=(tip,ang,sz,l)=>{[ang+Math.PI-0.3,ang+Math.PI+0.3].forEach(a=>line(tip,P(tip.x+sz*Math.cos(a),tip.y+sz*Math.sin(a)),l));};
   allEnts().forEach(e=>{const ln=lyN(e);
     if(e.t==='line')line(P(e.x1,e.y1),P(e.x2,e.y2),ln,e);
@@ -2332,22 +2360,22 @@ function toDXF(){
       line(d.p1,d.d1,'DIM');line(d.p2,d.d2,'DIM');line(d.d1,d.d2,'DIM');arrowL(d.d2,ang,h,'DIM');arrowL(d.d1,ang+Math.PI,h,'DIM');
       let ra=ang*180/Math.PI;if(ra>90||ra<-90)ra+=180;const s=e.txt||fmtD(d.val).replace(/,/g,'');
       const mx=(d.d1.x+d.d2.x)/2,my=(d.d1.y+d.d2.y)/2,tw=s.length*h*0.7,rr=ra*Math.PI/180;
-      text(P(mx-Math.cos(rr)*tw/2-Math.sin(rr)*1,my-Math.sin(rr)*tw/2+Math.cos(rr)*1),h,s,ra,'DIM');}
+      dtext(e,tw,P(mx-Math.cos(rr)*tw/2-Math.sin(rr)*1,my-Math.sin(rr)*tw/2+Math.cos(rr)*1),h,s,ra);}
     else if(e.t==='dima'){const sw=normA(e.a1-e.a0),R=e.r,X=P(e.cx,e.cy),at=a=>P(e.cx+R*Math.cos(a),e.cy+R*Math.sin(a));
       g(0,'ARC');g(8,'DIM');g(10,f(e.cx));g(20,f(e.cy));g(30,0);g(40,f(R));g(50,f(e.a0*180/Math.PI));g(51,f(e.a1*180/Math.PI));
       [[e.a0,e.L0],[e.a1,e.L1]].forEach(([a,L])=>{if(R>L+1e-9)line(P(X.x+Math.cos(a)*(L>0?L+1:0),X.y+Math.sin(a)*(L>0?L+1:0)),P(X.x+Math.cos(a)*(R+1.5),X.y+Math.sin(a)*(R+1.5)),'DIM');});
       arrowL(at(e.a0),e.a0-Math.PI/2,2.5,'DIM');arrowL(at(e.a1),e.a1+Math.PI/2,2.5,'DIM');
       const m=e.a0+sw/2,s=e.txt?e.txt.replace(/°/g,'%%d'):fmtD(dimaVal(e)).replace(/,/g,'')+'%%d';let ra=m*180/Math.PI-90;ra=((ra%360)+360)%360;if(ra>90&&ra<270)ra-=180;
-      const rr=ra*Math.PI/180,tw=(s.length-2)*dimH()*0.7,M=at(m);text(P(M.x-Math.cos(rr)*tw/2-Math.sin(rr)*1,M.y-Math.sin(rr)*tw/2+Math.cos(rr)*1),dimH(),s,ra,'DIM');}
+      const rr=ra*Math.PI/180,tw=(s.length-2)*dimH()*0.7,M=at(m);dtext(e,tw,P(M.x-Math.cos(rr)*tw/2-Math.sin(rr)*1,M.y-Math.sin(rr)*tw/2+Math.cos(rr)*1),dimH(),s,ra);}
     else if(e.t==='dimo'){const q=dimoEnd(e),a=P(e.x,e.y),L=dist(a,q);if(L<1e-9)return;const ux=(q.x-a.x)/L,uy=(q.y-a.y)/L,h=dimH();
       line(P(a.x+ux*Math.min(1,L/4),a.y+uy*Math.min(1,L/4)),q,'DIM');
       const s=e.txt||fmtD(dimoVal(e)).replace(/,/g,''),tw=s.length*h*0.7;let ra=Math.atan2(uy,ux)*180/Math.PI;if(ra>90||ra<=-90)ra+=180;const rr=ra*Math.PI/180;
       const m=P(q.x-ux*Math.min(tw/2+1,L/2),q.y-uy*Math.min(tw/2+1,L/2));
-      text(P(m.x-Math.cos(rr)*tw/2-Math.sin(rr)*1,m.y-Math.sin(rr)*tw/2+Math.cos(rr)*1),h,s,ra,'DIM');}
+      dtext(e,tw,P(m.x-Math.cos(rr)*tw/2-Math.sin(rr)*1,m.y-Math.sin(rr)*tw/2+Math.cos(rr)*1),h,s,ra);}
     else if(e.t==='dimd'){const g=dimdGeom(e);
       line(g.a,g.b,'DIM');if(g.c)line(g.c,g.d,'DIM');g.arrows.forEach(([q,an])=>arrowL(q,an,2.5,'DIM'));
       let ra=g.ang*180/Math.PI;if(ra>90||ra<-90)ra+=180;const s=g.text.replace(/[φΦ]/g,'%%c').replace(/,/g,''),rr=ra*Math.PI/180,tw=(s.length-(s.startsWith('%%c')?2:0))*dimH()*0.7;
-      text(P(g.lab.x-Math.cos(rr)*tw/2-Math.sin(rr)*1,g.lab.y-Math.sin(rr)*tw/2+Math.cos(rr)*1),dimH(),s,ra,'DIM');}
+      dtext(e,tw,P(g.lab.x-Math.cos(rr)*tw/2-Math.sin(rr)*1,g.lab.y-Math.sin(rr)*tw/2+Math.cos(rr)*1),dimH(),s,ra);}
   });
   g(0,'ENDSEC');g(0,'EOF');
   return o.join('\r\n')+'\r\n';
