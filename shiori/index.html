@@ -370,6 +370,9 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   font-family:'Noto Sans JP',sans-serif;font-size:12px;color:var(--text);cursor:pointer;}
 .is-btn.del{flex:0 0 auto;color:var(--red);}
 .is-btn.del.del-wide{flex:0 0 56px;font-weight:700;}
+.share-warn{margin:4px 0 14px 18px;font-size:13px;line-height:1.6;color:var(--text);}
+.share-warn li{margin-bottom:6px;}
+.share-warn b{color:var(--red);font-weight:700;}
 .is-btn.done{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;}
 .isheet .ed-memo-inp,.isheet .ed-map-inp{font-size:13px;}
 
@@ -1508,10 +1511,28 @@ async function unpackData(str){
 // links longer than this may be cut off by chat apps or browsers
 const SHARE_URL_MAX=6000;
 async function shareUrl(){return location.origin+location.pathname+'#d='+await packData(data);}
+// リンクで共有: first a notice of what the link carries, then the share sheet from the 共有する tap
 async function shareLink(){
   const url=await shareUrl();
   if(url.length>SHARE_URL_MAX){alert('日程が多すぎてリンクにできません。\nJSONで保存して送ってください。');return;}
   closeAS();
+  const box=document.getElementById('isheetInner');
+  box.innerHTML=`
+    <div class="as-handle"></div>
+    <div class="as-title">リンクで共有する前に</div>
+    <ul class="share-warn">
+      <li>リンクの中に、この旅のしおりの<b>予定・時刻・メモ・URLがすべて</b>入ります。</li>
+      <li>リンクを受け取った人や、貼ったトークにいる人は<b>誰でも中身を見られます</b>。さらに転送されることもあります。</li>
+      <li>送ったリンクは<b>あとから取り消せません</b>。送り先を確かめてください。</li>
+      <li>住所・電話番号・予約番号など、知られたくない内容が入っていないか確認してください。</li>
+    </ul>
+    <div class="is-actions"><button class="is-btn" type="button" data-sw="no">やめる</button><button class="is-btn done" type="button" data-sw="go">共有する</button></div>`;
+  const sh=document.getElementById('isheet');
+  box.querySelector('[data-sw=no]').onclick=()=>sh.classList.remove('open');
+  box.querySelector('[data-sw=go]').onclick=()=>{sh.classList.remove('open');sendShareLink(url);};
+  sh.classList.add('open');
+}
+async function sendShareLink(url){
   const title=data.title||'旅程';
   if(navigator.share){
     try{await navigator.share({title,text:`${title}の予定`,url});return;}
