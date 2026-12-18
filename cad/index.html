@@ -1727,7 +1727,7 @@ function draw(){
     drawRuler(o,g);
   }
   ents.forEach(e=>{const lk=lyLocked(e);if(lk)ctx.globalAlpha=.4;drawEnt(e,sel.has(e.id)?SELC:entCol(e),sel.has(e.id)?2.4:1.6);if(lk)ctx.globalAlpha=1;});
-  drawOrigin();
+  if(opt.grid)drawOrigin(); // グリッドオフ: no origin cross either (axes and ruler are off too)
   if(['offset','midl','corner','fillet','chamfer','dimd','pdfcal'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
   if(T.name==='extend'&&T.ent){drawEnt(T.ent,'#f08a24',2.6);const q=entEnds(T.ent)[T.endB?1:0],s=toS(q.x,q.y);ctx.fillStyle='#f08a24';ctx.beginPath();ctx.arc(s.x,s.y,5,0,TAU);ctx.fill();}
   // what the first point was taken on (stays visible after the finger is lifted)
