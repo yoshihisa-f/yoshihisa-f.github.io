@@ -20,12 +20,13 @@
   --yellow:#d4900a;--purple:#6d52d4;--orange:#d95f1a;--teal:#0e9e8a;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-html,body{height:100%;overflow:hidden;}
+html,body{min-height:100%;}
 html{background:var(--bg);}
-body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;display:flex;flex-direction:column;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;display:flex;flex-direction:column;min-height:100vh;overflow-x:hidden;}
+#bgL{position:fixed;inset:0;z-index:-1;pointer-events:none;}
 
 /* ── HEADER ── */
-.hdr{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;
+.hdr{flex-shrink:0;position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;
   padding:calc(8px + env(safe-area-inset-top)) 14px 10px;background:var(--accent);color:#fff;border-bottom:none;box-shadow:0 2px 8px rgba(26,35,51,.15);z-index:50;}
 .hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:22px;font-weight:800;font-synthesis:none;-webkit-font-smoothing:antialiased;letter-spacing:1px;color:var(--accent);
   flex:1;min-width:0;white-space:nowrap;overflow:hidden;margin-right:10px;line-height:1.3;}
@@ -37,7 +38,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 /* ── PROGRESS BAR ── */
 
 /* ── VIEWS ── */
-.view{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+.view{flex:1;}
 .view.off{display:none;}
 
 /* ═══════════════════════════════════════
@@ -387,6 +388,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   </div>
 </div>
 <!-- TIMELINE -->
+<div id="bgL"></div>
 <div class="view" id="v0">
   <div class="tl-outer" id="tlO">
   
@@ -571,6 +573,9 @@ function flashEl(el,cls='flash'){
   el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);
   setTimeout(()=>el.classList.remove(cls),1500);
 }
+// the page itself scrolls; the visible part of the timeline is from under the header to the bottom of the screen
+const SC=()=>document.scrollingElement||document.documentElement;
+const hdrH=()=>document.querySelector('.hdr').getBoundingClientRect().bottom;
 function updateNowBtn(){
   const btn=document.getElementById('nowBtn');
   const v0=document.getElementById('v0');
@@ -578,8 +583,7 @@ function updateNowBtn(){
   let show=false;
   if(lineH>0){
     const ph=document.querySelector('#pl .phead').getBoundingClientRect();
-    const vr=v0.getBoundingClientRect();
-    show=ph.bottom<vr.top||ph.top>vr.bottom;
+    show=ph.bottom<hdrH()||ph.top>innerHeight;
   }
   btn.classList.toggle('show',show);
 }
@@ -739,7 +743,7 @@ function initTLSort(){
     draggable:'.ev,.tr',
     delay:300,touchStartThreshold:6,
     animation:150,
-    scroll:document.getElementById('v0'),scrollSensitivity:80,scrollSpeed:12,
+    scroll:true,scrollSensitivity:80,scrollSpeed:12,
     ghostClass:'sortable-ghost',chosenClass:'sortable-chosen',dragClass:'sortable-drag',
     onMove:evt=>!(evt.related===c.firstElementChild&&!evt.willInsertAfter),
     onEnd:evt=>{
@@ -759,8 +763,8 @@ function initTLSort(){
 // re-render timeline in place, keeping scroll position
 function refreshTL(){
   const v0=document.getElementById('v0');
-  const st=v0.scrollTop;
-  renderTL();v0.scrollTop=st;
+  const st=SC().scrollTop;
+  renderTL();SC().scrollTop=st;
   updatePL();initMarquees();updateTLZoom();updateNowBtn();
 }
 
@@ -895,12 +899,12 @@ function initMarquees(){
 
 function scrollToNow(instant=false){
   const pl=document.getElementById('pl');
-  const view=document.getElementById('v0');
   const lineH=parseInt(pl.style.height)||0;
   if(!lineH)return;
-  // scroll so the progress head is ~30% from top of viewport
-  const target=lineH-view.clientHeight*0.3;
-  view.scrollTo({top:Math.max(0,target),behavior:instant?'auto':'smooth'});
+  // scroll so the progress head is ~30% down the visible part (under the header)
+  const top=document.getElementById('tlO').getBoundingClientRect().top+SC().scrollTop,h0=hdrH();
+  const target=top+lineH-h0-(innerHeight-h0)*0.3;
+  window.scrollTo({top:Math.max(0,target),behavior:instant?'auto':'smooth'});
 }
 
 
@@ -1258,9 +1262,9 @@ const BG_KEY='trip_bg_v1';
 const BG_COLORS=['#f5f7fa','#fbf6ec','#fdf0f3','#eef8f1','#eaf4fd','#f2effb','#fff8e1','#e9eef3','#fde8dc','#e6f4f1'];
 function loadBg(){try{return JSON.parse(localStorage.getItem(BG_KEY)||'null')||{};}catch(e){return{};}}
 function applyBg(){
-  const bg=loadBg(),v=document.getElementById('v0');
+  const bg=loadBg(),v=document.getElementById('bgL');
   const col=isColor(bg.color)?bg.color:'';
-  document.body.style.background=col;
+  document.body.style.background=col;document.documentElement.style.background=col;
   if(bg.image&&/^data:image\/(jpeg|png|webp);base64,/.test(bg.image)){
     // light veil over the photo keeps the timeline readable
     v.style.background=`linear-gradient(rgba(245,247,250,.72),rgba(245,247,250,.72)),url("${bg.image}") center/cover no-repeat`;
@@ -1581,8 +1585,7 @@ function zoomFocusY(view){
 function updateTLZoom(){
   const view=document.getElementById('v0');
   if(view.classList.contains('off'))return;
-  const vr=view.getBoundingClientRect();
-  const zone=vr.height/5;
+  const zone=(innerHeight-hdrH())/5;
   const items=[...view.querySelectorAll('.ev,.tr')];
   // two passes: resizing moves the now-line, so settle once more
   for(let pass=0;pass<2;pass++){
@@ -1640,7 +1643,7 @@ document.addEventListener('click',e=>{
 setTimeout(checkSharedHash,300);
 setInterval(()=>{if(!document.getElementById('v0').classList.contains('off')){updatePL();updateTLZoom();updateNowBtn();}},1000);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('isheet').classList.contains('open'))closeItemSheet();});
-document.getElementById('v0').addEventListener('scroll',()=>{updateNowBtn();},{passive:true});
+window.addEventListener('scroll',()=>{updateNowBtn();},{passive:true});
 </script>
 </body>
 </html>
