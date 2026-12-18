@@ -487,11 +487,12 @@ function fitApp(){const b=document.body,de=document.documentElement,land=isLand(
   let h=Math.max(innerHeight,de.clientHeight);const w=Math.max(innerWidth,de.clientWidth);
   // portrait home screen app: the screen minus the reported height should be the status bar alone (~50–60pt);
   // about twice that means iOS left out the status bar once more → the page really reaches half that further down
-  // opened from the portal app (added to the home screen with the see-through status bar): the page starts under the
-  // status bar (safe area on top) but is still reported one status bar short → it really reaches the bottom of the screen
   const sh=Math.max(screen.width,screen.height),lack=STANDALONE&&!land?sh-innerHeight:0,satTop=parseFloat(getComputedStyle($('satP')).paddingTop)||0;
-  const under=satTop>0&&lack>20&&lack<100,tall=under||(satTop===0&&lack>90&&lack<160);
-  de.classList.toggle('tallvp',tall);if(tall)h=Math.round(under?sh:innerHeight+lack/2);
+  // under the status bar (portal app): iOS may report the full screen but draws only clientHeight → stay within that
+  // (sizing past it cut the tools off and made the page flicker)
+  const tall=satTop===0&&lack>90&&lack<160;
+  de.classList.toggle('tallvp',tall);if(tall)h=Math.round(innerHeight+lack/2);
+  else if(satTop>0&&de.clientHeight>0)h=Math.min(innerHeight,de.clientHeight);
   b.style.width=w+'px';b.style.height=h+'px';b.style.right='auto';b.style.bottom='auto';
   // home screen app shown shorter than the screen (iOS 26): ask iOS once to lay the page out again
   const full=STANDALONE&&screen.height>0?(land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height)):0;
