@@ -497,7 +497,13 @@ function fitApp(){const b=document.body,de=document.documentElement,land=isLand(
   if(short&&!fitApp.nudged){fitApp.nudged=true;const m=document.querySelector('meta[name=viewport]'),c0=m.content;
     m.content=c0+', height=device-height';requestAnimationFrame(()=>{m.content=c0;setTimeout(()=>{resize();},120);});}
 }
-function resize(){
+// TEMP: size readout to find why the band stays when opened from the portal (tap it to hide)
+function dbgVP(){let d=document.getElementById('dbgVP');if(!d){d=document.createElement('div');d.id='dbgVP';
+  d.style.cssText='position:fixed;left:6px;top:50%;z-index:99;background:rgba(0,0,0,.75);color:#fff;font:11px/1.4 monospace;padding:4px 6px;border-radius:6px;white-space:pre';
+  d.onclick=()=>{d.remove();dbgVP.off=true;};document.documentElement.appendChild(d);}
+  const vv=window.visualViewport,de=document.documentElement;
+  d.textContent=`in ${innerWidth}x${innerHeight} cl ${de.clientWidth}x${de.clientHeight}\nvv ${vv?Math.round(vv.width)+'x'+Math.round(vv.height)+' +'+Math.round(vv.offsetTop):'-'} sc ${screen.width}x${screen.height}\nst ${navigator.standalone} dm ${matchMedia('(display-mode: standalone)').matches} cls ${de.className}\nbody ${document.body.style.height} ref ${document.referrer?'portal':'-'}`;}
+function resize(){if(!dbgVP.off)setTimeout(dbgVP,0);
   if(window.scrollX||window.scrollY)window.scrollTo(0,0);
   fitApp();
   const r=$('wrap').getBoundingClientRect();DPR=window.devicePixelRatio||1;
