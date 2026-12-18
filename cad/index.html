@@ -1864,6 +1864,8 @@ function arrow(s,ang,col){ // filled arrow head at screen point s pointing along
 function label(txt,s,ang,col,tol){
   ctx.save();ctx.translate(s.x,s.y);let a=ang;if(a>Math.PI/2||a<-Math.PI/2)a+=Math.PI;ctx.rotate(a);
   const fs=dimFs(),ft=Math.round(fs*0.62),F=n=>n+'px "Noto Sans JP",sans-serif';ctx.font=F(fs);const w=ctx.measureText(txt).width;
+  // the minus sign (−) is as wide as +, so the two lines of the tolerance line up digit for digit
+  if(tol)tol=tol.map(t=>String(t).replace(/^-/,'−'));
   let wt=0;if(tol){ctx.font=F(ft);wt=Math.max(...tol.map(t=>ctx.measureText(t).width))+2;}
   const x0=-(w+wt)/2;
   ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(x0-2,-fs-4,w+wt+4,fs+2);ctx.fillStyle=col;ctx.font=F(fs);ctx.fillText(txt,x0,-5);
