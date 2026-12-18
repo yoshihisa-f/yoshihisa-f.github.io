@@ -2546,6 +2546,14 @@ window.addEventListener('orientationchange',()=>{fitApp.nudged=false;[60,250,700
 // iOS can leave the page scrolled after the keyboard or a rotation: pull it back
 window.addEventListener('scroll',()=>{if(window.scrollX||window.scrollY)window.scrollTo(0,0);});
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(resize,50));
+// bottom sheets with inputs (公差・小判…): sit on top of the on-screen keyboard instead of under it
+function kbFit(){const vv=window.visualViewport;if(!vv)return;
+  const kb=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop));
+  document.querySelectorAll('.mask.open .sheet').forEach(sh=>{sh.style.bottom=kb>40?kb+'px':'';sh.style.maxHeight=kb>40?Math.round(vv.height)+'px':'';});
+  const f=document.activeElement;if(kb>40&&f&&f.closest&&f.closest('.mask .sheet'))setTimeout(()=>f.scrollIntoView({block:'nearest'}),30);}
+if(window.visualViewport){visualViewport.addEventListener('resize',kbFit);visualViewport.addEventListener('scroll',kbFit);}
+document.addEventListener('focusin',e=>{if(e.target.closest&&e.target.closest('.mask .sheet'))[100,350,700].forEach(t=>setTimeout(kbFit,t));});
+document.addEventListener('focusout',()=>setTimeout(kbFit,150));
 // start in landscape where the browser allows it (iPhone Safari does not); otherwise hint once
 try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
 // hint shown once only (the first portrait start); a tap anywhere also hides it
