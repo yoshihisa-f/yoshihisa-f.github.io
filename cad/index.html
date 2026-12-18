@@ -27,6 +27,10 @@ html.shortvp .tools{padding-bottom:3px!important;}
 html.shortvp body{background:#eef1f6;}
 @media (orientation:landscape) and (max-height:560px){html.shortvp .cmd{padding-bottom:3px!important;}}
 body{position:fixed;inset:0;}
+/* iOS 26 home screen app, portrait: the page is reported shorter than what is shown (by the status bar), which left an empty
+   band under the tools. The page is then made taller than the reported height and laid out as a normal page, which iOS draws to the bottom. */
+html.tallvp{height:auto;overflow:visible;}
+html.tallvp body{position:relative;inset:auto;overflow:hidden;}
 body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:14px;display:flex;flex-direction:column;
   -webkit-user-select:none;user-select:none;}
 .hdr{flex-shrink:0;padding:calc(8px + env(safe-area-inset-top)) 10px 8px 14px;background:var(--accent);color:#fff;
@@ -480,7 +484,11 @@ const STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standal
 function isLand(){return typeof window.orientation==='number'?Math.abs(window.orientation)===90:matchMedia('(orientation:landscape)').matches;}
 function fitApp(){const b=document.body,de=document.documentElement,land=isLand();
   // size to what iOS shows (a page sized to the screen got its bottom tools cut off)
-  const h=Math.max(innerHeight,de.clientHeight),w=Math.max(innerWidth,de.clientWidth);
+  let h=Math.max(innerHeight,de.clientHeight);const w=Math.max(innerWidth,de.clientWidth);
+  // portrait home screen app: the screen minus the reported height should be the status bar alone (~50–60pt);
+  // about twice that means iOS left out the status bar once more → the page really reaches half that further down
+  const sh=Math.max(screen.width,screen.height),lack=STANDALONE&&!land?sh-innerHeight:0,tall=lack>90&&lack<160;
+  de.classList.toggle('tallvp',tall);if(tall)h=Math.round(innerHeight+lack/2);
   b.style.width=w+'px';b.style.height=h+'px';b.style.right='auto';b.style.bottom='auto';
   // home screen app shown shorter than the screen (iOS 26): ask iOS once to lay the page out again
   const full=STANDALONE&&screen.height>0?(land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height)):0;
