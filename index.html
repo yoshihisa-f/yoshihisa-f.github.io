@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1a7fe8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'none';">
 <link rel="apple-touch-icon" href="icon.png?v=5">
 <title>ポータル</title>
@@ -22,8 +23,9 @@ if(/^#d=/.test(location.hash))location.replace('shiori/'+location.hash);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html,body{min-height:100%;}
+html{background:var(--bg);}
 body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;}
-.hdr{padding:calc(30px + env(safe-area-inset-top)) 16px 12px;background:var(--accent);color:#fff;
+.hdr{padding:calc(8px + env(safe-area-inset-top)) 16px 12px;background:var(--accent);color:#fff;
   box-shadow:0 2px 8px rgba(26,35,51,.15);}
 .hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:22px;font-weight:800;letter-spacing:1px;
   font-synthesis:none;-webkit-font-smoothing:antialiased;line-height:1.3;}
