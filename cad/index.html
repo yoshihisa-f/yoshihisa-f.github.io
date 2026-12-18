@@ -1713,10 +1713,10 @@ function drawRuler(o,g){
 function draw(){
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
   ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
-  if(opt.grid){
-    const g=gridStep(),a=toW(0,H),b=toW(W,0);
+  {const g=gridStep(),a=toW(0,H),b=toW(W,0);
     ctx.lineWidth=1;
-    for(const [step,col] of [[g,'#eef1f6'],[g*5,'#dde2ec']]){
+    // グリッド表示オフ: only the grid lines go; the axes, ruler and origin stay
+    if(opt.grid)for(const [step,col] of [[g,'#eef1f6'],[g*5,'#dde2ec']]){
       ctx.strokeStyle=col;ctx.beginPath();
       for(let x=Math.ceil(a.x/step)*step;x<=b.x;x+=step){const s=toS(x,0).x;ctx.moveTo(Math.round(s)+.5,0);ctx.lineTo(Math.round(s)+.5,H);}
       for(let y=Math.ceil(a.y/step)*step;y<=b.y;y+=step){const s=toS(0,y).y;ctx.moveTo(0,Math.round(s)+.5);ctx.lineTo(W,Math.round(s)+.5);}
@@ -1727,7 +1727,7 @@ function draw(){
     drawRuler(o,g);
   }
   ents.forEach(e=>{const lk=lyLocked(e);if(lk)ctx.globalAlpha=.4;drawEnt(e,sel.has(e.id)?SELC:entCol(e),sel.has(e.id)?2.4:1.6);if(lk)ctx.globalAlpha=1;});
-  if(opt.grid)drawOrigin(); // グリッドオフ: no origin cross either (axes and ruler are off too)
+  drawOrigin();
   if(['offset','midl','corner','fillet','chamfer','dimd','pdfcal'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
   if(T.name==='extend'&&T.ent){drawEnt(T.ent,'#f08a24',2.6);const q=entEnds(T.ent)[T.endB?1:0],s=toS(q.x,q.y);ctx.fillStyle='#f08a24';ctx.beginPath();ctx.arc(s.x,s.y,5,0,TAU);ctx.fill();}
   // what the first point was taken on (stays visible after the finger is lifted)
