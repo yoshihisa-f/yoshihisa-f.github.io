@@ -1376,7 +1376,9 @@ function openTol(e){
   $('stSheet').innerHTML=`<h3>公差（${esc(dimShown(e))}）</h3><div class="af">${row('u','上の公差',e.tu)}${row('l','下の公差',e.tl)}
     <p>寸法の右に上下2段で小さく表示します（例 +0.1 / −0.05）。空欄は 0 です。</p></div>`+
     `<button class="mi" data-m="ok" style="background:var(--accent);color:#fff;border-color:var(--accent);text-align:center">OK</button><button class="mi" data-m="del">公差を消す</button><button class="mi" data-m="close">閉じる</button>`;
-  $('stSheet').querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{const k=b.dataset.sg;st[k]=-st[k];b.textContent=st[k]<0?'−':'+';});
+  $('stSheet').querySelectorAll('[data-sg]').forEach(b=>{b.onclick=()=>{const k=b.dataset.sg;st[k]=-st[k];b.textContent=st[k]<0?'−':'+';};
+    // ± keeps the keyboard up: the tap must not take the focus away from the number being typed
+    b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});b.addEventListener('mousedown',e=>e.preventDefault());});
   $('stSheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;
     if(m!=='close'){snapshot();
       if(m==='del'){delete e.tu;delete e.tl;}
