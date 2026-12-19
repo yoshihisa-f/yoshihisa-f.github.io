@@ -1010,7 +1010,8 @@ function updPrompt(){
     arc:opt.arcT?['接線：1つ目（始点側）の線・円・円弧／点をタップ','2つ目（通過側）の線・円・円弧／点をタップ','3つ目（終点側）の線・円・円弧／点をタップ'][n]:n?(n===1?'2点目（通過点）をタップ':'3点目（終点）をタップ／Rを入力（2点目が終点）'):'3点：始点をタップ（接線は右の「3点」ボタンで切替）',
     text:'文字の位置をタップ',
     cross:`タップで十字を追加（大きさ${fmt(crossSize,3)}）`,
-    dim:[`1点目をタップ（線の途中なら線に直角の寸法）`,T.dl?'2点目をタップ（1本目の線からの直角の距離）':'2点目をタップ','寸法線の位置をタップ'][n],
+    dim:n===2&&T.tc?'<span>寸法線の位置をタップ</span>'+[['near','手前の接線'],['far','奥の接線'],['cen','中心']].filter(([k])=>T.tc[k]).map(([k,nm])=>`<button class="pb${T.tc.pick===k?' on':''}" data-tc="${k}">${nm}</button>`).join(''):
+      [`1点目をタップ（線の途中なら線に直角の寸法）`,T.dl?'2点目をタップ（線・点、円や円弧なら接線）':'2点目をタップ','寸法線の位置をタップ'][n],
     dimpos:'寸法線・文字を置く位置をタップ',
     origin:'新しい原点にする点をタップ／x,y を入力',
     dimd:T.ent?'寸法の位置をタップ（円の外なら引出し）':'円(φ)・円弧(R)・面取り線(C)',
@@ -1032,7 +1033,7 @@ function updPrompt(){
   };
   p=H[T.name]||'';
   const ch=calcHint();
-  $('prompt').classList.toggle('wide',T.name==='xcp'||T.name==='xrot'||T.name==='hatch');
+  $('prompt').classList.toggle('wide',T.name==='xcp'||T.name==='xrot'||T.name==='hatch'||(T.name==='dim'&&!!T.tc&&T.pts.length===2));
   $('prompt').innerHTML=(ch?`<span class="calc">${ch}</span>`:'')+p;
   const la=T.name==='line'&&n>0;
   // tools that take no typed value: no number box (select: no bar at all, ✕ on the selection panel clears it)
@@ -1095,11 +1096,12 @@ function point(p){ // a point was entered (tap or typed)
     case 'dim':
       // 1st tap on a line but not on its end / mid point: measure square to that line
       if(!n&&(p.k===''||p.k==='on')){const ax=mirAxis(p);if(ax){T.dl=ax;T.pts=[footLine(p,ax.a,ax.b)];break;}}
+      if(n===1&&T.dl&&(p.k===''||p.k==='on')){const c=dimTanAt(p);if(c){T.tc=c;dimTanSet(c.pick);updPrompt();break;}} // on a circle / arc: its tangent parallel to the line
       if(n===1&&T.dl){if(p.k===''||p.k==='on'){const ax=mirAxis(p);if(ax&&ax.id!==T.dl.id)p=footLine(p,ax.a,ax.b);} // on another line: exactly on it (guides may have nudged the point)
         const f=footLine(p,T.dl.a,T.dl.b);if(dist(f,p)<1e-9){flash('線から離れた点をタップしてください');return;}
         T.pts=[f,P(p.x,p.y)];T.dk='a';break;}
       T.pts.push(p);
-      if(T.pts.length===3){const [a,b,q]=T.pts;const d={t:'dim',k:dimK(a,b,q),x1:a.x,y1:a.y,x2:b.x,y2:b.y,qx:q.x,qy:q.y};if(dimGeom(d).val>1e-9){snapshot();add(d);save();}else flash('寸法が0です（直交／2点間を確認）');T.pts=[];T.dk=null;T.dl=null;}
+      if(T.pts.length===3){const [a,b,q]=T.pts;const d={t:'dim',k:dimK(a,b,q),x1:a.x,y1:a.y,x2:b.x,y2:b.y,qx:q.x,qy:q.y};if(dimGeom(d).val>1e-9){snapshot();add(d);save();}else flash('寸法が0です（直交／2点間を確認）');T.pts=[];T.dk=null;T.dl=null;T.tc=null;}
       break;
     case 'dima':{
       if(!T.s2){const e=pick(p,e=>e.t==='line'||e.t==='poly');if(!e){flash('線をタップしてください');return;}
@@ -1637,6 +1639,13 @@ function applySel(f,copy,flip,k){
 }
 // 中間線: the tapped line (or side of a rectangle / polyline) as a plain line, or the circle / arc itself
 // ミラー: the line (or side of a rectangle / polyline) under the tap, as the mirror axis
+// 寸法: 1点目が線・2点目が円／円弧 → the distance from the line to the circle's near or far tangent (parallel to the line) or its centre
+function dimTanAt(p){const e=pick(p,x=>x.t==='circle'||x.t==='arc');if(!e)return null;
+  const a=T.dl.a,b=T.dl.b,L=dist(a,b)||1,nx=-(b.y-a.y)/L,ny=(b.x-a.x)/L,sg=((e.cx-a.x)*nx+(e.cy-a.y)*ny)<0?-1:1,ux=nx*sg,uy=ny*sg;
+  const C=P(e.cx,e.cy),near=P(e.cx-ux*e.r,e.cy-uy*e.r),far=P(e.cx+ux*e.r,e.cy+uy*e.r),ok=q=>e.t!=='arc'||onArc(e,Math.atan2(q.y-e.cy,q.x-e.cx));
+  const c={near:ok(near)?near:null,far:ok(far)?far:null,cen:C};if(!c.near&&!c.far)return null;
+  c.pick=!c.far||(c.near&&dist(p,c.near)<=dist(p,c.far))?'near':'far';return c;}
+function dimTanSet(k){const c=T.tc;if(!c||!c[k])return;c.pick=k;const q=c[k];T.pts=[footLine(q,T.dl.a,T.dl.b),P(q.x,q.y)];T.dk='a';draw();}
 function mirAxis(p){
   const e=pick(p,e=>e.t==='line'||e.t==='poly');if(!e)return null;
   let b=null,bd=Infinity;prims(e).forEach(q=>{const d=dist(projSeg(p,q.a,q.b),p);if(d<bd){bd=d;b=q;}});
@@ -2534,6 +2543,7 @@ $('undoB').onclick=undo;$('redoB').onclick=redo;
 $('fitb').onclick=fit;$('dupB').onclick=delDups;$('stB').onclick=openStyle;$('lyB').onclick=openLayers;
 $('escB').onclick=cancel;
 $('prompt').addEventListener('click',e=>{if(e.target.id==='slotEd')openSlot();
+  const tc=e.target.closest&&e.target.closest('[data-tc]');if(tc){dimTanSet(tc.dataset.tc);updPrompt();}
   if(e.target.id==='xGo')xGo();
   const m=e.target.closest&&e.target.closest('[data-xm]');if(m){opt.xm=m.dataset.xm;save();updPrompt();}
   if(e.target.closest&&e.target.closest('[data-xk]')){opt.xk=!xKeep();save();updPrompt();}
