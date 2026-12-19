@@ -207,7 +207,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .pb.on{background:#eef5ff;font-weight:700;}
 .pb.go{background:var(--accent);color:#fff;font-weight:700;padding:3px 12px;}
 #prompt.wide{max-width:none!important;flex:1 1 auto!important;display:flex!important;align-items:center;gap:4px;overflow:visible;white-space:nowrap;}
-#prompt.wide .pb{margin:0;padding:4px 8px;font-size:13px;}#prompt.wide{gap:3px;}#prompt.wide .hh{margin-left:auto;color:var(--muted);font-size:12px;}#prompt .pb[data-hd].on{background:var(--accent);color:#fff;}
+#prompt.wide .pb{margin:0;padding:4px 8px;font-size:13px;}#prompt.wide{gap:3px;}#prompt.wide .hh{margin-left:auto;color:var(--muted);font-size:12px;}#prompt .pb[data-hd].on{background:var(--accent);color:#fff;}#prompt .pb.hd{display:inline-flex;align-items:center;justify-content:center;min-width:38px;}#prompt .pb.hd svg{display:block;pointer-events:none;}
 #prompt .ck{display:inline-flex;align-items:center;gap:3px;margin-left:3px;border:none;background:none;font:inherit;font-size:13px;color:var(--text);padding:4px 2px;cursor:pointer;}
 #prompt .ck i{width:16px;height:16px;border:1.5px solid #8894a3;border-radius:4px;box-sizing:border-box;display:inline-block;position:relative;}
 #prompt .ck.on i{background:var(--accent);border-color:var(--accent);}
@@ -991,7 +991,7 @@ function updPrompt(){
       `<button class="ck${xKeep()?' on':''}" data-xk="1"><i></i>元図を残す</button><button class="pb go" id="xGo">決定 ›</button>`,
     xrot:`<span>回転する図形を選択</span><button class="pb go" id="xGo">決定 ›</button>`,
     area:'閉じた図形の内側をタップで面積・重量',
-    hatch:`<span>ピッチ${fmt(hatchOpt().p,3)}</span>`+HATCH_D.map(([k,nm])=>`<button class="pb${hatchOpt().d===k?' on':''}" data-hd="${k}">${nm}</button>`).join('')+'<span class="hh">内側をタップ</span>',
+    hatch:`<span>ピッチ${fmt(hatchOpt().p,3)}</span>`+HATCH_D.map(([k,ic,nm])=>`<button class="pb hd${hatchOpt().d===k?' on':''}" data-hd="${k}" aria-label="${nm}">${ic}</button>`).join('')+'<span class="hh">内側をタップ</span>',
     pdfcal:T.ent?(T.ent.t==='circle'?'この円の実際の直径を入力':'この線の実際の長さを入力'):'縮尺合わせ：長さの分かる線（円）をタップ／「1:2」などを入力',
     erase:'タップで削除・ドラッグで範囲削除（左へは触れたものも）',
     line:n?(T.tan?'接線が通る点をタップ':T.per&&lineAng()==null?'垂直線の終点をタップ／長さを入力':lineAng()!=null&&!$('lenIn').value.trim()?`角度${fmt(lineAng()*180/Math.PI,2)}°固定：長さはタップ`:'終点をタップ／長さ・角度を入力'):'始点をタップ（円で接線・線で垂直）',
@@ -2010,7 +2010,7 @@ function areaAt(w){
 }
 // 斜線 (hatching): parallel lines inside the tapped closed outline, skipping the holes in it
 // pitch (default 1.5, typed in); the angle is fixed at 45°: 右上がり／, 右下がり＼ or ✕ (both)
-const HATCH_D=[['r','右上がり'],['l','右下がり'],['x','✕']];
+const HATCH_D=[['r','<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 13L13 3"/></svg>','右上がり'],['l','<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l10 10"/></svg>','右下がり'],['x','<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 13L13 3M3 3l10 10"/></svg>','クロス']];
 function hatchOpt(){return {p:opt.hp2>0?opt.hp2:1.5,d:HATCH_D.some(h=>h[0]===opt.hd)?opt.hd:'r'};}
 function hatchAt(w){
   const loops=loopsOf(ents.filter(isGeo)),cont=loops.filter(l=>inPoly(w.x,w.y,l.pts));
