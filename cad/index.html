@@ -107,6 +107,9 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #fitb,#stB{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;}
 #fitb::after,#stB::after{content:'';position:absolute;inset:-8px;} /* larger touch area */
 #fitb:active,#stB:active{background:#dfe8f5;}
+#dupB{position:absolute;left:8px;top:48px;border:1px solid #f05a28;background:#fff4ef;color:#d9481a;border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+#dupB:active{background:#ffe0d3;}
+#dupB::after{content:'';position:absolute;inset:-6px;}
 #fitb{position:absolute;left:8px;top:6px;border:1px solid var(--border2);background:rgba(255,255,255,.95);border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;color:var(--text);cursor:pointer;}
 .cmd{flex-shrink:0;background:var(--s1);border-top:1px solid var(--border);padding:6px 8px;}
 #prompt{font-size:12px;color:var(--text);min-height:17px;margin-bottom:5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -247,6 +250,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   .mi{margin:0;padding:8px 10px;font-size:13px;}
   .mi small{font-size:10px;}
   #fitb,#stB{padding:5px 10px;font-size:12px;}
+  #dupB{top:40px;padding:4px 9px;font-size:11px;}
   #coord{top:40px;}
   #selp{left:auto;width:min(380px,calc(100% - 16px));max-height:calc(100% - 40px);padding:5px 8px 6px;}
   #selp .acts button{padding:4px 8px;}
@@ -285,7 +289,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   <canvas id="cv"></canvas>
   <div id="selp"></div>
   <div id="areaP"></div>
-  <button id="fitb" type="button">全体表示</button>
+  <button id="fitb" type="button">全体表示</button><button id="dupB" type="button" hidden></button>
   <div id="trB"><button id="lyB" type="button" aria-label="レイヤ"></button><button id="stB" type="button" aria-label="新しく描く線の色・線種"></button></div>
   <div id="coord"></div>
   <div id="satP"></div>
@@ -1761,7 +1765,7 @@ function draw(){
   }
   const dups=dupGroups();dups.forEach(g=>drawEnt0(g[0],'rgba(240,90,40,.35)',8));
   ents.forEach(e=>{const lk=lyLocked(e);if(lk)ctx.globalAlpha=.4;drawEnt(e,sel.has(e.id)?SELC:entCol(e),sel.has(e.id)?2.4:1.6);if(lk)ctx.globalAlpha=1;});
-  dups.forEach(dupBadge);
+  dups.forEach(dupBadge);updDupB(dups);
   drawOrigin();
   if(['offset','midl','corner','fillet','chamfer','dimd','pdfcal'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
   if(T.name==='extend'&&T.ent){drawEnt(T.ent,'#f08a24',2.6);const q=entEnds(T.ent)[T.endB?1:0],s=toS(q.x,q.y);ctx.fillStyle='#f08a24';ctx.beginPath();ctx.arc(s.x,s.y,5,0,TAU);ctx.fill();}
@@ -1900,6 +1904,12 @@ function dupKey(e){const r=v=>Math.round(v*1e4)/1e4,L=(e.ly||'0')+'|';
   return null;}
 function dupGroups(){const m=new Map();ents.forEach(e=>{const k=dupKey(e);if(k==null)return;const g=m.get(k);g?g.push(e):m.set(k,[e]);});
   return [...m.values()].filter(g=>g.length>1);}
+// extras that 「重なりを削除」 removes: all but one of each group, leaving locked layers alone
+const dupExtra=dups=>dups.flatMap(g=>g.slice(1)).filter(e=>!lyLocked(e));
+function updDupB(dups){const n=dupExtra(dups).length,b=$('dupB');if(!b)return;
+  if(!n){if(!b.hidden)b.hidden=true;return;}const t=`重なり${n}本を削除`;if(b.textContent!==t)b.textContent=t;if(b.hidden)b.hidden=false;}
+function delDups(){const x=dupExtra(dupGroups());if(!x.length)return;const ids=new Set(x.map(e=>e.id));
+  snapshot();ents=ents.filter(e=>!ids.has(e.id));ids.forEach(i=>sel.delete(i));save();refresh();flash(`重なっていた${x.length}本を削除しました（1本ずつ残しています）`);}
 function dupBadge(g){const e=g[0];let w;
   if(e.t==='line')w=P((e.x1+e.x2)/2,(e.y1+e.y2)/2);
   else if(e.t==='circle')w=P(e.cx,e.cy+e.r);
@@ -2479,7 +2489,7 @@ function sharePNG(){
 }
 /* ═════════ UI wiring ═════════ */
 $('undoB').onclick=undo;$('redoB').onclick=redo;
-$('fitb').onclick=fit;$('stB').onclick=openStyle;$('lyB').onclick=openLayers;
+$('fitb').onclick=fit;$('dupB').onclick=delDups;$('stB').onclick=openStyle;$('lyB').onclick=openLayers;
 $('escB').onclick=cancel;
 $('prompt').addEventListener('click',e=>{if(e.target.id==='slotEd')openSlot();
   if(e.target.id==='xGo')xGo();
@@ -2571,7 +2581,7 @@ $('dxfIn').addEventListener('change',e=>{
 });
 // buttons on the selection panel / line style sheet / canvas: react on finger lift even after a small slide
 // (iOS drops the click when the finger moves a little, or when the panel is redrawn under the finger)
-{let pd=null,fired=0,fx=0,fy=0;const inZone=b=>b&&!b.classList.contains('tb')&&b.closest('#selp,#stSheet,#stB,#lyB,#fitb,#menuB,#mask,#prompt');
+{let pd=null,fired=0,fx=0,fy=0;const inZone=b=>b&&!b.classList.contains('tb')&&b.closest('#selp,#stSheet,#stB,#lyB,#fitb,#dupB,#menuB,#mask,#prompt');
   document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button');pd=inZone(b)&&e.pointerType!=='mouse'?{b,x:e.clientX,y:e.clientY,id:e.pointerId}:null;},true);
   document.addEventListener('pointerup',e=>{if(!pd||pd.id!==e.pointerId)return;const d=pd;pd=null;
     if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>24)return;fired=Date.now();fx=e.clientX;fy=e.clientY;d.b.click();},true);
