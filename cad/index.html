@@ -262,6 +262,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   touch-action:manipulation;cursor:pointer;}
 #kp button:active{background:#dfe8f5;}
 #kp .fn{font-size:13px;background:#eef1f6;}
+#kp .bs{display:flex;align-items:center;justify-content:center;}
+#kp .bs svg{width:26px;height:26px;display:block;pointer-events:none;}
 #kp .op{background:#f4f7fb;color:var(--accent);}
 #kp .ok{background:var(--accent);border-color:var(--accent);color:#fff;font-size:15px;font-weight:700;}
 @media (orientation:landscape) and (max-height:560px){
@@ -301,7 +303,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   </div>
 </div>
 <div id="kp">
-  <button>7</button><button>8</button><button>9</button><button class="op">÷</button><button class="fn" data-k="bs">⌫</button>
+  <button>7</button><button>8</button><button>9</button><button class="op">÷</button><button class="fn bs" data-k="bs" aria-label="1文字削除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17.5 9.5l-5 5M12.5 9.5l5 5"/></svg></button>
   <button>4</button><button>5</button><button>6</button><button class="op">×</button><button>,</button>
   <button>1</button><button>2</button><button>3</button><button class="op" data-k="-">−</button><button>@</button>
   <button>0</button><button>.</button><button class="op" data-k="+">+</button><button class="op" data-k="dms" title="度・分・秒">°′″</button><button>&lt;</button>
