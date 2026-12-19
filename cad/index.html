@@ -1876,10 +1876,9 @@ function snapMark(k,s){ // snap kind symbol at screen point s (stroke style set 
   else if(k==='int'){ctx.beginPath();ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+6,s.y+6);ctx.moveTo(s.x+6,s.y-6);ctx.lineTo(s.x-6,s.y+6);ctx.stroke();}
   else{ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(s.x-10,s.y);ctx.lineTo(s.x+10,s.y);ctx.moveTo(s.x,s.y-10);ctx.lineTo(s.x,s.y+10);ctx.stroke();}
 }
-function arrow(s,ang,col){ // filled arrow head at screen point s pointing along ang
-  const L=9,w=3.2;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(s.x,s.y);
-  ctx.lineTo(s.x-L*Math.cos(ang)+w*Math.sin(ang),s.y-L*Math.sin(ang)-w*Math.cos(ang));
-  ctx.lineTo(s.x-L*Math.cos(ang)-w*Math.sin(ang),s.y-L*Math.sin(ang)+w*Math.cos(ang));ctx.closePath();ctx.fill();
+function arrow(s,ang,col){ // open arrow head (two strokes) at screen point s pointing along ang
+  const L=10,w=3.6,c=Math.cos(ang),n=Math.sin(ang);ctx.save();ctx.setLineDash([]);ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+  ctx.moveTo(s.x-L*c+w*n,s.y-L*n-w*c);ctx.lineTo(s.x,s.y);ctx.lineTo(s.x-L*c-w*n,s.y-L*n+w*c);ctx.stroke();ctx.restore();
 }
 function label(txt,s,ang,col,tol){
   ctx.save();ctx.translate(s.x,s.y);let a=ang;if(a>Math.PI/2||a<-Math.PI/2)a+=Math.PI;ctx.rotate(a);
