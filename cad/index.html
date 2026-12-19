@@ -360,6 +360,8 @@ function lyLoad(d){LYS=d&&Array.isArray(d.lys)&&d.lys.length?d.lys:lyDef();if(!L
   CLY=d&&LYS.some(l=>l.id===d.cly)?d.cly:'0';}
 // dimension text: size on screen (px) and decimals (also used for DXF)
 const DIM_FS=[{v:10,n:'小',h:1.8},{v:13,n:'中',h:2.5},{v:16,n:'大',h:3.5},{v:20,n:'特大',h:5}];
+// dimension text and arrows are tied to the drawing: dimZ is how many screen px one of their design px takes now (text height dimH mm)
+const dimZ=()=>dimH()*V.s/(dimFs()*0.72);
 const dimFs=()=>opt.dimFs||13,dimDp=()=>opt.dimDp??2,dimH=()=>(DIM_FS.find(f=>f.v===dimFs())||DIM_FS[1]).h,fmtD=v=>fmt(v,dimDp());
 const fmt=(v,d=2)=>{if(!isFinite(v))return '–';const r=Math.round(v*10**d)/10**d;return (Object.is(r,-0)?0:r).toLocaleString('ja-JP',{maximumFractionDigits:d});};
 const num=s=>{const n=parseFloat(String(s).trim());return isFinite(n)?n:NaN;};
@@ -626,7 +628,7 @@ function entDist(p,e){
   if(e.t==='dima'){const a=normA(Math.atan2(p.y-e.cy,p.x-e.cx)-e.a0);
     if(a<=normA(e.a1-e.a0))return Math.abs(dist(p,P(e.cx,e.cy))-e.r);
     return Math.min(...[e.a0,e.a1].map(t=>dist(p,P(e.cx+e.r*Math.cos(t),e.cy+e.r*Math.sin(t)))));}
-  if(e.t==='dimd'){const g=dimdGeom(e,1/V.s);return Math.min(segDist(p,g.a,g.b),g.c?segDist(p,g.c,g.d):Infinity);}
+  if(e.t==='dimd'){const g=dimdGeom(e,dimZ()/V.s);return Math.min(segDist(p,g.a,g.b),g.c?segDist(p,g.c,g.d):Infinity);}
   if(e.t==='text'){const s=toS(e.x,e.y),q=toS(p.x,p.y);const w=textW(e.s);
     return (q.x>=s.x-4&&q.x<=s.x+w+4&&q.y<=s.y+4&&q.y>=s.y-18)?0:Infinity;}
   return Math.min(...prims(e).map(q=>primDist(p,q)),Infinity);
@@ -1877,11 +1879,12 @@ function snapMark(k,s){ // snap kind symbol at screen point s (stroke style set 
   else{ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(s.x-10,s.y);ctx.lineTo(s.x+10,s.y);ctx.moveTo(s.x,s.y-10);ctx.lineTo(s.x,s.y+10);ctx.stroke();}
 }
 function arrow(s,ang,col){ // open arrow head (two strokes) at screen point s pointing along ang
-  const L=10,w=3.6,c=Math.cos(ang),n=Math.sin(ang);ctx.save();ctx.setLineDash([]);ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+  const z=dimZ(),L=10*z,w=3.6*z,c=Math.cos(ang),n=Math.sin(ang);ctx.save();ctx.setLineDash([]);ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
   ctx.moveTo(s.x-L*c+w*n,s.y-L*n-w*c);ctx.lineTo(s.x,s.y);ctx.lineTo(s.x-L*c-w*n,s.y-L*n+w*c);ctx.stroke();ctx.restore();
 }
 function label(txt,s,ang,col,tol){
-  ctx.save();ctx.translate(s.x,s.y);let a=ang;if(a>Math.PI/2||a<-Math.PI/2)a+=Math.PI;ctx.rotate(a);
+  const z=dimZ();if(dimFs()*z<1.5)return; // too small to read at this zoom
+  ctx.save();ctx.translate(s.x,s.y);let a=ang;if(a>Math.PI/2||a<-Math.PI/2)a+=Math.PI;ctx.rotate(a);ctx.scale(z,z);
   const fs=dimFs(),ft=Math.round(fs*0.62),F=n=>n+'px "Noto Sans JP",sans-serif';ctx.font=F(fs);const w=ctx.measureText(txt).width;
   // the minus sign (−) is as wide as +, so the two lines of the tolerance line up digit for digit
   if(tol)tol=tol.map(t=>String(t).replace(/^-/,'−'));
@@ -1930,27 +1933,27 @@ function drawEnt0(e,col,lw){
   else if(e.t==='dim'){
     const g=dimGeom(e),p1=toS(g.p1.x,g.p1.y),p2=toS(g.p2.x,g.p2.y),d1=toS(g.d1.x,g.d1.y),d2=toS(g.d2.x,g.d2.y);
     ctx.lineWidth=1;ctx.beginPath();
-    const ext=(p,d)=>{const L=Math.hypot(d.x-p.x,d.y-p.y);if(L<1)return;const ux=(d.x-p.x)/L,uy=(d.y-p.y)/L;ctx.moveTo(p.x+ux*3,p.y+uy*3);ctx.lineTo(d.x+ux*5,d.y+uy*5);};
+    const z=dimZ(),ext=(p,d)=>{const L=Math.hypot(d.x-p.x,d.y-p.y);if(L<1)return;const ux=(d.x-p.x)/L,uy=(d.y-p.y)/L;ctx.moveTo(p.x+ux*3*z,p.y+uy*3*z);ctx.lineTo(d.x+ux*5*z,d.y+uy*5*z);};
     ext(p1,d1);ext(p2,d2);ctx.moveTo(d1.x,d1.y);ctx.lineTo(d2.x,d2.y);ctx.stroke();
     const ang=Math.atan2(d2.y-d1.y,d2.x-d1.x);if(Math.hypot(d2.x-d1.x,d2.y-d1.y)>4){arrow(d2,ang,col);arrow(d1,ang+Math.PI,col);}
     label(e.txt||fmtD(g.val),P((d1.x+d2.x)/2,(d1.y+d2.y)/2),ang,col,tolOf(e));
   }
   else if(e.t==='dima'){
-    const c=toS(e.cx,e.cy),R=e.r*V.s,sw=normA(e.a1-e.a0);ctx.lineWidth=1;ctx.beginPath();
+    const c=toS(e.cx,e.cy),R=e.r*V.s,sw=normA(e.a1-e.a0),z=dimZ();ctx.lineWidth=1;ctx.beginPath();
     ctx.arc(c.x,c.y,R,-e.a0,-e.a0-sw,true);
-    [[e.a0,e.L0],[e.a1,e.L1]].forEach(([a,L])=>{if(e.r>L+1e-9){const u=P(Math.cos(a),-Math.sin(a)),g0=(L*V.s)+(L>0?3:0);ctx.moveTo(c.x+u.x*g0,c.y+u.y*g0);ctx.lineTo(c.x+u.x*(R+5),c.y+u.y*(R+5));}});
+    [[e.a0,e.L0],[e.a1,e.L1]].forEach(([a,L])=>{if(e.r>L+1e-9){const u=P(Math.cos(a),-Math.sin(a)),g0=(L*V.s)+(L>0?3*z:0);ctx.moveTo(c.x+u.x*g0,c.y+u.y*g0);ctx.lineTo(c.x+u.x*(R+5*z),c.y+u.y*(R+5*z));}});
     ctx.stroke();
-    if(R*sw>22){arrow(P(c.x+R*Math.cos(-e.a0),c.y+R*Math.sin(-e.a0)),-e.a0+Math.PI/2,col);arrow(P(c.x+R*Math.cos(-e.a1),c.y+R*Math.sin(-e.a1)),-e.a1-Math.PI/2,col);}
+    if(R*sw>22*z){arrow(P(c.x+R*Math.cos(-e.a0),c.y+R*Math.sin(-e.a0)),-e.a0+Math.PI/2,col);arrow(P(c.x+R*Math.cos(-e.a1),c.y+R*Math.sin(-e.a1)),-e.a1-Math.PI/2,col);}
     const m=e.a0+sw/2;label(e.txt||fmtD(dimaVal(e))+'°',P(c.x+R*Math.cos(-m),c.y+R*Math.sin(-m)),-m+Math.PI/2,col,tolOf(e));
   }
   else if(e.t==='dimo'){
-    const a=toS(e.x,e.y),q=dimoEnd(e),b=toS(q.x,q.y),L=Math.hypot(b.x-a.x,b.y-a.y);ctx.lineWidth=1;
-    if(L>4){const ux=(b.x-a.x)/L,uy=(b.y-a.y)/L;ctx.beginPath();ctx.moveTo(a.x+ux*3,a.y+uy*3);ctx.lineTo(b.x,b.y);ctx.stroke();
-      const t=e.txt||fmtD(dimoVal(e));ctx.font=dimFs()+'px "Noto Sans JP",sans-serif';const w=ctx.measureText(t).width;
-      const back=Math.min(w/2+3+(tolOf(e)?w*0.35:0),L/2);label(t,P(b.x-ux*back,b.y-uy*back),Math.atan2(uy,ux),col,tolOf(e));}
+    const a=toS(e.x,e.y),q=dimoEnd(e),b=toS(q.x,q.y),L=Math.hypot(b.x-a.x,b.y-a.y),z=dimZ();ctx.lineWidth=1;
+    if(L>4){const ux=(b.x-a.x)/L,uy=(b.y-a.y)/L;ctx.beginPath();ctx.moveTo(a.x+ux*3*z,a.y+uy*3*z);ctx.lineTo(b.x,b.y);ctx.stroke();
+      const t=e.txt||fmtD(dimoVal(e));ctx.font=dimFs()+'px "Noto Sans JP",sans-serif';const w=ctx.measureText(t).width*z;
+      const back=Math.min(w/2+3*z+(tolOf(e)?w*0.35:0),L/2);label(t,P(b.x-ux*back,b.y-uy*back),Math.atan2(uy,ux),col,tolOf(e));}
   }
   else if(e.t==='dimd'){
-    const g=dimdGeom(e,1/V.s),S=q=>toS(q.x,q.y);
+    const g=dimdGeom(e,dimZ()/V.s),S=q=>toS(q.x,q.y);
     ctx.lineWidth=1;ctx.beginPath();const a=S(g.a),b=S(g.b);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
     if(g.c){const c=S(g.c),d=S(g.d);ctx.moveTo(c.x,c.y);ctx.lineTo(d.x,d.y);}ctx.stroke();
     g.arrows.forEach(([q,an])=>arrow(S(q),-an,col));
