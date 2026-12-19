@@ -726,6 +726,12 @@ function snap(w,touch){
       tanPts(e,T.pts[0]).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best={...c,k:'tan'};}}));
   }
   if(best&&best.k==='qua'&&T.name==='line'&&!T.pts.length)best={...best,k:'tan'}; // quadrant also starts a tangent
+  // 寸法 from a line, 2nd point on a circle / arc: jump to its tangent parallel to the line (shown with the 接線 mark)
+  if(opt.osnap&&T.name==='dim'&&T.dl&&T.pts.length===1&&(!best||best.k==='qua')){let ce=null,cd=tol;
+    ents.forEach(e=>{if(e.t==='circle'||e.t==='arc'){const d=entDist(w,e);if(d<cd){cd=d;ce=e;}}});
+    if(ce){const a=T.dl.a,b=T.dl.b,L=dist(a,b)||1,nx=-(b.y-a.y)/L,ny=(b.x-a.x)/L,sg=((ce.cx-a.x)*nx+(ce.cy-a.y)*ny)<0?-1:1;
+      const c=[-1,1].map(k=>P(ce.cx+k*sg*nx*ce.r,ce.cy+k*sg*ny*ce.r)).filter(q=>ce.t!=='arc'||onArc(ce,Math.atan2(q.y-ce.cy,q.x-ce.cx)));
+      if(c.length){const q=c.reduce((m,q)=>dist(q,w)<dist(m,w)?q:m);return {x:q.x,y:q.y,k:'tan',e:ce};}}}
   if(best)return best;
   // line start point on a circle/arc: the line will be tangent to it; on a line: perpendicular to it
   if(opt.osnap&&T.name==='line'&&!T.pts.length){
@@ -1098,7 +1104,7 @@ function point(p){ // a point was entered (tap or typed)
     case 'dim':
       // 1st tap on a line but not on its end / mid point: measure square to that line
       if(!n&&(p.k===''||p.k==='on')){const ax=mirAxis(p);if(ax){T.dl=ax;T.pts=[footLine(p,ax.a,ax.b)];break;}}
-      if(n===1&&T.dl&&(p.k===''||p.k==='on')){const c=dimTanAt(p);if(c){T.tc=c;dimTanSet(c.pick);updPrompt();break;}} // on a circle / arc: its tangent parallel to the line
+      if(n===1&&T.dl&&(p.k===''||p.k==='on'||p.k==='tan')){const c=dimTanAt(p);if(c){T.tc=c;dimTanSet(c.pick);updPrompt();break;}} // on a circle / arc: its tangent parallel to the line
       if(n===1&&T.dl){if(p.k===''||p.k==='on'){const ax=mirAxis(p);if(ax&&ax.id!==T.dl.id)p=footLine(p,ax.a,ax.b);} // on another line: exactly on it (guides may have nudged the point)
         const f=footLine(p,T.dl.a,T.dl.b);if(dist(f,p)<1e-9){flash('線から離れた点をタップしてください');return;}
         T.pts=[f,P(p.x,p.y)];T.dk='a';break;}
@@ -1877,8 +1883,10 @@ function draw(){
   {let st=null,kind=null;
     if(T.name==='line'&&T.tan){st=tanS;kind='tan';}
     else if(T.name==='line'&&T.per){st=tanS;kind='per';}
+    else if(T.name==='dim'&&T.tc&&T.pts.length===2){st=T.pts[1];kind=T.tc.pick==='cen'?'cen':'tan';} // 2nd point of a line-to-circle dimension
+    else if(T.name==='dim'&&T.dl&&T.pts.length===1&&cursor&&cursor.k==='tan'){st=cursor;kind='tan';}
     if(st){const s=toS(st.x,st.y);ctx.strokeStyle='#e0661a';ctx.lineWidth=2;snapMark(kind,s);
-      const t=kind==='tan'?'接線':'垂直';ctx.font='bold 12px "Noto Sans JP",sans-serif';const w=ctx.measureText(t).width+10;
+      const t=kind==='tan'?'接線':kind==='cen'?'中心':'垂直';ctx.font='bold 12px "Noto Sans JP",sans-serif';const w=ctx.measureText(t).width+10;
       const x=Math.min(s.x+12,W-w-4),y=Math.max(s.y-30,4);ctx.fillStyle='#e0661a';ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,18,5):ctx.rect(x,y,w,18);ctx.fill();
       ctx.fillStyle='#fff';ctx.fillText(t,x+5,y+13.5);}}
   // box selection
