@@ -1968,9 +1968,10 @@ let EXTV=null;
 function extSegs(e){const g=dimGeom(e),k=dimZ()/V.s,gap=3*k,over=5*k;
   return [[g.p1,g.d1],[g.p2,g.d2]].map(([p,d])=>{const L=dist(p,d);if(L<1e-9)return null;const ux=(d.x-p.x)/L,uy=(d.y-p.y)/L;
     return {a:P(p.x+ux*gap,p.y+uy*gap),b:P(d.x+ux*over,d.y+uy*over)};});}
-function extVisible(){
+// tol / minL in mm: the screen passes half a pixel / one pixel, the DXF export fixed small values
+function extVisible(tol=Math.max(1e-6,0.5/V.s),minL=1/V.s){
   const dims=ents.filter(e=>e.t==='dim'),out=new Map();if(!dims.length)return out;
-  const tol=Math.max(1e-6,0.5/V.s),segs=[];
+  const segs=[];
   ents.forEach(e=>{if(!isDim(e)&&e.t!=='text')prims(e).forEach(q=>{if(q.k==='s')segs.push(q);});});
   const ext=dims.map((e,i)=>({e,i,s:extSegs(e)}));
   ext.forEach(X=>{out.set(X.e.id,X.s.map((sg,j)=>{if(!sg)return null;
@@ -1980,7 +1981,7 @@ function extVisible(){
     ext.forEach(Y=>{if(Y===X)return;Y.s.forEach(o=>{if(!o)return;const Lo=dist(o.a,o.b);if(Lo>L+1e-9||(Math.abs(Lo-L)<=1e-9&&Y.i<X.i))cover(o);});});
     if(!cov.length)return [[0,1]];
     cov.sort((a,b)=>a[0]-b[0]);const vis=[];let c=0;cov.forEach(([a,b])=>{if(a>c+1e-6)vis.push([c,a]);c=Math.max(c,b);});if(c<1-1e-6)vis.push([c,1]);
-    return vis.filter(([a,b])=>(b-a)*L*V.s>1);}));});
+    return vis.filter(([a,b])=>(b-a)*L>minL);}));});
   return out;}
 // 重なり: lines / circles / arcs of the same size in the same place on the same layer (hatching aside)
 function dupKey(e){const r=v=>Math.round(v*1e4)/1e4,L=(e.ly||'0')+'|';
@@ -2486,6 +2487,10 @@ function toDXF(){
   const dtext=(e,tw,p,h,s,ra)=>{text(p,h,s,ra,'DIM');const t=tolOf(e);if(!t)return;const rr=ra*Math.PI/180,ux=Math.cos(rr),uy=Math.sin(rr),q=P(p.x+ux*(tw+h*0.3),p.y+uy*(tw+h*0.3));
     text(P(q.x-uy*h*0.48,q.y+ux*h*0.48),h*0.6,t[0],ra,'DIM');text(q,h*0.6,t[1],ra,'DIM');};
   const arrowL=(tip,ang,_,l)=>{const L=arwL(),w=L*ARW_W,c=Math.cos(ang),n=Math.sin(ang);[1,-1].forEach(k=>line(tip,P(tip.x-L*c-k*w*n,tip.y-L*n+k*w*c),l));};
+  // 補助線: same gap / overshoot and the same hiding as on screen (overlaps with drawn lines and longer 補助線 left out)
+  const xv=extVisible(1e-4,1e-3);
+  const extL=e=>{const vis=xv.get(e.id);extSegs(e).forEach((sg,j)=>{if(!sg)return;(vis?vis[j]||[]:[[0,1]]).forEach(([t0,t1])=>
+    line(P(sg.a.x+(sg.b.x-sg.a.x)*t0,sg.a.y+(sg.b.y-sg.a.y)*t0),P(sg.a.x+(sg.b.x-sg.a.x)*t1,sg.a.y+(sg.b.y-sg.a.y)*t1),'DIM'));});};
   allEnts().forEach(e=>{const ln=lyN(e);
     if(e.t==='line')line(P(e.x1,e.y1),P(e.x2,e.y2),ln,e);
     else if(e.t==='circle'){g(0,'CIRCLE');g(8,ln);sty(e);g(10,f(e.cx));g(20,f(e.cy));g(30,0);g(40,f(e.r));}
@@ -2494,7 +2499,7 @@ function toDXF(){
       e.pts.forEach(p=>{g(0,'VERTEX');g(8,ln);g(10,f(p[0]));g(20,f(p[1]));g(30,0);});g(0,'SEQEND');g(8,ln);}
     else if(e.t==='text')text(P(e.x,e.y),e.h||3.5,e.s,0,ln);
     else if(e.t==='dim'){const d=dimGeom(e),h=dimH(),ang=Math.atan2(d.d2.y-d.d1.y,d.d2.x-d.d1.x);
-      line(d.p1,d.d1,'DIM');line(d.p2,d.d2,'DIM');line(d.d1,d.d2,'DIM');arrowL(d.d2,ang,h,'DIM');arrowL(d.d1,ang+Math.PI,h,'DIM');
+      extL(e);line(d.d1,d.d2,'DIM');arrowL(d.d2,ang,h,'DIM');arrowL(d.d1,ang+Math.PI,h,'DIM');
       let ra=ang*180/Math.PI;if(ra>90||ra<-90)ra+=180;const s=e.txt||fmtD(d.val).replace(/,/g,'');
       const mx=(d.d1.x+d.d2.x)/2,my=(d.d1.y+d.d2.y)/2,tw=s.length*h*0.7,rr=ra*Math.PI/180;
       dtext(e,tw,P(mx-Math.cos(rr)*tw/2-Math.sin(rr)*1,my-Math.sin(rr)*tw/2+Math.cos(rr)*1),h,s,ra);}
