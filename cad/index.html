@@ -361,6 +361,8 @@ function lyLoad(d){LYS=d&&Array.isArray(d.lys)&&d.lys.length?d.lys:lyDef();if(!L
 // dimension text: size on screen (px) and decimals (also used for DXF)
 const DIM_FS=[{v:10,n:'小',h:1.8},{v:13,n:'中',h:2.5},{v:16,n:'大',h:3.5},{v:20,n:'特大',h:5}];
 // dimension text and arrows are tied to the drawing: dimZ is how many screen px one of their design px takes now (text height dimH mm)
+// 矢尻: length in proportion to the text height (1.1×), half-width 0.36× the length; the same on screen and in DXF
+const arwL=()=>dimH()*1.1,ARW_W=0.36;
 const dimZ=()=>dimH()*V.s/(dimFs()*0.72);
 const dimFs=()=>opt.dimFs||10,dimDp=()=>opt.dimDp??2,dimH=()=>(DIM_FS.find(f=>f.v===dimFs())||DIM_FS[1]).h,fmtD=v=>fmt(v,dimDp());
 const fmt=(v,d=2)=>{if(!isFinite(v))return '–';const r=Math.round(v*10**d)/10**d;return (Object.is(r,-0)?0:r).toLocaleString('ja-JP',{maximumFractionDigits:d});};
@@ -1928,7 +1930,7 @@ function snapMark(k,s){ // snap kind symbol at screen point s (stroke style set 
   else{ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(s.x-10,s.y);ctx.lineTo(s.x+10,s.y);ctx.moveTo(s.x,s.y-10);ctx.lineTo(s.x,s.y+10);ctx.stroke();}
 }
 function arrow(s,ang,col){ // open arrow head (two strokes) at screen point s pointing along ang
-  const z=dimZ(),L=8*z,w=2.9*z,c=Math.cos(ang),n=Math.sin(ang);ctx.save();ctx.setLineDash([]);ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+  const L=arwL()*V.s,w=L*ARW_W,c=Math.cos(ang),n=Math.sin(ang);ctx.save();ctx.setLineDash([]);ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
   ctx.moveTo(s.x-L*c+w*n,s.y-L*n-w*c);ctx.lineTo(s.x,s.y);ctx.lineTo(s.x-L*c-w*n,s.y-L*n+w*c);ctx.stroke();ctx.restore();
 }
 function label(txt,s,ang,col,tol){
@@ -2446,7 +2448,7 @@ function toDXF(){
   // dimension text followed by the 二段の公差 (smaller, upper raised)
   const dtext=(e,tw,p,h,s,ra)=>{text(p,h,s,ra,'DIM');const t=tolOf(e);if(!t)return;const rr=ra*Math.PI/180,ux=Math.cos(rr),uy=Math.sin(rr),q=P(p.x+ux*(tw+h*0.3),p.y+uy*(tw+h*0.3));
     text(P(q.x-uy*h*0.48,q.y+ux*h*0.48),h*0.6,t[0],ra,'DIM');text(q,h*0.6,t[1],ra,'DIM');};
-  const arrowL=(tip,ang,sz,l)=>{sz*=0.8;[ang+Math.PI-0.3,ang+Math.PI+0.3].forEach(a=>line(tip,P(tip.x+sz*Math.cos(a),tip.y+sz*Math.sin(a)),l));};
+  const arrowL=(tip,ang,_,l)=>{const L=arwL(),w=L*ARW_W,c=Math.cos(ang),n=Math.sin(ang);[1,-1].forEach(k=>line(tip,P(tip.x-L*c-k*w*n,tip.y-L*n+k*w*c),l));};
   allEnts().forEach(e=>{const ln=lyN(e);
     if(e.t==='line')line(P(e.x1,e.y1),P(e.x2,e.y2),ln,e);
     else if(e.t==='circle'){g(0,'CIRCLE');g(8,ln);sty(e);g(10,f(e.cx));g(20,f(e.cy));g(30,0);g(40,f(e.r));}
