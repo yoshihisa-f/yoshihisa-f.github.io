@@ -1880,13 +1880,16 @@ function draw(){
   const tanS=T.name==='line'&&(T.tan||T.per)?(cursor&&lineStart(cursor))||(T.tan?T.tan.ref:T.pts[0]):null;
   (T.name==='line'&&(T.tan||T.per)?[tanS]:T.pts).forEach(p=>{const s=toS(p.x,p.y);ctx.fillStyle=SELC;ctx.fillRect(s.x-3,s.y-3,6,6);});
   // the first point was taken as tangent / perpendicular: mark it with a tag so it is clear
-  {let st=null,kind=null;
+  {let st=null,kind=null,lbl=null;
     if(T.name==='line'&&T.tan){st=tanS;kind='tan';}
     else if(T.name==='line'&&T.per){st=tanS;kind='per';}
     else if(T.name==='dim'&&T.tc&&T.pts.length===2){st=T.pts[1];kind=T.tc.pick==='cen'?'cen':'tan';} // 2nd point of a line-to-circle dimension
     else if(T.name==='dim'&&T.dl&&T.pts.length===1&&cursor&&cursor.k==='tan'){st=cursor;kind='tan';}
+    // 寸法の1点目: not on an end / mid point but on a line → the line itself is picked (the dimension is square to it)
+    else if(T.name==='dim'&&!T.pts.length&&cursor&&(cursor.k===''||cursor.k==='on')){const ax=mirAxis(cursor);
+      if(ax){drawEnt({t:'line',x1:ax.a.x,y1:ax.a.y,x2:ax.b.x,y2:ax.b.y},'#f08a24',2.6);st=footLine(cursor,ax.a,ax.b);kind='per';lbl='線を選択';}}
     if(st){const s=toS(st.x,st.y);ctx.strokeStyle='#e0661a';ctx.lineWidth=2;snapMark(kind,s);
-      const t=kind==='tan'?'接線':kind==='cen'?'中心':'垂直';ctx.font='bold 12px "Noto Sans JP",sans-serif';const w=ctx.measureText(t).width+10;
+      const t=lbl||(kind==='tan'?'接線':kind==='cen'?'中心':'垂直');ctx.font='bold 12px "Noto Sans JP",sans-serif';const w=ctx.measureText(t).width+10;
       const x=Math.min(s.x+12,W-w-4),y=Math.max(s.y-30,4);ctx.fillStyle='#e0661a';ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,18,5):ctx.rect(x,y,w,18);ctx.fill();
       ctx.fillStyle='#fff';ctx.fillText(t,x+5,y+13.5);}}
   // box selection
