@@ -1939,7 +1939,7 @@ function label(txt,s,ang,col,tol){
   if(tol)tol=tol.map(t=>String(t).replace(/^-/,'−'));
   let wt=0;if(tol){wt=Math.max(...tol.map(t=>strokeW(t,ct)))+2;}
   const x0=-(w+wt)/2;
-  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(x0-2,-Math.max(cp,tol?ct*2.45:0)-8,w+wt+4,Math.max(cp,tol?ct*2.45:0)+6);strokeText(txt,x0,-5,cp,col);
+  ctx.fillStyle='#fff';ctx.fillRect(x0-2,-Math.max(cp,tol?ct*2.45:0)-8,w+wt+4,Math.max(cp,tol?ct*2.45:0)+6);strokeText(txt,x0,-5,cp,col);
   if(tol){strokeText(tol[0],x0+w+2,-5-ct*1.45,ct,col);strokeText(tol[1],x0+w+2,-5,ct,col);} // 二段の公差: upper over lower
   ctx.restore();
 }
