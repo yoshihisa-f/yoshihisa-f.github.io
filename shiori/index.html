@@ -1422,7 +1422,9 @@ function exportData(){
   const name=`${(data.title||'trip').replace(/[\\/:*?"<>|\s]+/g,'_')}_${todayStr()}.json`;
   const file=new File([json],name,{type:'application/json'});
   // iPhone (home-screen app): hand the file to the share sheet → 「ファイルに保存」 / LINE etc.
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
+  // a computer (mouse) downloads the file instead, so it lands in the downloads folder
+  const touch=matchMedia('(pointer:coarse)').matches;
+  if(touch&&navigator.canShare&&navigator.canShare({files:[file]})){
     navigator.share({files:[file],title:name}).catch(()=>{});
     return;
   }
@@ -1431,6 +1433,7 @@ function exportData(){
   a.href=url;a.download=name;
   document.body.appendChild(a);a.click();
   document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),1000);
+  if(!touch)setTimeout(()=>alert(`「${name}」をダウンロードしました。\n通常はパソコンの「ダウンロード」フォルダに入っています。`),300);
 }
 
 function importFile(input){
