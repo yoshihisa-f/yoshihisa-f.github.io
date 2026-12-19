@@ -1731,7 +1731,30 @@ function typed(str){
 function flash(msg){const el=$('prompt');el.innerHTML=`<span style="color:var(--red)">${msg}</span>`;setTimeout(updPrompt,2200);}
 
 /* ═════════ drawing ═════════ */
-function textW(s,fs=13){ctx.save();ctx.font=fs+'px "Noto Sans JP",sans-serif';const w=ctx.measureText(s).width;ctx.restore();return w;}
+/* ── 線文字: drawing text in a single-stroke vector font ──
+   Glyphs for ASCII: Hershey "Sans 1-stroke" (futural) from hersheytext 2.0.0, MIT License, Copyright (c) 2014 James T
+   (full notice in hershey-LICENSE.txt). Units: capital letters from y=1 to the baseline y=22; advance = 2×o.
+   φ ° ± − × ′ ″ are drawn the same way here; other characters (日本語 etc.) fall back to the normal font. */
+const HG_RAW=[[5,"5,1 5,15;5,20 4,21 5,22 6,21 5,20"],[8,"4,1 4,8;12,1 12,8"],[11,"11,-3 4,29;17,-3 10,29;4,10 18,10;3,16 17,16"],[10,"8,-3 8,26;12,-3 12,26;17,4 15,2 12,1 8,1 5,2 3,4 3,6 4,8 5,9 7,10 13,12 15,13 16,14 17,16 17,19 15,21 12,22 8,22 5,21 3,19"],[12,"21,1 3,22;8,1 10,3 10,5 9,7 7,8 5,8 3,6 3,4 4,2 6,1 8,1 10,2 13,3 16,3 19,2 21,1;17,15 15,16 14,18 14,20 16,22 18,22 20,21 21,19 21,17 19,15 17,15"],[13,"23,10 23,9 22,8 21,8 20,9 19,11 17,16 15,19 13,21 11,22 7,22 5,21 4,20 3,18 3,16 4,14 5,13 12,9 13,8 14,6 14,4 13,2 11,1 9,2 8,4 8,6 9,9 11,12 16,19 18,21 20,22 22,22 23,21 23,20"],[5,"5,3 4,2 5,1 6,2 6,4 5,6 4,7"],[7,"11,-3 9,-1 7,2 5,6 4,11 4,15 5,20 7,24 9,27 11,29"],[7,"3,-3 5,-1 7,2 9,6 10,11 10,15 9,20 7,24 5,27 3,29"],[8,"8,7 8,19;3,10 13,16;13,10 3,16"],[13,"13,4 13,22;4,13 22,13"],[4,"5,18 4,19 3,18 4,17 5,18 5,20 3,22"],[13,"4,13 22,13"],[4,"4,17 3,18 4,19 5,18 4,17"],[11,"20,-3 2,29"],[10,"9,1 6,2 4,5 3,10 3,13 4,18 6,21 9,22 11,22 14,21 16,18 17,13 17,10 16,5 14,2 11,1 9,1"],[10,"6,5 8,4 11,1 11,22"],[10,"4,6 4,5 5,3 6,2 8,1 12,1 14,2 15,3 16,5 16,7 15,9 13,12 3,22 17,22"],[10,"5,1 16,1 10,9 13,9 15,10 16,11 17,14 17,16 16,19 14,21 11,22 8,22 5,21 4,20 3,18"],[10,"13,1 3,15 18,15;13,1 13,22"],[10,"15,1 5,1 4,10 5,9 8,8 11,8 14,9 16,11 17,14 17,16 16,19 14,21 11,22 8,22 5,21 4,20 3,18"],[10,"16,4 15,2 12,1 10,1 7,2 5,5 4,10 4,15 5,19 7,21 10,22 11,22 14,21 16,19 17,16 17,15 16,12 14,10 11,9 10,9 7,10 5,12 4,15"],[10,"17,1 7,22;3,1 17,1"],[10,"8,1 5,2 4,4 4,6 5,8 7,9 11,10 14,11 16,13 17,15 17,18 16,20 15,21 12,22 8,22 5,21 4,20 3,18 3,15 4,13 6,11 9,10 13,9 15,8 16,6 16,4 15,2 12,1 8,1"],[10,"16,8 15,11 13,13 10,14 9,14 6,13 4,11 3,8 3,7 4,4 6,2 9,1 10,1 13,2 15,4 16,8 16,13 15,18 13,21 10,22 8,22 5,21 4,19"],[4,"4,10 3,11 4,12 5,11 4,10;4,17 3,18 4,19 5,18 4,17"],[4,"4,10 3,11 4,12 5,11 4,10;5,18 4,19 3,18 4,17 5,18 5,20 3,22"],[12,"20,4 4,13 20,22"],[13,"4,10 22,10;4,16 22,16"],[12,"4,4 20,13 4,22"],[9,"3,6 3,5 4,3 5,2 7,1 11,1 13,2 14,3 15,5 15,7 14,9 13,10 9,12 9,15;9,20 8,21 9,22 10,21 9,20"],[14,"18,9 17,7 15,6 12,6 10,7 9,8 8,11 8,14 9,16 11,17 14,17 16,16 17,14;12,6 10,8 9,11 9,14 10,16 11,17;18,6 17,14 17,16 19,17 21,17 23,15 24,12 24,10 23,7 22,5 20,3 18,2 15,1 12,1 9,2 7,3 5,5 4,7 3,10 3,13 4,16 5,18 7,20 9,21 12,22 15,22 18,21 20,20 21,19;19,6 18,14 18,16 19,17"],[9,"9,1 1,22;9,1 17,22;4,15 14,15"],[10,"4,1 4,22;4,1 13,1 16,2 17,3 18,5 18,7 17,9 16,10 13,11;4,11 13,11 16,12 17,13 18,15 18,18 17,20 16,21 13,22 4,22"],[11,"18,6 17,4 15,2 13,1 9,1 7,2 5,4 4,6 3,9 3,14 4,17 5,19 7,21 9,22 13,22 15,21 17,19 18,17"],[10,"4,1 4,22;4,1 11,1 14,2 16,4 17,6 18,9 18,14 17,17 16,19 14,21 11,22 4,22"],[9,"4,1 4,22;4,1 17,1;4,11 12,11;4,22 17,22"],[8,"4,1 4,22;4,1 17,1;4,11 12,11"],[11,"18,6 17,4 15,2 13,1 9,1 7,2 5,4 4,6 3,9 3,14 4,17 5,19 7,21 9,22 13,22 15,21 17,19 18,17 18,14;13,14 18,14"],[11,"4,1 4,22;18,1 18,22;4,11 18,11"],[4,"4,1 4,22"],[8,"12,1 12,17 11,20 10,21 8,22 6,22 4,21 3,20 2,17 2,15"],[10,"4,1 4,22;18,1 4,15;9,10 18,22"],[7,"4,1 4,22;4,22 16,22"],[12,"4,1 4,22;4,1 12,22;20,1 12,22;20,1 20,22"],[11,"4,1 4,22;4,1 18,22;18,1 18,22"],[11,"9,1 7,2 5,4 4,6 3,9 3,14 4,17 5,19 7,21 9,22 13,22 15,21 17,19 18,17 19,14 19,9 18,6 17,4 15,2 13,1 9,1"],[10,"4,1 4,22;4,1 13,1 16,2 17,3 18,5 18,8 17,10 16,11 13,12 4,12"],[11,"9,1 7,2 5,4 4,6 3,9 3,14 4,17 5,19 7,21 9,22 13,22 15,21 17,19 18,17 19,14 19,9 18,6 17,4 15,2 13,1 9,1;12,18 18,24"],[10,"4,1 4,22;4,1 13,1 16,2 17,3 18,5 18,7 17,9 16,10 13,11 4,11;11,11 18,22"],[10,"17,4 15,2 12,1 8,1 5,2 3,4 3,6 4,8 5,9 7,10 13,12 15,13 16,14 17,16 17,19 15,21 12,22 8,22 5,21 3,19"],[8,"8,1 8,22;1,1 15,1"],[11,"4,1 4,16 5,19 7,21 10,22 12,22 15,21 17,19 18,16 18,1"],[9,"1,1 9,22;17,1 9,22"],[12,"2,1 7,22;12,1 7,22;12,1 17,22;22,1 17,22"],[10,"3,1 17,22;17,1 3,22"],[9,"1,1 9,11 9,22;17,1 9,11"],[10,"17,1 3,22;3,1 17,1;3,22 17,22"],[7,"4,-3 4,29;5,-3 5,29;4,-3 11,-3;4,29 11,29"],[7,"0,1 14,25"],[7,"9,-3 9,29;10,-3 10,29;3,-3 10,-3;3,29 10,29"],[8,"8,-1 0,13;8,-1 16,13"],[9,"0,29 18,29"],[4,"5,6 3,8 3,10 4,11 5,10 4,9 3,10"],[10,"15,8 15,22;15,11 13,9 11,8 8,8 6,9 4,11 3,14 3,16 4,19 6,21 8,22 11,22 13,21 15,19"],[9,"4,1 4,22;4,11 6,9 8,8 11,8 13,9 15,11 16,14 16,16 15,19 13,21 11,22 8,22 6,21 4,19"],[9,"15,11 13,9 11,8 8,8 6,9 4,11 3,14 3,16 4,19 6,21 8,22 11,22 13,21 15,19"],[10,"15,1 15,22;15,11 13,9 11,8 8,8 6,9 4,11 3,14 3,16 4,19 6,21 8,22 11,22 13,21 15,19"],[9,"3,14 15,14 15,12 14,10 13,9 11,8 8,8 6,9 4,11 3,14 3,16 4,19 6,21 8,22 11,22 13,21 15,19"],[7,"10,1 8,1 6,2 5,5 5,22;2,8 9,8"],[10,"15,8 15,24 14,27 13,28 11,29 8,29 6,28;15,11 13,9 11,8 8,8 6,9 4,11 3,14 3,16 4,19 6,21 8,22 11,22 13,21 15,19"],[10,"4,1 4,22;4,12 7,9 9,8 12,8 14,9 15,12 15,22"],[4,"3,1 4,2 5,1 4,0 3,1;4,8 4,22"],[5,"5,1 6,2 7,1 6,0 5,1;6,8 6,25 5,28 3,29 1,29"],[8,"4,1 4,22;14,8 4,18;8,14 15,22"],[4,"4,1 4,22"],[15,"4,8 4,22;4,12 7,9 9,8 12,8 14,9 15,12 15,22;15,12 18,9 20,8 23,8 25,9 26,12 26,22"],[10,"4,8 4,22;4,12 7,9 9,8 12,8 14,9 15,12 15,22"],[10,"8,8 6,9 4,11 3,14 3,16 4,19 6,21 8,22 11,22 13,21 15,19 16,16 16,14 15,11 13,9 11,8 8,8"],[9,"4,8 4,29;4,11 6,9 8,8 11,8 13,9 15,11 16,14 16,16 15,19 13,21 11,22 8,22 6,21 4,19"],[10,"15,8 15,29;15,11 13,9 11,8 8,8 6,9 4,11 3,14 3,16 4,19 6,21 8,22 11,22 13,21 15,19"],[6,"4,8 4,22;4,14 5,11 7,9 9,8 12,8"],[9,"14,11 13,9 10,8 7,8 4,9 3,11 4,13 6,14 11,15 13,16 14,18 14,19 13,21 10,22 7,22 4,21 3,19"],[7,"5,1 5,18 6,21 8,22 10,22;2,8 9,8"],[10,"4,8 4,18 5,21 7,22 10,22 12,21 15,18;15,8 15,22"],[8,"2,8 8,22;14,8 8,22"],[11,"3,8 7,22;11,8 7,22;11,8 15,22;19,8 15,22"],[9,"3,8 14,22;14,8 3,22"],[8,"2,8 8,22;14,8 8,22 6,26 4,28 2,29 1,29"],[9,"14,8 3,22;3,8 14,8;3,22 14,22"],[7,"9,-3 7,-2 6,-1 5,1 5,3 6,5 7,6 8,8 8,10 6,12;7,-2 6,0 6,2 7,4 8,5 9,7 9,9 8,11 4,13 8,15 9,17 9,19 8,21 7,22 6,24 6,26 7,28;6,14 8,16 8,18 7,20 6,21 5,23 5,25 6,27 7,28 9,29"],[4,"4,-3 4,29"],[7,"5,-3 7,-2 8,-1 9,1 9,3 8,5 7,6 6,8 6,10 8,12;7,-2 8,0 8,2 7,4 6,5 5,7 5,9 6,11 10,13 6,15 5,17 5,19 6,21 7,22 8,24 8,26 7,28;8,14 6,16 6,18 7,20 8,21 9,23 9,25 8,27 7,28 5,29"],[12,"3,16 3,14 4,11 6,10 8,10 10,11 14,14 16,15 18,15 20,14 21,12;3,14 4,12 6,11 8,11 10,12 14,15 16,16 18,16 20,15 21,12 21,10"]];
+const HG_X={'φ':[10,'CIRC10,14,6;10,3 10,26'],'Φ':[10,'CIRC10,12,7;10,1 10,23'],'⌀':[10,'CIRC10,14,6;3,22 17,6'],'ø':[10,'CIRC10,15,6;4,22 16,8'],
+  '°':[6,'CIRC6,5,3'],'±':[10,'10,4 10,16;3,10 17,10;3,21 17,21'],'−':[13,'4,13 22,13'],'×':[10,'4,7 16,19;16,7 4,19'],'′':[4,'5,1 4,7'],'″':[6,'4,1 3,7;9,1 8,7']};
+const HG_C=new Map();
+function hGlyph(ch){if(HG_C.has(ch))return HG_C.get(ch);const c=ch.codePointAt(0),r=c>=33&&c<=126?HG_RAW[c-33]:HG_X[ch];let g=null;
+  if(r){g={o:r[0],s:r[1].split(';').map(st=>{const m=st.match(/^CIRC([\d.]+),([\d.]+),([\d.]+)$/);
+    if(m){const [x,y,R]=m.slice(1).map(Number),a=[];for(let i=0;i<=24;i++){const t=i/24*TAU;a.push([x+R*Math.cos(t),y+R*Math.sin(t)]);}return a;}
+    return st.split(' ').map(q=>q.split(',').map(Number));})};}
+  HG_C.set(ch,g);return g;}
+const FALL=cap=>(cap/0.72)+'px "Noto Sans JP",sans-serif';
+function strokeW(s,cap){const k=cap/21;let w=0;for(const ch of String(s)){if(ch===' '){w+=16*k;continue;}const g=hGlyph(ch);
+  if(g)w+=g.o*2*k;else{ctx.save();ctx.font=FALL(cap);w+=ctx.measureText(ch).width;ctx.restore();}}return w;}
+function strokeText(s,x,y,cap,col){ // left end of the baseline at (x,y); cap: height of the capitals in px
+  const k=cap/21;ctx.save();ctx.setLineDash([]);ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=Math.max(.7,cap*.1);ctx.lineCap='round';ctx.lineJoin='round';
+  let cx=x;ctx.beginPath();
+  for(const ch of String(s)){if(ch===' '){cx+=16*k;continue;}const g=hGlyph(ch);
+    if(g){g.s.forEach(st=>st.forEach(([px,py],i)=>{const X=cx+px*k,Y=y+(py-22)*k;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}));cx+=g.o*2*k;}
+    else{ctx.font=FALL(cap);ctx.fillText(ch,cx,y);cx+=ctx.measureText(ch).width;}}
+  ctx.stroke();ctx.restore();return cx-x;}
+function textW(s,fs=13){return strokeW(s,fs*0.72);}
 // rulers on the axes through the origin: a tick at every grid step, a longer tick and the value (mm) every 5 steps
 // origin: a cross, horizontal orange and vertical green (drawn over the shapes)
 function drawOrigin(){const o=toS(0,0),R=16;if(!(o.x>-R&&o.x<W+R&&o.y>-R&&o.y<H+R))return;
@@ -1890,13 +1913,13 @@ function arrow(s,ang,col){ // open arrow head (two strokes) at screen point s po
 function label(txt,s,ang,col,tol){
   const z=dimZ();if(dimFs()*z<1.5)return; // too small to read at this zoom
   ctx.save();ctx.translate(s.x,s.y);let a=ang;if(a>Math.PI/2||a<-Math.PI/2)a+=Math.PI;ctx.rotate(a);ctx.scale(z,z);
-  const fs=dimFs(),ft=Math.round(fs*0.62),F=n=>n+'px "Noto Sans JP",sans-serif';ctx.font=F(fs);const w=ctx.measureText(txt).width;
+  const fs=dimFs(),ft=fs*0.62,cp=fs*0.72,ct=ft*0.72,w=strokeW(txt,cp);
   // the minus sign (−) is as wide as +, so the two lines of the tolerance line up digit for digit
   if(tol)tol=tol.map(t=>String(t).replace(/^-/,'−'));
-  let wt=0;if(tol){ctx.font=F(ft);wt=Math.max(...tol.map(t=>ctx.measureText(t).width))+2;}
+  let wt=0;if(tol){wt=Math.max(...tol.map(t=>strokeW(t,ct)))+2;}
   const x0=-(w+wt)/2;
-  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(x0-2,-fs-4,w+wt+4,fs+2);ctx.fillStyle=col;ctx.font=F(fs);ctx.fillText(txt,x0,-5);
-  if(tol){ctx.font=F(ft);ctx.fillText(tol[0],x0+w+2,-5-fs*0.48);ctx.fillText(tol[1],x0+w+2,-5);} // 二段の公差: upper over lower
+  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(x0-2,-Math.max(cp,tol?ct*2.45:0)-8,w+wt+4,Math.max(cp,tol?ct*2.45:0)+6);strokeText(txt,x0,-5,cp,col);
+  if(tol){strokeText(tol[0],x0+w+2,-5-ct*1.45,ct,col);strokeText(tol[1],x0+w+2,-5,ct,col);} // 二段の公差: upper over lower
   ctx.restore();
 }
 // 二段の公差 of a dimension: [upper, lower] as shown, or null
@@ -1934,7 +1957,7 @@ function drawEnt0(e,col,lw){
   else if(e.t==='poly'){ctx.beginPath();e.pts.forEach((p,i)=>{const s=toS(p[0],p[1]);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y);});if(e.closed)ctx.closePath();ctx.stroke();}
   else if(e.t==='circle'){const c=toS(e.cx,e.cy);ctx.beginPath();ctx.arc(c.x,c.y,e.r*V.s,0,TAU);ctx.stroke();}
   else if(e.t==='arc'){const c=toS(e.cx,e.cy);ctx.beginPath();ctx.arc(c.x,c.y,e.r*V.s,-e.a0,-e.a0-arcSweep(e),true);ctx.stroke();}
-  else if(e.t==='text'){const s=toS(e.x,e.y);ctx.font='13px "Noto Sans JP",sans-serif';ctx.fillStyle=col;ctx.fillText(e.s,s.x,s.y);}
+  else if(e.t==='text'){const s=toS(e.x,e.y);strokeText(e.s,s.x,s.y,13*0.72,col);}
   else if(e.t==='dim'){
     const g=dimGeom(e),p1=toS(g.p1.x,g.p1.y),p2=toS(g.p2.x,g.p2.y),d1=toS(g.d1.x,g.d1.y),d2=toS(g.d2.x,g.d2.y);
     ctx.lineWidth=1;ctx.beginPath();
@@ -1954,7 +1977,7 @@ function drawEnt0(e,col,lw){
   else if(e.t==='dimo'){
     const a=toS(e.x,e.y),q=dimoEnd(e),b=toS(q.x,q.y),L=Math.hypot(b.x-a.x,b.y-a.y),z=dimZ();ctx.lineWidth=1;
     if(L>4){const ux=(b.x-a.x)/L,uy=(b.y-a.y)/L;ctx.beginPath();ctx.moveTo(a.x+ux*3*z,a.y+uy*3*z);ctx.lineTo(b.x,b.y);ctx.stroke();
-      const t=e.txt||fmtD(dimoVal(e));ctx.font=dimFs()+'px "Noto Sans JP",sans-serif';const w=ctx.measureText(t).width*z;
+      const t=e.txt||fmtD(dimoVal(e));const w=textW(t,dimFs())*z;
       const back=Math.min(w/2+3*z+(tolOf(e)?w*0.35:0),L/2);label(t,P(b.x-ux*back,b.y-uy*back),Math.atan2(uy,ux),col,tolOf(e));}
   }
   else if(e.t==='dimd'){
