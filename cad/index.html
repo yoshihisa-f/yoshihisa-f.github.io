@@ -1759,7 +1759,9 @@ function draw(){
     ctx.strokeStyle='#b4bcc8';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
     drawRuler(o,g);
   }
+  const dups=dupGroups();dups.forEach(g=>drawEnt0(g[0],'rgba(240,90,40,.35)',8));
   ents.forEach(e=>{const lk=lyLocked(e);if(lk)ctx.globalAlpha=.4;drawEnt(e,sel.has(e.id)?SELC:entCol(e),sel.has(e.id)?2.4:1.6);if(lk)ctx.globalAlpha=1;});
+  dups.forEach(dupBadge);
   drawOrigin();
   if(['offset','midl','corner','fillet','chamfer','dimd','pdfcal'].includes(T.name)&&T.ent)drawEnt(T.ent,'#f08a24',2.6);
   if(T.name==='extend'&&T.ent){drawEnt(T.ent,'#f08a24',2.6);const q=entEnds(T.ent)[T.endB?1:0],s=toS(q.x,q.y);ctx.fillStyle='#f08a24';ctx.beginPath();ctx.arc(s.x,s.y,5,0,TAU);ctx.fill();}
@@ -1890,6 +1892,21 @@ function label(txt,s,ang,col,tol){
 const tolOf=e=>e&&(e.tu!=null||e.tl!=null)?[e.tu??'0',e.tl??'0']:null;
 function tolFmt(sign,v){const n=Math.abs(num(v));if(!isFinite(n)||n===0)return '0';return (sign<0?'-':'+')+String(+n.toFixed(4));}
 const entCol=e=>e.col?colOf(e.col).c:['dim','dimd','dima','dimo','text'].includes(e.t)?DIMC:LCOL[0].c;
+// 重なり: lines / circles / arcs of the same size in the same place on the same layer (hatching aside)
+function dupKey(e){const r=v=>Math.round(v*1e4)/1e4,L=(e.ly||'0')+'|';
+  if(e.t==='line'){if(e.hg)return null;let p=[r(e.x1),r(e.y1)],q=[r(e.x2),r(e.y2)];if(p[0]>q[0]||(p[0]===q[0]&&p[1]>q[1]))[p,q]=[q,p];return L+'l'+p+','+q;}
+  if(e.t==='circle')return L+'c'+[r(e.cx),r(e.cy),r(e.r)];
+  if(e.t==='arc'){const a=((e.a0%TAU)+TAU)%TAU;return L+'a'+[r(e.cx),r(e.cy),r(e.r),r(a%TAU),r(arcSweep(e))];}
+  return null;}
+function dupGroups(){const m=new Map();ents.forEach(e=>{const k=dupKey(e);if(k==null)return;const g=m.get(k);g?g.push(e):m.set(k,[e]);});
+  return [...m.values()].filter(g=>g.length>1);}
+function dupBadge(g){const e=g[0];let w;
+  if(e.t==='line')w=P((e.x1+e.x2)/2,(e.y1+e.y2)/2);
+  else if(e.t==='circle')w=P(e.cx,e.cy+e.r);
+  else{const a=e.a0+arcSweep(e)/2;w=P(e.cx+e.r*Math.cos(a),e.cy+e.r*Math.sin(a));}
+  const s=toS(w.x,w.y),t='重なり×'+g.length;ctx.font='700 11px "Noto Sans JP",sans-serif';
+  const tw=ctx.measureText(t).width+10;s.x=Math.min(Math.max(s.x,tw/2+4),W-tw/2-4);ctx.fillStyle='#f05a28';ctx.beginPath();ctx.roundRect(s.x-tw/2,s.y-19,tw,16,8);ctx.fill();
+  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,s.x,s.y-11);ctx.textAlign='start';ctx.textBaseline='alphabetic';}
 function drawEnt(e,col,lw){
   if(!e.lt)return drawEnt0(e,col,lw);
   const o=ctx.getLineDash();ctx.setLineDash(ltOf(e.lt).d);drawEnt0(e,col,lw);ctx.setLineDash(o);
