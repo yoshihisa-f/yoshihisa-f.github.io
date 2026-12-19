@@ -1822,6 +1822,7 @@ function draw(){
     ctx.strokeStyle='#b4bcc8';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke();
     drawRuler(o,g);
   }
+  EXTV=extVisible();
   const dups=dupGroups();dups.forEach(g=>drawEnt0(g[0],'rgba(240,90,40,.35)',8));
   ents.forEach(e=>{const lk=lyLocked(e);if(lk)ctx.globalAlpha=.4;drawEnt(e,sel.has(e.id)?SELC:entCol(e),sel.has(e.id)?2.4:1.6);if(lk)ctx.globalAlpha=1;});
   dups.forEach(dupBadge);updDupB(dups);
@@ -1960,6 +1961,27 @@ function label(txt,s,ang,col,tol){
 const tolOf=e=>e&&(e.tu!=null||e.tl!=null)?[e.tu??'0',e.tl??'0']:null;
 function tolFmt(sign,v){const n=Math.abs(num(v));if(!isFinite(n)||n===0)return '0';return (sign<0?'-':'+')+String(+n.toFixed(4));}
 const entCol=e=>e.col?colOf(e.col).c:['dim','dimd','dima','dimo','text'].includes(e.t)?DIMC:LCOL[0].c;
+/* 寸法補助線の重なり: an extension line is not drawn where it lies on a drawn line, nor where it lies on a longer extension
+   line of another dimension (equal length: the older one stays). Worked out on every draw, so when the longer one's
+   dimension is deleted the shorter one shows again. */
+let EXTV=null;
+function extSegs(e){const g=dimGeom(e),k=dimZ()/V.s,gap=3*k,over=5*k;
+  return [[g.p1,g.d1],[g.p2,g.d2]].map(([p,d])=>{const L=dist(p,d);if(L<1e-9)return null;const ux=(d.x-p.x)/L,uy=(d.y-p.y)/L;
+    return {a:P(p.x+ux*gap,p.y+uy*gap),b:P(d.x+ux*over,d.y+uy*over)};});}
+function extVisible(){
+  const dims=ents.filter(e=>e.t==='dim'),out=new Map();if(!dims.length)return out;
+  const tol=Math.max(1e-6,0.5/V.s),segs=[];
+  ents.forEach(e=>{if(!isDim(e)&&e.t!=='text')prims(e).forEach(q=>{if(q.k==='s')segs.push(q);});});
+  const ext=dims.map((e,i)=>({e,i,s:extSegs(e)}));
+  ext.forEach(X=>{out.set(X.e.id,X.s.map((sg,j)=>{if(!sg)return null;
+    const L=dist(sg.a,sg.b),ux=(sg.b.x-sg.a.x)/L,uy=(sg.b.y-sg.a.y)/L,off=q=>Math.abs((q.x-sg.a.x)*uy-(q.y-sg.a.y)*ux),t=q=>((q.x-sg.a.x)*ux+(q.y-sg.a.y)*uy)/L;
+    const cov=[],cover=q=>{if(off(q.a)>tol||off(q.b)>tol)return;const t0=Math.min(t(q.a),t(q.b)),t1=Math.max(t(q.a),t(q.b));if(t1>0&&t0<1)cov.push([Math.max(0,t0),Math.min(1,t1)]);};
+    segs.forEach(cover);
+    ext.forEach(Y=>{if(Y===X)return;Y.s.forEach(o=>{if(!o)return;const Lo=dist(o.a,o.b);if(Lo>L+1e-9||(Math.abs(Lo-L)<=1e-9&&Y.i<X.i))cover(o);});});
+    if(!cov.length)return [[0,1]];
+    cov.sort((a,b)=>a[0]-b[0]);const vis=[];let c=0;cov.forEach(([a,b])=>{if(a>c+1e-6)vis.push([c,a]);c=Math.max(c,b);});if(c<1-1e-6)vis.push([c,1]);
+    return vis.filter(([a,b])=>(b-a)*L*V.s>1);}));});
+  return out;}
 // 重なり: lines / circles / arcs of the same size in the same place on the same layer (hatching aside)
 function dupKey(e){const r=v=>Math.round(v*1e4)/1e4,L=(e.ly||'0')+'|';
   if(e.t==='line'){if(e.hg)return null;let p=[r(e.x1),r(e.y1)],q=[r(e.x2),r(e.y2)];if(p[0]>q[0]||(p[0]===q[0]&&p[1]>q[1]))[p,q]=[q,p];return L+'l'+p+','+q;}
@@ -1996,7 +2018,11 @@ function drawEnt0(e,col,lw){
     const g=dimGeom(e),p1=toS(g.p1.x,g.p1.y),p2=toS(g.p2.x,g.p2.y),d1=toS(g.d1.x,g.d1.y),d2=toS(g.d2.x,g.d2.y);
     ctx.lineWidth=1;ctx.beginPath();
     const z=dimZ(),ext=(p,d)=>{const L=Math.hypot(d.x-p.x,d.y-p.y);if(L<1)return;const ux=(d.x-p.x)/L,uy=(d.y-p.y)/L;ctx.moveTo(p.x+ux*3*z,p.y+uy*3*z);ctx.lineTo(d.x+ux*5*z,d.y+uy*5*z);};
-    ext(p1,d1);ext(p2,d2);ctx.moveTo(d1.x,d1.y);ctx.lineTo(d2.x,d2.y);ctx.stroke();
+    const vis=EXTV&&EXTV.get(e.id);
+    if(vis){const ws=extSegs(e);ws.forEach((sg,j)=>{if(!sg||!vis[j])return;vis[j].forEach(([t0,t1])=>{
+        const A=toS(sg.a.x+(sg.b.x-sg.a.x)*t0,sg.a.y+(sg.b.y-sg.a.y)*t0),B=toS(sg.a.x+(sg.b.x-sg.a.x)*t1,sg.a.y+(sg.b.y-sg.a.y)*t1);ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);});});}
+    else{ext(p1,d1);ext(p2,d2);}
+    ctx.moveTo(d1.x,d1.y);ctx.lineTo(d2.x,d2.y);ctx.stroke();
     const ang=Math.atan2(d2.y-d1.y,d2.x-d1.x);if(Math.hypot(d2.x-d1.x,d2.y-d1.y)>4){arrow(d2,ang,col);arrow(d1,ang+Math.PI,col);}
     label(e.txt||fmtD(g.val),P((d1.x+d2.x)/2,(d1.y+d2.y)/2),ang,col,tolOf(e));
   }
