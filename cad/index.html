@@ -362,7 +362,7 @@ function lyLoad(d){LYS=d&&Array.isArray(d.lys)&&d.lys.length?d.lys:lyDef();if(!L
 const DIM_FS=[{v:10,n:'小',h:1.8},{v:13,n:'中',h:2.5},{v:16,n:'大',h:3.5},{v:20,n:'特大',h:5}];
 // dimension text and arrows are tied to the drawing: dimZ is how many screen px one of their design px takes now (text height dimH mm)
 const dimZ=()=>dimH()*V.s/(dimFs()*0.72);
-const dimFs=()=>opt.dimFs||13,dimDp=()=>opt.dimDp??2,dimH=()=>(DIM_FS.find(f=>f.v===dimFs())||DIM_FS[1]).h,fmtD=v=>fmt(v,dimDp());
+const dimFs=()=>opt.dimFs||10,dimDp=()=>opt.dimDp??2,dimH=()=>(DIM_FS.find(f=>f.v===dimFs())||DIM_FS[1]).h,fmtD=v=>fmt(v,dimDp());
 const fmt=(v,d=2)=>{if(!isFinite(v))return '–';const r=Math.round(v*10**d)/10**d;return (Object.is(r,-0)?0:r).toLocaleString('ja-JP',{maximumFractionDigits:d});};
 const num=s=>{const n=parseFloat(String(s).trim());return isFinite(n)?n:NaN;};
 /* ── typed numbers: arithmetic (+ − × ÷ and brackets) and 度分秒 angles ── */
