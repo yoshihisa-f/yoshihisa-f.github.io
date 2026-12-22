@@ -152,6 +152,20 @@ input[type=date]{text-align:left;min-height:38px;}
 .loan.cmp .nextpay{margin-top:6px;padding:5px 8px;}
 .loan.cmp .lw{margin-top:6px;}
 .loan.cmp .memo{margin-top:4px;}
+/* 融資の提案 */
+.ofB{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:inherit;background:var(--s1);border:1px solid var(--accent);border-radius:12px;padding:10px 12px;margin-bottom:12px;cursor:pointer;}
+.ofB b{display:block;font-size:14px;color:var(--accent);}.ofB small{display:block;font-size:11px;color:var(--muted);line-height:1.5;}.ofB span:first-child{flex:1;min-width:0;}.ofB .go{color:var(--faint);}
+.vd{border-radius:12px;padding:11px 12px;margin-bottom:12px;line-height:1.6;font-size:12.5px;border:1px solid;}
+.vd b.t{display:block;font-size:17px;line-height:1.4;margin-bottom:2px;}
+.vd.good{background:#e8f6ee;border-color:#a9dcbd;}.vd.good b.t{color:#1f8a4c;}.vd.cau{background:#fdf2e3;border-color:#f0cf9f;}.vd.cau b.t{color:#c0661a;}
+.vd.bad{background:#fdebee;border-color:#f3b3bc;}.vd.bad b.t{color:var(--red);}.vd.na{background:var(--s2);border-color:var(--border2);}
+.jd{display:flex;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:12px;line-height:1.55;}.jd:first-of-type{border-top:none;}
+.jd i{flex:0 0 20px;height:20px;border-radius:50%;color:#fff;font-style:normal;font-weight:700;font-size:12px;text-align:center;line-height:20px;background:#94a3b8;}
+.jd.good i{background:#1f9d55;}.jd.cau i{background:#f08a24;}.jd.bad i{background:var(--red);}.jd b.t{display:block;font-size:13px;}
+#ofCmp td.up{color:#d9730d;}#ofCmp td.dn{color:#1f8a4c;}#ofCmp td,#ofCmp th{white-space:nowrap;}
+.vtag{flex-shrink:0;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--s2);color:var(--muted);}
+.vtag.good{background:#e8f6ee;color:#1f8a4c;}.vtag.cau{background:#fdf0e3;color:#c0661a;}.vtag.bad{background:#fdebee;color:var(--red);}
+.ofl{margin:0;padding-left:1.3em;font-size:12px;line-height:1.7;}
 /* 返済が終わった融資 */
 .loan.done{background:#f1f3f6;border-color:#e2e6ec;padding:7px 11px;}
 .loan.done .nm,.loan.done .ln3,.loan.done .ln3 b{color:#9aa6b5;}
@@ -377,6 +391,7 @@ b.addEventListener('click',function(e){if(b.getAttribute('href')!=='../')return;
     <div id="sChk"></div>
     <div class="mix" id="sMix"></div>
   </div>
+  <button class="ofB" id="ofBtn" type="button"><span><b>銀行からの提案を検討する</b><small id="ofBtnS"></small></span><span class="go">›</span></button>
   <div id="loans"></div>
   <div class="card" id="planCard">
     <div class="tbl-head"><h2 style="margin:0">今後の返済計画（全融資の合計）</h2><div class="seg" id="pview"><button data-v="m">月ごと</button><button data-v="y">年ごと</button></div></div>
@@ -398,6 +413,20 @@ b.addEventListener('click',function(e){if(b.getAttribute('href')!=='../')return;
     <div class="hint" style="margin-bottom:0">折り返し融資は、返済が進んで減った分を同じ金融機関で借り直すこと。融資1本ごとに元本の返済がどこまで進んだかで見て、金融機関の欄には一番早いものを出します。資金使途が「設備資金」の融資は対象外です（未設定のものは対象に入ります）。「返済済み」は借り直しを相談するときの額の目安です。</div>
     <div class="hint" style="margin:6px 0 0"><b>借入を増やす融資（売上増の運転資金・設備投資など）は、この時期を待つ必要はありません。</b>必要になる前に、使いみちと返済の見通しをそろえて相談します。どちらも決算の内容・借入の総額・保証協会の枠などで変わるので、あくまで目安です。</div>
   </div>
+</section>
+
+<!-- ═════════ 融資の提案 ═════════ -->
+<section class="view" id="vOffers" hidden>
+  <div id="ofList"></div>
+  <button class="addB" id="ofAdd" type="button">＋ 提案を入れる</button>
+  <div class="hint">提案はいくつでも保存して見比べられます。ここに入れただけでは、融資一覧や経営分析の数字は変わりません。</div>
+</section>
+<section class="view" id="vOffer" hidden>
+  <div class="card" id="ofIn"></div>
+  <div id="ofOut"></div>
+  <div class="card" id="ofCo"></div>
+  <button class="addB" id="ofReg" type="button">この条件で借りた → 融資一覧に登録</button>
+  <button class="addB" id="ofDel" type="button" style="border-color:#f3c1c9;background:#fff;color:var(--red)">この提案を削除</button>
 </section>
 
 <!-- ═════════ 融資の設定 ═════════ -->
@@ -497,13 +526,20 @@ if(!DB||!Array.isArray(DB.loans)){DB={loans:[],pv:'m'};
 const newId=()=>'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 // 読み込んだデータは画面に出す前に形をそろえる（一括保存のファイルから復元した中身が細工されていても、HTMLとして動かないように）
 const ID_OK=v=>typeof v==='string'&&/^[a-z0-9]{1,40}$/i.test(v),OF=(v,ok,d)=>ok.includes(v)?v:d,STR=v=>v==null?'':String(v);
-DB.loans=(Array.isArray(DB.loans)?DB.loans:[]).filter(l=>l&&typeof l==='object').map(l=>{const o={...DEF,...l};
+const objsOf=a=>(Array.isArray(a)?a:[]).filter(l=>l&&typeof l==='object');
+const fixL=l=>{const o={...DEF,...l};
   o.lid=ID_OK(o.lid)?o.lid:newId();o.bid=ID_OK(o.bid)?o.bid:'';
   o.kind=OF(o.kind,['','pro','gua','sei','jfc','oth'],'');o.use=OF(o.use,['','run','eqp','ref','oth'],'');
   o.col=OF(o.col,['','n','y'],'');o.pg=OF(o.pg,['','n','y'],'');o.m=OF(o.m,['pr','eq'],'pr');o.rt=OF(o.rt,['fixed','var'],'fixed');
   o.vk=OF(o.vk,['once','step'],'once');o.by=OF(o.by,['term','fix'],'term');o.ip=OF(o.ip,['pre','post'],'pre');o.id=OF(o.id,['day','month'],'day');
   o.v=OF(o.v,['m','y'],'m');o.d0=/^\d{4}-\d{2}-\d{2}$/.test(STR(o.d0))?o.d0:'';o.d1=/^\d{4}-\d{2}-\d{2}$/.test(STR(o.d1))?o.d1:'';
-  o.memo=STR(o.memo);o.gfee=STR(o.gfee).replace(/[^\d]/g,'');return o;});
+  o.memo=STR(o.memo);o.gfee=STR(o.gfee).replace(/[^\d]/g,'');return o;};
+DB.loans=objsOf(DB.loans).map(fixL);
+// 銀行からの提案（形は融資と同じ）。pay: 借り換えで返す融資のID、need: 必要な額（万円）、up: 設備投資で増える利益（年・万円）、vr: 変動金利
+const NUMS=v=>{const n=parseFloat(STR(v).replace(/[,，\s]/g,''));return isFinite(n)?n:'';};
+DB.offers=objsOf(DB.offers).map(l=>{const o=fixL(l);o.rt='fixed';o.by='term';o.pay=(Array.isArray(o.pay)?o.pay:[]).filter(ID_OK);o.vr=!!o.vr;['amt','rate','yrs','need','up'].forEach(k=>o[k]=NUMS(o[k]));return o;});
+// 判断に使う会社の数字（万円）。空欄なら経営分析の数字を使う
+DB.co=DB.co&&typeof DB.co==='object'?DB.co:{};DB.co={cf:NUMS(DB.co.cf),ms:NUMS(DB.co.ms),cash:NUMS(DB.co.cash)};
 if(!/^[my]$/.test(STR(DB.pv)))DB.pv='m';
 // 金融機関は先に登録して、融資ではそこから選ぶ（bid）。以前の自由入力（bank）は「〇〇銀行 △△支店」を名前と支店に分けて登録し直す
 if(!Array.isArray(DB.banks))DB.banks=[];
@@ -902,6 +938,7 @@ function renderList(){
   document.querySelectorAll('#loans .loan').forEach(b=>b.onclick=()=>openLoan(b.dataset.id));
   document.querySelectorAll('#loans .ldel').forEach(b=>b.onclick=e=>{e.stopPropagation();const L=DB.loans.find(l=>l.lid===b.dataset.del);if(!L)return;
     if(!confirm(`返済が終わった「${loanTitle(L)}」を削除しますか？\n（元に戻せません）`))return;DB.loans=DB.loans.filter(l=>l!==L);save();renderList();});
+  $('ofBtnS').textContent=DB.offers.length?`${DB.offers.length}件の提案を保存しています`:'条件を入れると、返済できるか・借りる前後の変化・交渉の目安が出ます';
   fitNext();
   renderGantt(st,today,BG);
   renderAna(st,today,BG);
@@ -1057,6 +1094,124 @@ function renderGantt(st,today,BG){const G=$('gantt'),ok=st.filter(x=>x.s&&dayOf(
     <div class="gt-lg">${kinds.map(k=>`<span><i style="background:${KCOL[k]}"></i>${k?KSHORT[k]:'種類未設定'}</span>`).join('')}<span><i style="background:var(--red);width:2px"></i>今日（${ymd(today)}）</span>${payRow?'<span><i style="background:var(--prin);opacity:.75"></i>毎月の元本</span><span><i style="background:var(--int)"></i>毎月の利息</span>':''}${oriPct()?`<span><span class="gt-ori-lg"></span>折り返しの目安（一番早い融資の${oriTxt(oriPct())}）</span>`:''}</div>`;
   G.querySelectorAll('.gt-row').forEach(b=>b.onclick=()=>openLoan(b.dataset.id));}
 
+/* ── 銀行からの提案の検討 ── */
+const mkOf=d=>d.getFullYear()*12+d.getMonth(),mTxt=k=>`${Math.floor(k/12)}年${k%12+1}月`;
+const balOn=(s,d)=>{if(dayOf(s.d0)>d)return 0;let b=s.P;for(const r of s.rows){if(r.i>0&&dayOf(r.date)<=d)b=r.bal;else if(r.i>0)break;}return b;};
+// 会社の数字（円）：入力 → なければ経営分析（最初から入っている数字のままなら smp で注意を出す）
+function company(){let fa=null;try{fa=JSON.parse(localStorage.getItem('fin_alert_v1')||'null');}catch(e){}
+  if(!fa||typeof fa!=='object')fa={};const F=k=>typeof fa[k]==='number'&&isFinite(fa[k])?fa[k]:NaN,C=(k,f)=>DB.co[k]!==''?DB.co[k]*1e4:f;
+  return {smp:fa.smp===true&&['cf','ms','cash'].some(k=>DB.co[k]===''),fin:{cf:F('cfy'),ms:F('ms'),cash:F('cash')},cf:C('cf',F('cfy')),ms:C('ms',F('ms')),cash:C('cash',F('cash'))};}
+// 実質年率：保証料・手数料も費用に入れた利率（受け取る額と返す額がつり合う月利×12）
+function effRate(P,fee,rows){const f=r=>rows.reduce((a,x)=>a-x.pay/Math.pow(1+r,x.i),P-fee);let a=0,b=0.05;if(f(0)>=0)return 0;if(f(b)<0)return NaN;
+  for(let i=0;i<60;i++){const m=(a+b)/2;if(f(m)<0)a=m;else b=m;}return a*12*100;}
+function evalOffer(o){const s=sched(o);if(!s||!(s.P>0))return null;const d0=dayOf(s.d0),fee=num(o.gfee)||0,C=company();
+  const m1=s.rows.find(r=>r.i>0).nm,sum=(q,k)=>q.rows.reduce((a,r)=>a+(r.i>0&&r.nm>=m1&&r.nm<m1+12?r[k]:0),0),pay1=q=>q.rows.reduce((a,r)=>a+(r.i>0&&r.nm===m1?r.pay:0),0);
+  const ex=DB.loans.map(L=>({L,s:sched(L)})).filter(x=>x.s).map(x=>({...x,b:balOn(x.s,d0)})),live=ex.filter(x=>x.b>0),ref=live.filter(x=>o.pay.includes(x.L.lid)),kp=ex.filter(x=>!ref.includes(x));
+  const T=(a,f)=>a.reduce((v,x)=>v+f(x),0),refB=T(ref,x=>x.b),eq=o.use==='eqp';
+  const rt=x=>{const q=x.s.rows.filter(r=>r.i>0&&dayOf(r.date)<=d0).pop();return q?q.rate:num(x.L.rate);};
+  const wavg=(a,n)=>{const B=T(a,x=>x.b)+(n?s.P:0);return B>0?(T(a,x=>x.b*rt(x))+(n?s.P*num(o.rate):0))/B:NaN;};
+  const up=eq&&o.up!==''?o.up*1e4:0,int0=T(ex,x=>sum(x.s,'it')),int1=T(kp,x=>sum(x.s,'it'))+sum(s,'it');
+  const A={bal:T(live,x=>x.b),pay:T(ex,x=>pay1(x.s)),pr:T(ex,x=>sum(x.s,'pr')),avg:wavg(live),cf:C.cf,cash:C.cash};
+  const B={bal:A.bal-refB+s.P,pay:T(kp,x=>pay1(x.s))+pay1(s),pr:T(kp,x=>sum(x.s,'pr'))+sum(s,'pr'),avg:wavg(live.filter(x=>!ref.includes(x)),true),cf:C.cf+up-(int1-int0)};
+  const take=s.P-fee-refB;B.cash=C.cash+(eq?-fee:take);   // 設備資金は設備の支払いに使うので、手元には残らない
+  [A,B].forEach(x=>{x.y1=x.cash+x.cf-x.pr;x.liq=C.ms>0?x.cash/C.ms:NaN;x.mul=C.ms>0?x.bal/C.ms:NaN;x.cov=x.pr>0?x.cf/x.pr:Infinity;x.yrs=x.bal-x.cash<=0?0:x.cf>0?(x.bal-x.cash)/x.cf:x.cf<=0?Infinity:NaN;});
+  const totI=s.rows.reduce((a,r)=>a+r.it,0),eff=effRate(s.P,fee,s.rows),J=[],add=(lv,t,m)=>J.push({lv,t,m}),x1=(v,d=1)=>isFinite(v)?v.toFixed(d):'–';
+  const hasCf=isFinite(C.cf),n=Math.round((num(o.yrs)||0)*12+(num(o.mos)||0));
+  if(hasCf){const c=B.cov,lv=c>=1.2?'good':c>=1?'cau':'bad',better=lv!=='good'&&ref.length&&B.cf-B.pr>A.cf-A.pr;
+    add(better&&lv==='bad'?'cau':lv,lv==='good'?'返済は利益でまかなえます':lv==='cau'?'返済の余裕が少なめです':better?'まだ足りませんが、今より楽になります':'返済が利益でまかなえません',
+      `借りた後1年の元本返済 <b>${man(B.pr)}</b> に対して、返済の元手（純利益＋減価償却費）は <b>${man(B.cf)}</b>${c>=0&&isFinite(c)?`（返済の${x1(c*100,0)}%。120%以上が目安）`:''}。${B.cf<B.pr?`1年で ${man(B.pr-B.cf)} ずつ手元資金が減ります。`:''}`);
+    if(isFinite(B.cash)){const y=B.yrs;add(y<=10?'good':y<=20?'cau':'bad',y<=10?'借入の総額は返せる範囲です':'借入の総額が利益に対して多めです',`借入から現預金を引いた額を返し終わるまで <b>${isFinite(y)?x1(y)+'年':'計算できません（元手がマイナス）'}</b>（今は ${isFinite(A.yrs)?x1(A.yrs)+'年':'–'}）。10年以内が目安です。`);}}
+  if(isFinite(B.cash)&&C.ms>0){const y=hasCf?B.y1:NaN,ly=isFinite(y)?y/C.ms:B.liq,w=Math.min(B.liq,ly),lv=w>=1.5?'good':w>=1?'cau':'bad';
+    add(lv,lv==='good'?'手元資金は足りています':lv==='cau'?'手元資金がやや少なめです':'手元資金が少なくなります',`借りた直後の現預金は <b>${man(B.cash)}</b>（月商の${x1(B.liq)}か月分）${isFinite(y)?`、1年後は <b>${man(y)}</b>（${x1(ly)}か月分）。借りない場合の1年後は ${man(A.y1)}`:''}。1.5か月分以上が目安です。`);}
+  if(C.ms>0){const m=B.mul;add(m<=3?'good':m<=6?'cau':'bad',m<=3?'借入は月商に対して多すぎません':'借入が月商に対して多めです',`借入の合計は月商の <b>${x1(m)}か月分</b>（今は ${x1(A.mul)}か月分）。運転資金中心なら3か月分以内、6か月分を超えると多いと見られやすいです。設備投資の多い会社は高めになります。`);}
+  if(isFinite(eff)&&isFinite(A.avg)){const d=eff-A.avg;add(d<=0.2?'good':'cau',d<=0.2?'金利は今の借入と同じくらいか低めです':'今の借入より金利が高めです',`実質年率 <b>${x1(eff,2)}%</b>${fee?`（金利 ${num(o.rate)}%に保証料・手数料を含む）`:''}。今の借入の平均金利は ${x1(A.avg,2)}%です。借りた時期が違うと、世の中の金利の差も含まれます。`);}
+  if(o.need!==''&&o.need>0){const N=o.need*1e4,av=s.P-refB-fee;add(av<N*0.99?'cau':av>N*1.2?'cau':'good',av<N*0.99?'必要な額に足りません':av>N*1.2?'必要な額より多めです':'必要な額に合っています',`使える額は <b>${man(av)}</b>、必要な額は ${man(N)}。${av>N*1.2?'余分に借りる分にも利息がかかります。手元資金を厚くする目的がなければ、減らすことも考えられます。':av<N*0.99?`あと ${man(N-av)} をどうするか決めておきましょう。`:''}`);}
+  else if(o.use!=='eqp'&&!ref.length&&A.liq>=3&&A.y1/C.ms>=3)add('cau','急いで借りる必要は小さいかもしれません',`手元資金は今でも月商の ${x1(A.liq)}か月分あり、1年後も3か月分以上の見込みです。もしものための備えと、利息（合計 ${man(totI+fee)}）をくらべて決めます。`);
+  if(ref.length){const r0=T(ref,x=>x.s.rows.reduce((a,r)=>a+(r.i>0&&dayOf(r.date)>d0?r.it:0),0));add('info','借り換えの効果',`${ref.length}件・残高 <b>${man(refB)}</b> を返します。毎月の返済は ${man(A.pay)} → <b>${man(B.pay)}</b>。返す融資の残りの利息は ${man(r0)}、新しい融資の利息と保証料は ${man(totI+fee)} です。${take<0?`<b class="warn">借入額だけでは足りず、${man(-take)} の持ち出しになります。</b>`:''}繰上返済の手数料は入っていません。`);}
+  if(o.vr){const s2=sched({...o,rate:num(o.rate)+1}),i2=s2?s2.rows.reduce((a,r)=>a+r.it,0):NaN;add('info','変動金利：上がったときの負担',`最初から金利が1%高かった場合、利息の合計は ${man(totI)} → <b>${man(i2)}</b> になります。`);}
+  if(eq&&o.up==='')add('info','投資で増える利益が入っていません','入れると、増える利益も返済の元手に足して判断します。今は「利益は増えない」ものとして見ています。');
+  // 総合：返済力と手元資金を重く見る
+  const bad=J.filter(j=>j.lv==='bad').length,cau=J.filter(j=>j.lv==='cau').length,heavy=hasCf&&B.cf<B.pr&&!(ref.length&&B.cf-B.pr>A.cf-A.pr)||isFinite(B.y1)&&B.y1<0;
+  // 借りないと1年以内に手元資金が月商1か月分を割る会社に「見送り」とは出さない（借りないほうが危ないことがある）
+  const need1=heavy&&C.ms>0&&A.y1<C.ms&&B.y1>A.y1&&B.y1>0;
+  if(need1)add('info','借りない場合の手元資金',`借りないと、1年後の現預金は <b>${man(A.y1)}</b>（月商の${x1(A.y1/C.ms)}か月分）と、少ない見込みです。借りれば資金はつながりますが、利益で返せない状態は残ります。`);
+  const lv=!hasCf?'na':need1?'cau':heavy?'bad':bad||cau>=2?'cau':'good';
+  // 交渉の目安：返済の元手が元本返済の1.2倍になる額・期間
+  const tips=[];if(hasCf&&J.length&&B.cov<1.2){const room=B.cf/1.2-(B.pr-sum(s,'pr'));
+    if(room>0&&room*n/12<s.P*0.2)tips.push('今の利益では、新しい借入を返す余力がほとんどありません。額や期間の調整より、利益の改善か、今の借入をまとめて返済を軽くする相談を先に考える');
+    else if(room>0){const a=Math.floor(room*n/12/1e5)*10,y=Math.ceil(s.P/room);if(a>0&&a*1e4<s.P)tips.push(`同じ期間なら、借入額を <b>${c0(a)}万円</b>くらいまでに抑える`);if(y<=20)tips.push(`同じ額なら、返済期間を <b>${y}年</b>くらいに延ばせるか聞く（利息の合計は増えます）`);else tips.push('期間を延ばすだけでは足りません。借入額を減らすことも相談する');}
+    else tips.push('今の返済だけで元手をほぼ使い切っています。新しく借りる前に、今の借入をまとめて返済を軽くできないか相談する');}
+  if(isFinite(eff)&&eff-A.avg>0.2)tips.push(`今の借入の平均（${x1(A.avg,2)}%）を伝えて、金利を下げられないか聞く`);
+  if(o.pg==='y')tips.push('代表者保証を外せないか聞く（「経営者保証に関するガイドライン」に沿った相談ができます）');
+  if(o.col==='y')tips.push('担保なし、または担保の範囲を小さくできないか聞く');
+  return {s,A,B,J,lv,need1,tips,fee,totI,eff,take,C,pay1:pay1(s),n,m1};}
+const VT={good:'受けてもよさそうです',cau:'条件を確認・交渉しましょう',bad:'このままの条件では見送りが無難です',na:'会社の数字を入れると判断できます'},VS={good:'よさそう',cau:'要交渉',bad:'見送り',na:'判断前'};
+const ofName=o=>bankName(DB.banks.find(b=>b.bid===o.bid))||'金融機関未選択';
+function renderOffers(){$('ofList').innerHTML=DB.offers.map(o=>{const E=evalOffer(o);
+    return `<button class="loan cmp" type="button" data-id="${o.lid}"><div class="top"><div class="nm">${esc(ofName(o))}</div>${E?`<span class="vtag ${E.lv}">${VS[E.lv]}</span>`:''}<span class="go">›</span></div>
+      <div class="ln3" style="margin-top:4px"><span>借入 <b>${isFinite(num(o.amt))?fmtAmt(num(o.amt)):'–'}万円</b></span><span>金利 <b>${isFinite(num(o.rate))?num(o.rate):'–'}%</b></span><span>期間 <b>${isFinite(num(o.yrs))?num(o.yrs):'–'}年</b></span></div>
+      ${E?`<div class="ln3"><span>初回の返済 <b>${c0(E.pay1)}円</b></span><span>実質年率 <b>${isFinite(E.eff)?E.eff.toFixed(2):'–'}%</b></span><span>利息＋保証料 <b class="i">${man(E.totI+E.fee)}</b></span></div>`:'<div class="hint warn">条件を入れてください。</div>'}</button>`;}).join('')||'<div class="empty">提案はまだありません。</div>';
+  document.querySelectorAll('#ofList .loan').forEach(b=>b.onclick=()=>openLoan(b.dataset.id));}
+$('ofBtn').onclick=()=>{location.hash='offers';};
+$('ofAdd').onclick=()=>{const o={...DEF,lid:'o'+newId().slice(1),use:'run',yrs:5,rate:'',amt:'',need:'',up:'',pay:[],vr:false};initDates(o);DB.offers.push(o);save();openLoan(o.lid);};
+function openOffer(o){
+  const opt=(a,v)=>a.map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('');
+  const inp=(k,lb,u,ph='',attr='')=>`<div class="f"${attr}><label>${lb}</label><div class="in"><input data-o="${k}" type="text" inputmode="decimal" placeholder="${ph}" value="${o[k]===''||o[k]==null||!isFinite(num(o[k]))?'':num(o[k]).toLocaleString('ja-JP',{maximumFractionDigits:3})}"></div><span class="u">${u}</span></div>`;
+  const sg=(k,a)=>`<div class="seg" data-sg="${k}" style="flex:1">${a.map(([v,n])=>`<button type="button" data-v="${v}">${n}</button>`).join('')}</div>`;
+  const ex=DB.loans.map(L=>({L,s:sched(L)})).filter(x=>x.s&&dayOf(x.s.rows[x.s.rows.length-1].date)>dayOf(new Date()));
+  $('ofIn').innerHTML=`<h2>提案の条件</h2>
+    <div class="f"><label>金融機関</label><div class="in"><select data-o="bid"><option value="">未選択</option>${DB.banks.map(b=>`<option value="${b.bid}"${b.bid===o.bid?' selected':''}>${esc(bankName(b)||'（名前なし）')}</option>`).join('')}<option value="+">＋ 新しく登録…</option></select></div></div>
+    <div class="f"><label>融資の種類</label><div class="in"><select data-o="kind">${opt(KINDS,o.kind)}</select></div></div>
+    <div class="f"><label>資金使途</label><div class="in"><select data-o="use">${opt(USES,o.use)}</select></div></div>
+    ${inp('amt','借入額','万円')}${inp('rate','金利（年）','%')}
+    <div class="f"><label>金利の種類</label><div class="in">${sg('vr',[['','固定'],['1','変動']])}</div></div>
+    ${inp('yrs','返済期間','年')}
+    <div class="f"><label>返済方法</label><div class="in">${sg('m',[['pr','元金均等'],['eq','元利均等']])}</div></div>
+    ${inp('gfee','保証料・手数料','円','なければ空欄')}
+    <div class="f"><label>実行予定日</label><div class="in"><input data-o="d0" type="date" value="${o.d0}"></div></div>
+    <div class="f"><label>担保</label><div class="in">${sg('col',[['','不明'],['n','なし'],['y','あり']])}</div></div>
+    <div class="f"><label>代表者保証</label><div class="in">${sg('pg',[['','不明'],['n','なし'],['y','あり']])}</div></div>
+    ${inp('need','必要な額','万円','分かれば')}${inp('up','投資で増える利益','万円/年','分かれば',' id="ofUp"')}
+    ${ex.length?`<details${o.pay.length?' open':''} style="margin-top:4px"><summary style="font-size:13px;color:var(--accent);font-weight:700;padding:6px 0">この融資で返す（借り換える）融資</summary>${ex.map(({L,s})=>`<label class="chk"><input type="checkbox" data-pay="${L.lid}"${o.pay.includes(L.lid)?' checked':''}><span>${esc(loanTitle(L))}<small style="color:var(--muted)">　残高 ${man(s.d0>new Date()?s.P:balOn(s,dayOf(new Date())))}</small></span></label>`).join('')}</details>`:''}
+    <div class="hint">据置期間と、期日にまとめて返す融資には対応していません。初回の返済は、実行予定日の翌月末として計算します。</div>
+    <div class="f" style="align-items:flex-start;margin-top:8px"><label style="padding-top:8px">メモ</label><div class="in"><textarea data-o="memo" placeholder="担当者・提案日・条件など">${esc(o.memo)}</textarea></div></div>`;
+  const C=company(),src=isFinite(C.fin.cf)||isFinite(C.fin.ms),cin=(k,lb)=>`<div class="f"><label>${lb}</label><div class="in"><input data-c="${k}" type="text" inputmode="decimal" placeholder="${isFinite(C.fin[k])?'経営分析 '+c0(C.fin[k]/1e4):'未入力'}" value="${DB.co[k]===''?'':DB.co[k].toLocaleString('ja-JP')}"></div><span class="u">万円</span></div>`;
+  $('ofCo').innerHTML=`<h2>判断に使う会社の数字</h2>${cin('cf','返済の元手（年）')}${cin('ms','月商')}${cin('cash','今の現預金')}
+    <div class="hint">${src?'空欄なら経営分析の数字を使います。':'経営分析の数字がまだないので、ここに入れてください（経営分析に決算・試算表を入れて一度開くと、自動で使います）。'}返済の元手は「税引後の純利益＋減価償却費」の1年分です。ここの数字はすべての提案に共通です。</div>`;
+  const segs=()=>document.querySelectorAll('#ofIn [data-sg]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===(g.dataset.sg==='vr'?(o.vr?'1':''):o[g.dataset.sg]||''))));
+  const upd=()=>{save();segs();$('ofUp').style.display=o.use==='eqp'?'':'none';showOffer(o);};
+  document.querySelectorAll('#ofIn [data-o]').forEach(el=>{const k=el.dataset.o,tx=el.tagName==='TEXTAREA',nu=el.tagName==='INPUT'&&el.type==='text';
+    el.addEventListener(nu||tx?'input':'change',()=>{
+      if(k==='bid'&&el.value==='+'){const nm=(prompt('金融機関名（例：〇〇銀行）')||'').trim();if(nm){const b={bid:newBid(),name:nm,branch:(prompt('支店名（例：△△支店）','')||'').trim()};DB.banks.push(b);o.bid=b.bid;}save();openOffer(o);return;}
+      if(k==='d0'){if(!/^\d{4}-\d{2}-\d{2}$/.test(el.value))return;o.d0=el.value;const d=pdate(o.d0);o.d1=iso(new Date(d.getFullYear(),d.getMonth()+2,0));}
+      else if(nu){const v=num(el.value);o[k]=k==='gfee'?el.value.replace(/[^\d]/g,''):isFinite(v)&&v>=0?v:'';if(k==='yrs'&&o.yrs>50)o.yrs=50;}
+      else o[k]=el.value;upd();});
+    if(nu)el.addEventListener('blur',()=>{const v=num(o[k]);el.value=isFinite(v)&&o[k]!==''?v.toLocaleString('ja-JP',{maximumFractionDigits:3}):'';});});
+  document.querySelectorAll('#ofIn [data-sg] button').forEach(b=>b.onclick=()=>{const k=b.parentNode.dataset.sg;if(k==='vr')o.vr=b.dataset.v==='1';else o[k]=b.dataset.v;upd();});
+  document.querySelectorAll('#ofIn [data-pay]').forEach(c=>c.onchange=()=>{o.pay=o.pay.filter(x=>x!==c.dataset.pay);if(c.checked)o.pay.push(c.dataset.pay);upd();});
+  document.querySelectorAll('#ofCo [data-c]').forEach(el=>{el.addEventListener('input',()=>{const s=el.value.replace(/^[▲△−－]/,'-'),v=num(s);DB.co[el.dataset.c]=isFinite(v)?v:'';save();showOffer(o);});});
+  $('ofDel').onclick=()=>{if(!confirm('この提案を削除しますか？'))return;DB.offers=DB.offers.filter(x=>x!==o);save();location.replace('#offers');};
+  $('ofReg').onclick=()=>{if(!evalOffer(o)){alert('借入額・金利・返済期間を入れてください。');return;}if(!bankOf(o)){alert('金融機関を選んでください。');return;}
+    if(!confirm('この条件で融資一覧に登録しますか？（提案の一覧からは消えます）'))return;
+    const {pay,need,up,vr,...L}=o;L.lid=newId();if(vr){L.rt='var';L.vk='once';L.vR=num(o.rate);}
+    const old=DB.loans.filter(l=>pay.includes(l.lid));if(old.length&&confirm(`借り換えで返した融資 ${old.length}件（${old.map(loanTitle).join('、')}）を、融資一覧から削除しますか？\nまだ返していないときは「キャンセル」を選んでください。`))DB.loans=DB.loans.filter(l=>!old.includes(l));
+    DB.loans.push(L);DB.offers=DB.offers.filter(x=>x!==o);save();location.replace('#'+L.lid);};
+  upd();}
+function showOffer(o){const E=evalOffer(o),el=$('ofOut');if(!E){el.innerHTML='<div class="vd na">借入額・金利・返済期間を入れると、結果が出ます。</div>';return;}
+  const {A,B,C}=E,mm=v=>isFinite(v)?man(v):'–',row=(lb,a,b,f,upBad=true)=>{const d=isFinite(a)&&isFinite(b)&&Math.abs(b-a)>1e-9?(b>a)===upBad?'up':'dn':'';return `<tr><td>${lb}</td><td>${f(a)}</td><td class="${d}"><b>${f(b)}</b></td></tr>`;},fx=(u,d=1)=>v=>isFinite(v)?v.toFixed(d)+u:'–';
+  const nb=E.J.filter(j=>j.lv==='bad').map(j=>j.t),nc=E.J.filter(j=>j.lv==='cau').map(j=>j.t),IC={good:'✓',cau:'!',bad:'✕',info:'i'};
+  el.innerHTML=`<div class="vd ${E.lv}"><b class="t">${E.need1?'資金はつながりますが、返済の見直しも必要です':VT[E.lv]}</b>${E.lv==='na'?'下の「判断に使う会社の数字」を入れるか、経営分析に決算・試算表を入れてください。':nb.concat(nc).length?'気になる点：'+nb.concat(nc).join('／'):'大きな問題は見つかりませんでした。'}${C.smp?'<br><b>経営分析のPL・BSが最初から入っている数字のままです。</b>自社の数字でなければ、この判断は使えません。':''}</div>
+    <div class="card res"><div class="hint" style="margin:0">毎月の返済（初回・${mTxt(E.m1)}）</div><div class="big">${c0(E.pay1)}<small>円</small></div>
+      <div class="kpis"><div class="kpi"><div class="k">${E.take<0?'持ち出し':'使える額'}</div><div class="v">${man(Math.abs(E.take))}</div></div><div class="kpi"><div class="k">実質年率</div><div class="v">${isFinite(E.eff)?E.eff.toFixed(2)+'%':'–'}</div></div>
+      <div class="kpi int"><div class="k">利息の合計</div><div class="v">${man(E.totI)}</div></div><div class="kpi int"><div class="k">利息＋保証料・手数料</div><div class="v">${man(E.totI+E.fee)}</div></div></div>
+      <div class="hint">使える額は、借入額から保証料・手数料と、借り換えで返す分を引いた額です。</div></div>
+    <div class="card"><h2>借りる前と後（実行した時点）</h2><table id="ofCmp"><tr><th></th><th>借りない</th><th>借りる</th></tr>
+      ${row('借入残高',A.bal,B.bal,mm)}${row('毎月の返済',A.pay,B.pay,mm)}${row('1年の元本返済',A.pr,B.pr,mm)}${row('返済の元手（年）',A.cf,B.cf,mm,false)}${row('平均金利',A.avg,B.avg,fx('%',2))}${row('現預金',A.cash,B.cash,mm,false)}${row('1年後の現預金',A.y1,B.y1,mm,false)}${row('借入÷月商',A.mul,B.mul,fx('か月'))}</table></div>
+    ${E.J.length?`<div class="card"><h2>判断の中身</h2>${E.J.map(j=>`<div class="jd ${j.lv}"><i>${IC[j.lv]}</i><div><b class="t">${j.t}</b>${j.m}</div></div>`).join('')}</div>`:''}
+    ${E.tips.length?`<div class="card"><h2>交渉の目安</h2><ul class="ofl">${E.tips.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
+    <div class="card"><h2>返事の前に銀行に聞くこと</h2><ul class="ofl"><li>繰上返済の手数料と、途中で返せるか</li><li>金利は固定か変動か、変動なら見直しの時期と基準</li><li>保証料のほかにかかる費用（事務手数料・印紙など）</li><li>預金・保険・カードなど、一緒に頼まれている取引があるか</li></ul>
+      <div class="hint">この判断は入力した数字だけを使った目安です。売上の見通し、税金、入金のずれは入っていません。大きな借入は税理士にも相談してください。</div></div>`;}
+
 /* ── 金融機関の登録（一覧画面） ── */
 function renderBanks(){const used=bid=>DB.loans.filter(l=>l.bid===bid).length;
   $('banks').innerHTML=DB.banks.length?'<div class="bk-head"><span>金融機関名</span><span class="br">支店</span><i></i></div>'+DB.banks.map(b=>`<div class="bk-row" data-b="${b.bid}"><input data-f="name" type="text" value="${esc(b.name)}" placeholder="〇〇銀行"><input class="br" data-f="branch" type="text" value="${esc(b.branch)}" placeholder="△△支店"><button class="x up" type="button" aria-label="上へ" ${DB.banks[0]===b?'disabled':''}>↑</button><button class="x del" type="button" aria-label="削除" ${used(b.bid)?'disabled':''}>×</button></div>`).join(''):'';
@@ -1068,11 +1223,13 @@ function renderBanks(){const used=bid=>DB.loans.filter(l=>l.bid===bid).length;
 $('addBank').onclick=()=>{DB.banks.push({bid:newBid(),name:'',branch:''});save();renderBanks();const r=[...document.querySelectorAll('#banks .bk-row')].pop();if(r)r.querySelector('input').focus();};
 const setTitle=()=>{$('hdrTitle').textContent=bankName(bankOf(S))||'金融機関未選択';};
 function openLoan(id){location.hash=id;}
-function route(){const id=location.hash.slice(1),L=DB.loans.find(l=>l.lid===id),bk=id==='banks';
-  const det=!!L,sub=det||bk;$('vList').hidden=sub;$('vDetail').hidden=!det;$('vBanks').hidden=!bk;$('upBtn').hidden=!sub;$('addBtn').hidden=sub;$('bankBtn').hidden=sub;
+function route(){const id=location.hash.slice(1),L=DB.loans.find(l=>l.lid===id),bk=id==='banks',ofs=id==='offers',O=DB.offers.find(o=>o.lid===id);
+  const det=!!L,sub=det||bk||ofs||!!O;$('vOffers').hidden=!ofs;$('vOffer').hidden=!O;$('vList').hidden=sub;$('vDetail').hidden=!det;$('vBanks').hidden=!bk;$('upBtn').hidden=!sub;$('addBtn').hidden=sub;$('bankBtn').hidden=sub;
   const hb=document.querySelector('.hdr-back');if(hb)hb.style.visibility=sub?'hidden':'';if(hb)hb.style.width=sub?'0':'';
   if(det){S=L;initDates(S);S.v=S.v||'m';FILL.forEach(fn=>fn());setTitle();calc();}
   else if(bk){S={...DEF};$('hdrTitle').textContent='金融機関';renderBanks();}
+  else if(ofs){S={...DEF};$('hdrTitle').textContent='融資の提案';renderOffers();}
+  else if(O){S={...DEF};$('hdrTitle').textContent='提案の検討';openOffer(O);}
   else{S={...DEF};$('hdrTitle').textContent='融資一覧';renderList();}
   scrollTo(0,0);}
 $('upBtn').onclick=()=>{if(history.length>1&&/^#./.test(location.hash))history.back();else location.hash='';};

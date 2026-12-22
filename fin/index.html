@@ -959,7 +959,7 @@ function calcAlerts(P,B){const out=[],add=(lv,t,m)=>out.push({lv,t,m});let fc={}
     if(low!=null&&need>0){const amt=Math.ceil(need/1000000)*1000000,ask=low-3,left=ask-thisM;
       add(neg!=null||low-thisM<=3?2:1,`${left<=0?'今すぐ':'あと'+left+'か月（'+ym(ask)+'）までに'}約${man(amt)}の資金調達を検討`,
         `このままだと ${ym(low)}ごろに手元資金が月商の${f(A('liqC'),1)}か月分（${man(safe)}）を下回り、${H}か月先までで最大 ${man(need)} 足りなくなります。融資の審査には2〜3か月かかるので、その3か月前を目安に、${L&&Array.isArray(L.ori)&&L.ori.length?'折り返し融資（'+L.ori.map(esc).join('、')+'）や':''}新しい融資を金融機関に相談しましょう。`);short=true;}
-    fc={neg,low,ask:low!=null&&need>0?low-3:null};
+    fc={neg,low,ask:low!=null&&need>0?low-3:null,now:c0};
     drawCash(ser,from!=null?thisM:thisM-1,safe,minC,minM);
     const how=(from!=null?`${ym(from)}末のBSの現預金 ${man(cash)} から今の現預金を約 <b>${man(c0)}</b> と見込み、`:'')+(L&&L.n?`${from!=null?'そこから':'現預金に'}毎月の簡易キャッシュフロー（年÷12）を足し${X.how}、融資一覧の${useBk?'元本返済を引き、新しい借入を足して':'元本返済を引いて'}`:`${from!=null?'そこから':'現預金に'}毎月の簡易キャッシュフロー（年÷12）を足し${X.how}${bsPr>0?'、BSの1年以内返済長期借入金の1/12を毎月の返済として引いて':'て'}`);
     if(neg!=null)add(2,`${ym(neg)}ごろ資金が不足するおそれ`,`${how}計算すると、${ym(neg)}ごろに現預金がマイナスになります。${X.miss}設備投資・入金のずれは入っていない概算です。`),short=true;
@@ -991,7 +991,9 @@ function calcAlerts(P,B){const out=[],add=(lv,t,m)=>out.push({lv,t,m});let fc={}
   dot.hidden=!(nw||nc);dot.textContent=nw||nc;dot.classList.toggle('c',!nw);
   // cfy：返済の元手になる簡易キャッシュフロー（純利益＋減価償却費・年）。融資一覧で返済とくらべる
   const cfy=P.any?Math.round(cfPlan(P).cf):null;
-  try{localStorage.setItem('fin_alert_v1',JSON.stringify({w:nw,c:nc,at:Date.now(),cfy,neg:fc.neg??null,low:fc.low??null,ask:fc.ask??null}));}catch(e){}
+  try{localStorage.setItem('fin_alert_v1',JSON.stringify({w:nw,c:nc,at:Date.now(),cfy,neg:fc.neg??null,low:fc.low??null,ask:fc.ask??null,
+    // 融資一覧の「提案の検討」用：月商・今の現預金（円）、見本の数字のままか
+    ms:P.any?Math.round(P.sales*P.k/12):null,cash:B.any?Math.round(fc.now??B.g('cash')):null,smp:[['pl',PLDEF],['bs',DEF.bs]].some(([q,d])=>Object.keys(d).every(k=>String(S[q][k]??'')===String(d[k]??'')))}));}catch(e){}
 }
 
 /* ── 返済力：1年に返済に使えるお金（純利益＋減価償却費）と、今後1年の元本返済を2本の棒で比べる ── */
