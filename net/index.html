@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1a7fe8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';">
+<link rel="apple-touch-icon" href="icon.png?v=1">
+<title>ネットワーク</title>
+<script>/* hide the page until its web fonts are in, so nothing jumps when they replace the fallback font (at most 0.7 s) */
+(function(){var h=document.documentElement;h.classList.add('fw');var st=document.createElement('style');st.textContent='html.fw body{opacity:0}';document.head.appendChild(st);
+var show=function(){requestAnimationFrame(function(){h.classList.remove('fw');});};
+document.addEventListener('DOMContentLoaded',function(){void document.body.offsetHeight;
+  if(!document.fonts||!document.fonts.ready){show();return;}
+  // also fetch the font pieces for text on tabs not shown yet, so switching tabs does not jump either
+  var all=document.fonts.load?document.fonts.load('1em "Noto Sans JP"',document.body.textContent.replace(/\s+/g,'')).catch(function(){}):null;
+  Promise.race([Promise.all([document.fonts.ready,all]),new Promise(function(r){setTimeout(r,700);})]).then(show,show);});})();</script>
+<script>/* 横画面でダイナミックアイランドがある側：iPhoneを左に倒すと左、右に倒すと右。ある側だけ余白をとる
+   向きは screen.orientation（landscape-primary / 角度90 ＝ 左に倒した）、なければ window.orientation（90 / -90）で見る */
+(function(){var d=document.documentElement;function u(){var s=window.screen&&screen.orientation,o=null;
+  if(s&&typeof s.type==='string'&&/^landscape/.test(s.type))o=s.type==='landscape-primary'?'l':'r';
+  else if(s&&typeof s.type==='string')o='';
+  else if(typeof window.orientation==='number')o=window.orientation===90?'l':window.orientation===-90?'r':'';
+  d.classList.toggle('isl-l',o==='l');d.classList.toggle('isl-r',o==='r');}
+u();addEventListener('orientationchange',u);addEventListener('resize',u);try{screen.orientation.addEventListener('change',u);}catch(e){}})();</script>
+<style>
+:root{--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right);}
+html.isl-l{--sar:0px;}html.isl-r{--sal:0px;}
+@import url('../fonts/fonts.css');
+:root{--bg:#f5f7fa;--s1:#fff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;--text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;--accent:#1a7fe8;--red:#e8334a;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:14px;display:flex;flex-direction:column;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+input,select,textarea{-webkit-user-select:text;user-select:text;}
+.hdr{position:relative;flex-shrink:0;z-index:10;padding:calc(6px + env(safe-area-inset-top)) calc(10px + var(--sar)) 8px calc(14px + var(--sal));background:var(--accent);color:#fff;
+  box-shadow:0 2px 8px rgba(26,35,51,.15);display:flex;align-items:center;gap:6px;}
+.hdr::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:100vh;background:inherit;pointer-events:none;}
+.hdr-back{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:30px;height:34px;margin:0 2px 0 -8px;color:inherit;text-decoration:none;}
+.hdr-back svg{width:22px;height:22px;}
+.hdr-back{position:relative;}.hdr-back::after{content:'';position:absolute;inset:-8px -10px -8px -8px;}
+.hdr-back:active{opacity:.45;}
+.hdr-title{flex:1;min-width:0;font-size:clamp(17px,5.4vw,21px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;}
+.hb{flex-shrink:0;height:34px;min-width:38px;padding:0 8px;border:1.5px solid rgba(255,255,255,.75);border-radius:9px;background:transparent;color:#fff;
+  font:inherit;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:3px;cursor:pointer;touch-action:manipulation;}
+.hb:disabled{opacity:.4;}
+.hb svg{width:19px;height:19px;}
+.hb:active{background:rgba(255,255,255,.2);}
+.body{flex:1;min-height:0;display:flex;}
+/* 左：置く機器 */
+.pal{flex-shrink:0;width:calc(70px + var(--sal));padding:4px 4px calc(8px + env(safe-area-inset-bottom)) calc(4px + var(--sal));overflow-y:auto;-webkit-overflow-scrolling:touch;
+  background:var(--s2);border-right:1px solid var(--border);display:flex;flex-direction:column;gap:3px;}
+.pal h4{font-size:9.5px;color:var(--muted);font-weight:700;text-align:center;margin:6px 0 1px;letter-spacing:-.3px;}
+.pi{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px 4px;border:1px solid transparent;border-radius:9px;background:none;font:inherit;
+  font-size:9.5px;line-height:1.15;color:var(--text);cursor:pointer;touch-action:none;text-align:center;letter-spacing:-.4px;}
+.pi svg{width:24px;height:24px;flex-shrink:0;}
+.pi:active,.pi.on{background:#fff;border-color:var(--accent);color:var(--accent);}
+.pi.mode{background:#fff;border-color:var(--border2);font-weight:700;}
+.pi.mode.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+#wrap{position:relative;flex:1;min-width:0;background:#fff;overflow:hidden;}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;}
+#cv text{font-family:'Noto Sans JP',sans-serif;}
+/* つなぐときの案内 */
+#bar{position:absolute;left:8px;right:calc(8px + var(--sar));top:8px;display:none;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border-radius:10px;
+  background:rgba(26,127,232,.95);color:#fff;font-size:12px;box-shadow:0 2px 8px rgba(26,35,51,.2);z-index:3;}
+#bar.on{display:flex;}
+#bar select{font:inherit;font-size:14px;padding:3px 6px;border-radius:7px;border:none;color:var(--text);background:#fff;}
+#bar button{font:inherit;font-size:12px;font-weight:700;padding:4px 10px;border-radius:7px;border:none;background:#fff;color:var(--accent);margin-left:auto;}
+#legB{position:absolute;left:8px;top:8px;z-index:2;padding:6px 10px;border:1px solid var(--border2);border-radius:9px;background:rgba(255,255,255,.95);font:inherit;font-size:12px;font-weight:700;color:var(--text);}
+#legB.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+#legend{position:absolute;left:8px;top:44px;max-width:calc(100% - 16px);display:none;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none;z-index:2;}
+#legend.on{display:flex;}
+#legend span{display:flex;align-items:center;gap:4px;padding:2px 7px;border-radius:10px;background:rgba(255,255,255,.92);border:1px solid var(--border);font-size:10.5px;}
+#legend i{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+#fitB{position:absolute;right:calc(8px + var(--sar));top:8px;z-index:2;padding:6px 10px;border:1px solid var(--border2);border-radius:9px;background:rgba(255,255,255,.95);
+  font:inherit;font-size:12px;font-weight:700;color:var(--text);}
+#empty{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:min(280px,86%);text-align:center;color:var(--muted);font-size:13px;line-height:1.7;pointer-events:none;}
+/* 下：選んだものの設定 */
+#prop{position:absolute;left:6px;right:calc(6px + var(--sar));bottom:calc(6px + env(safe-area-inset-bottom));z-index:4;max-height:58%;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  background:#fff;border:1px solid var(--border2);border-radius:14px;box-shadow:0 6px 24px rgba(26,35,51,.18);padding:10px 12px 12px;display:none;}
+#prop.on{display:block;}
+#prop.top{top:46px;bottom:auto;padding:8px 10px;}   /* まとめて選ぶ：図の下側を隠さないよう上に */
+#prop.top .f{margin-bottom:0;margin-top:6px;}
+#prop .ph{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+#prop .ph b{flex:1;font-size:14px;}
+#prop .ph button{font:inherit;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px;border:1px solid var(--border2);background:#fff;color:var(--text);}
+.mb{flex:1;font:inherit;font-size:13px;font-weight:700;padding:7px 4px;border-radius:8px;border:1px solid var(--border2);background:#fff;color:var(--text);}
+.mb:disabled{opacity:.4;}.mb.del{color:var(--red);border-color:#f3b3bc;}
+#prop .ph button.del{color:var(--red);border-color:#f3b3bc;}
+.f{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+.f label{flex:0 0 5.6em;font-size:12px;color:var(--muted);}
+.f input,.f select,.f textarea{flex:1;min-width:0;font:inherit;font-size:16px;padding:5px 8px;border:1px solid var(--border2);border-radius:8px;background:var(--bg);outline:none;color:var(--text);}
+.f textarea{height:52px;resize:none;}
+.f input:focus,.f textarea:focus{border-color:var(--accent);background:#fff;}
+.cols{display:flex;gap:6px;flex-wrap:wrap;}
+.cols button{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border2);}
+.cols button.on{box-shadow:0 0 0 2px var(--text);}
+/* シート（セグメント・メニュー） */
+.mask{position:fixed;inset:0;z-index:20;background:rgba(26,35,51,.35);display:none;}
+.mask.open{display:block;}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;border-radius:16px 16px 0 0;
+  padding:14px calc(14px + var(--sar)) calc(16px + env(safe-area-inset-bottom)) calc(14px + var(--sal));max-width:640px;margin:0 auto;}
+.sheet h3{font-size:15px;margin-bottom:10px;}
+.mi{display:block;width:100%;text-align:left;padding:11px 12px;margin-bottom:6px;border:1px solid var(--border);border-radius:10px;background:var(--bg);font:inherit;font-size:14px;color:var(--text);}
+.mi small{display:block;font-size:11px;color:var(--muted);margin-top:2px;}
+.mi.del{color:var(--red);}
+.seg{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:8px;background:var(--bg);}
+.seg .f label{flex-basis:4.6em;}
+.seg .sh{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+.seg .sh i{width:14px;height:14px;border-radius:50%;}
+.seg .sh b{flex:1;font-size:13px;}
+.seg .sh button{font:inherit;font-size:12px;padding:3px 9px;border-radius:7px;border:1px solid #f3b3bc;background:#fff;color:var(--red);}
+.hint{font-size:11px;color:var(--muted);line-height:1.6;margin:2px 0 10px;}
+#ghost{position:fixed;z-index:30;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:12px;background:#fff;border:2px solid var(--accent);display:none;
+  align-items:center;justify-content:center;color:var(--accent);pointer-events:none;box-shadow:0 4px 14px rgba(26,35,51,.25);}
+#ghost svg{width:28px;height:28px;}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:rgba(26,35,51,.88);color:#fff;
+  font-size:12px;padding:7px 14px;border-radius:16px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;}
+#toast.on{opacity:1;}
+@media (orientation:landscape) and (max-height:560px){
+  .hdr{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px;}
+  .hb{height:30px;}
+  .pal{width:calc(132px + var(--sal));display:grid;grid-template-columns:1fr 1fr;align-content:start;}
+  .pal h4{grid-column:1/-1;}
+  #prop{left:auto;width:min(380px,calc(100% - 12px));max-height:calc(100% - 12px);}
+}
+</style>
+<script>/* ホーム画面に別々に追加したアイコンの警告（ポータルのアイコンとはデータの保存場所が別） */
+(function(){var KEYS=["net_v1"],NAME='ネットワーク';
+var sa=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);if(!sa)return;
+var ls;try{ls=window.localStorage;if(ls.getItem('portal_seen'))return;if(+ls.getItem('sep_hide_until')>Date.now())return;}catch(e){return;}
+document.addEventListener('DOMContentLoaded',function(){
+  var has=KEYS.some(function(k){return ls.getItem(k)!=null;}),d=document.createElement('div');
+  d.setAttribute('role','alertdialog');
+  d.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9999;background:#fff8e1;border:1px solid #e8c25a;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:13px;line-height:1.6;color:#4a3a00;max-width:560px;margin:0 auto;';
+  d.innerHTML='<b style="display:block;font-size:14px;margin-bottom:4px">⚠ このアイコンのデータは、ポータルとは別です</b>'+
+    'ホーム画面に「'+NAME+'」を単独で追加したアイコンは、データの保存場所がポータルのアイコンと分かれています。ここで入れたデータはポータルから開いた'+NAME+'には出ず、<b>このアイコンを削除するとデータも消えます</b>。ふだんはポータルのアイコンから使うのがおすすめです。'+
+    (KEYS.length?(has?'<br>このアイコンのデータをポータルへ移すには「データを保存」→ ポータルの「ファイルから復元」を使ってください。':''):'<br>このアプリのデータは一括保存の対象外です。移す場合は、アプリ内の保存機能（ファイルに書き出し）を使ってください。')+
+    '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">'+
+    (KEYS.length&&has?'<button type="button" data-a="save" style="font:inherit;font-weight:700;border:none;border-radius:9px;padding:8px 12px;background:#1a7fe8;color:#fff">データを保存</button>':'')+
+    '<button type="button" data-a="close" style="font:inherit;font-weight:700;border:1px solid #d9c27a;border-radius:9px;padding:8px 12px;background:#fff;color:#4a3a00">あとで（2週間）</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('[data-a=close]').onclick=function(){try{ls.setItem('sep_hide_until',String(Date.now()+14*864e5));}catch(e){}d.remove();};
+  var sv=d.querySelector('[data-a=save]');if(sv)sv.onclick=function(){
+    var pw=prompt('ファイルを開くときのパスワード（8文字以上）。空にすると暗号化しません。','');if(pw==null)return;
+    if(pw&&pw.length<8){alert('パスワードは8文字以上にしてください。');return;}
+    if(pw&&prompt('確認のため、もう一度入れてください。','')!==pw){alert('パスワードが一致しません。');return;}
+    if(!pw&&!confirm('パスワードなしで保存すると、ファイルを開いた人は誰でも中身を読めます。よろしいですか？'))return;
+    var data={};KEYS.forEach(function(k){var v=ls.getItem(k);if(v!=null)data[k]=v;});
+    var t=new Date(),p2=function(n){return String(n).padStart(2,'0');},name=NAME+'_'+t.getFullYear()+p2(t.getMonth()+1)+p2(t.getDate())+'.json';
+    var out={type:'portal-backup',v:2,saved:t.toISOString()},enc=new TextEncoder();
+    var b64=function(u){var s='',a=new Uint8Array(u);for(var i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s);};
+    // gzip で圧縮してから暗号化（圧縮できないブラウザでは今までどおり）
+    var js=JSON.stringify(data),gz=window.CompressionStream?new Response(new Blob([js]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function(b){return new Uint8Array(b);},function(){return null;}):Promise.resolve(null);
+    var make=gz.then(function(z){if(z)out.v=3;var plain=z||enc.encode(js);
+      if(!pw){if(z)out.gz=b64(z);else out.data=data;return;}
+      var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),I=600000;
+      return crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:salt,iterations:I},k,{name:'AES-GCM',length:256},false,['encrypt']);})
+        .then(function(key){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,plain);})
+        .then(function(ct){out.enc={alg:'AES-256-GCM',kdf:'PBKDF2-SHA256',iter:I,salt:b64(salt),iv:b64(iv),ct:b64(ct)};if(z)out.enc.z='gzip';});});
+    make.then(function(){var f=new File([JSON.stringify(out)],name,{type:'application/json'});
+      var give=function(){if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:name});
+        var u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},1000);return Promise.resolve();};
+      give().catch(function(e){if(e&&e.name==='AbortError')return;if(confirm('ファイルの準備ができました。「OK」で保存先を選びます。'))give().catch(function(){});});
+    },function(){alert('保存できませんでした。');});};
+});})();</script>
+</head>
+<body>
+<div class="hdr">
+  <a class="hdr-back" href="../" aria-label="ポータルへ戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><script>/* show the back-to-portal button only when this page was reached from the portal (in this tab) */(function(){var b=document.currentScript.previousElementSibling,ok=false;try{var u=new URL(document.referrer);ok=u.origin===location.origin&&(u.pathname==='/'||u.pathname==='/index.html');}catch(e){}try{if(ok)sessionStorage.setItem('fromPortal','1');ok=ok||sessionStorage.getItem('fromPortal')==='1';}catch(e){}if(!ok)b.style.display='none';
+/* ポータルから来てページ内で移動していなければ、ブラウザの「戻る」で戻る（ポータルを読み込み直さないので一瞬で出る） */
+var back=false;try{var r=new URL(document.referrer);back=r.origin===location.origin&&/^\/(index\.html)?$/.test(r.pathname)&&history.length>1;}catch(e){}var len=history.length,url=location.href;document.addEventListener('touchstart',function(){},{passive:true});
+b.addEventListener('click',function(e){if(b.getAttribute('href')!=='../')return;if(back&&history.length===len&&location.href===url){e.preventDefault();b.style.opacity='.45';history.back();}});})();</script>
+  <div class="hdr-title">ネットワーク</div>
+  <button class="hb" id="undoB" type="button" aria-label="元に戻す" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+  <button class="hb" id="redoB" type="button" aria-label="やり直し" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+  <button class="hb" id="segB" type="button">セグメント</button>
+  <button class="hb" id="menuB" type="button" aria-label="メニュー"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>
+</div>
+<div class="body">
+  <div class="pal" id="pal"></div>
+  <div id="wrap">
+    <svg id="cv" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="bar"><span>線：</span><select id="ltSel"></select><span id="barT">つなぐ機器を2つ順にタップ</span><button id="barX" type="button">終わる</button></div>
+    <button id="fitB" type="button">全体表示</button><button id="legB" type="button" hidden>凡例</button>
+    <div id="legend"></div>
+    <div id="empty">左の機器をタップするか、図の中へ引っぱって置きます。<br>「つなぐ」で機器どうしを線で結びます。</div>
+    <div id="prop"></div>
+  </div>
+</div>
+<div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+<div id="ghost"></div>
+<div id="toast"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const KEY='net_v1';
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SVGI=(d,extra='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}${extra}</svg>`;
+/* ── 機器の種類（c: 色、g: パレットの見出し） ── */
+const KINDS=[
+  {k:'inet',n:'インターネット',g:'回線',c:'#5b6b82',i:'<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.4 4.3 4.3 0 0 0 7 18z"/>'},
+  {k:'onu',n:'ONU・モデム',g:'回線',c:'#5b6b82',i:'<rect x="3" y="8" width="18" height="9" rx="2"/><path d="M7 12.5h.01M10.5 12.5h.01M14 12.5h3"/><path d="M8 8l-1-3M16 8l1-3"/>'},
+  {k:'router',n:'ルーター',g:'中心',c:'#1a7fe8',i:'<rect x="3" y="12" width="18" height="7" rx="2"/><path d="M7 15.5h.01M10.5 15.5h.01M14 15.5h3"/><path d="M8 12L6 6M16 12l2-6"/>'},
+  {k:'utm',n:'UTM・FW',g:'中心',c:'#e03131',i:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'},
+  {k:'l3',n:'L3スイッチ',g:'中心',c:'#1a7fe8',i:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M5.5 12h2M9.5 12h2M13.5 12h2"/><text x="19" y="13.6" font-size="5" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">L3</text>'},
+  {k:'sw',n:'スイッチ',g:'中心',c:'#1a7fe8',i:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M5.5 12h2M9.5 12h2M13.5 12h2M17.5 12h.01"/>'},
+  {k:'hub',n:'HUB',g:'中心',c:'#3b8fd9',i:'<rect x="3" y="9" width="18" height="6" rx="1.5"/><path d="M6.5 12h.01M9.5 12h.01M12.5 12h.01M15.5 12h.01M18 12h.01"/>'},
+  {k:'ap',n:'Wi-Fi AP',g:'無線',c:'#8b5cf6',i:'<path d="M12 19h.01"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/><path d="M5 12a10 10 0 0 1 14 0"/><path d="M2 8.5a15 15 0 0 1 20 0"/>'},
+  {k:'mesh',n:'メッシュWi-Fi',g:'無線',c:'#8b5cf6',i:'<circle cx="12" cy="5" r="2.3"/><circle cx="5" cy="18" r="2.3"/><circle cx="19" cy="18" r="2.3"/><path d="M10.8 7l-4.6 8.9M13.2 7l4.6 8.9M7.3 18h9.4" stroke-dasharray="2 1.6"/>'},
+  {k:'pc',n:'PC',g:'端末',c:'#2b9a3e',i:'<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>'},
+  {k:'note',n:'ノートPC',g:'端末',c:'#2b9a3e',i:'<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2 19h20l-2-4H4z"/>'},
+  {k:'mobile',n:'スマホ・タブレット',g:'端末',c:'#2b9a3e',i:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>'},
+  {k:'phone',n:'IP電話',g:'端末',c:'#2b9a3e',i:'<path d="M5 4h3.5l2 5-2.4 1.5a11 11 0 0 0 5.4 5.4L15 13.5l5 2V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'},
+  {k:'server',n:'サーバー',g:'機器',c:'#d97706',i:'<rect x="4" y="3" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 6.5h.01M8 16.5h.01M12 6.5h5M12 16.5h5"/>'},
+  {k:'nas',n:'NAS',g:'機器',c:'#d97706',i:'<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6M9 10.5h6M9 14h6M12 18h.01"/>'},
+  {k:'printer',n:'プリンター・複合機',g:'機器',c:'#d97706',i:'<path d="M6 9V3h12v6"/><path d="M6 17H4v-7h16v7h-2"/><rect x="6" y="14" width="12" height="7"/>'},
+  {k:'tv',n:'テレビ',g:'家庭',c:'#0e9e8a',i:'<rect x="2.5" y="5" width="19" height="12" rx="1.5"/><path d="M8 21h8M12 17v4"/><path d="M9 2l3 3 3-3"/>'},
+  {k:'game',n:'ゲーム機',g:'家庭',c:'#0e9e8a',i:'<path d="M7 8h10a5 5 0 0 1 4.6 6.9l-.6 1.6a2.4 2.4 0 0 1-4 .7L15 15H9l-2 2.2a2.4 2.4 0 0 1-4-.7l-.6-1.6A5 5 0 0 1 7 8z"/><path d="M7 10.5v3M5.5 12h3"/><path d="M15.5 11h.01M17.5 13h.01"/>'},
+  {k:'hhub',n:'ホームハブ・スマートスピーカー',g:'家庭',c:'#0e9e8a',i:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20l2-4h6l2 4z"/><path d="M9.5 10a3.5 3.5 0 0 1 5 0M11 11.8a1.4 1.4 0 0 1 2 0"/>'},
+  {k:'stb',n:'ストリーミング端末・レコーダー',g:'家庭',c:'#0e9e8a',i:'<rect x="3" y="9" width="18" height="7" rx="1.5"/><path d="M7 12.5h.01M15 12.5h3"/><path d="M10 6l2 2 2-2"/><path d="M6 19h12"/>'},
+  {k:'smart',n:'スマート家電',g:'家庭',c:'#0e9e8a',i:'<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M12 13.5v4"/><path d="M9.6 12.8a3.5 3.5 0 0 0 4.8 0"/>'},
+  {k:'ext',n:'Wi-Fi中継器',g:'無線',c:'#8b5cf6',i:'<rect x="7" y="11" width="10" height="10" rx="2"/><path d="M12 17.5h.01"/><path d="M9 8a4.2 4.2 0 0 1 6 0"/><path d="M6.5 5.5a8 8 0 0 1 11 0"/>'},
+  {k:'cam',n:'カメラ',g:'機器',c:'#d97706',i:'<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 10.5l6-3v9l-6-3"/>'},
+  {k:'other',n:'その他',g:'機器',c:'#7a90a8',i:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/>'},
+];
+const kindOf=k=>KINDS.find(x=>x.k===k)||KINDS[KINDS.length-1];
+/* ── 線の種類 ── */
+const LTS=[
+  {k:'cat5e',n:'LAN Cat5e',c:'#4a5568',w:2,d:''},
+  {k:'cat6',n:'LAN Cat6',c:'#1a2333',w:2.6,d:''},
+  {k:'cat6a',n:'LAN Cat6A',c:'#0b5394',w:3.2,d:''},
+  {k:'fiber',n:'光ファイバー',c:'#f08a24',w:3.2,d:''},
+  {k:'poe',n:'PoE（給電あり）',c:'#2b9a3e',w:2.8,d:''},
+  {k:'wifi',n:'Wi-Fi（無線）',c:'#8b5cf6',w:2.2,d:'6 5'},
+  {k:'mesh',n:'メッシュ（無線中継）',c:'#c026d3',w:2.6,d:'2 5'},
+  {k:'vpn',n:'VPN',c:'#e03131',w:2.4,d:'10 4 2 4'},
+];
+const ltOf=k=>LTS.find(x=>x.k===k)||LTS[1];
+const GCOL=['#1a7fe8','#2b9a3e','#f08a24','#8b5cf6','#e03131','#0e9e8a','#7a90a8','#d97706'];
+/* ── 保存 ── */
+const blank=()=>({nodes:[],links:[],groups:[],segs:[],view:{x:0,y:0,s:1},lt:'cat6',seq:1});
+let S;try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}
+if(!S||typeof S!=='object'||!Array.isArray(S.nodes))S=blank();
+S={...blank(),...S};
+// 読み込んだデータは画面に出す前に形をそろえる（復元したファイルの中身が細工されていても、HTMLとして動かないように）
+(function(){const ID=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(v),N=(v,d)=>typeof v==='number'&&isFinite(v)?v:d,T=v=>v==null?'':String(v),
+    L=a=>(Array.isArray(a)?a:[]).filter(o=>o&&typeof o==='object'&&ID(o.id)),C=(c,i)=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:GCOL[i%GCOL.length],R=v=>ID(v)?v:'';
+  S.nodes=L(S.nodes).map(n=>({...n,k:T(n.k),x:N(n.x,0),y:N(n.y,0),name:T(n.name),ip:T(n.ip),note:T(n.note),seg:R(n.seg)}));
+  S.links=L(S.links).filter(l=>ID(l.a)&&ID(l.b)).map(l=>({...l,t:T(l.t),label:T(l.label),seg:R(l.seg),r:l.r==='s'?'s':''}));
+  S.groups=L(S.groups).map((g,i)=>({...g,x:N(g.x,0),y:N(g.y,0),w:Math.max(100,N(g.w,260)),h:Math.max(70,N(g.h,180)),name:T(g.name),c:C(g.c,i)}));
+  S.segs=L(S.segs).map((s,i)=>({...s,name:T(s.name),vlan:T(s.vlan),cidr:T(s.cidr),c:C(s.c,i)}));
+  const v=S.view&&typeof S.view==='object'?S.view:{};S.view={x:N(v.x,0),y:N(v.y,0),s:Math.min(4,Math.max(.05,N(v.s,1)))};
+  if(!LTS.some(t=>t.k===S.lt))S.lt='cat6';if(!Number.isSafeInteger(S.seq)||S.seq<1)S.seq=Date.now();})();
+const uid=()=>'i'+(S.seq++).toString(36);
+let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('保存する容量が足りません');}},150);};
+/* 元に戻す・やり直し */
+const UNDO=[],REDO=[];
+const snap=()=>JSON.stringify({nodes:S.nodes,links:S.links,groups:S.groups,segs:S.segs});
+function snapshot(){UNDO.push(snap());if(UNDO.length>60)UNDO.shift();REDO.length=0;updUndo();}
+function restore(j){const o=JSON.parse(j);Object.assign(S,o);sel=null;
+  [...MS].forEach(id=>{if(!nodeOf(id))MS.delete(id);});[...MG].forEach(id=>{if(!S.groups.some(g=>g.id===id))MG.delete(id);});$('prop').dataset.sel='';save();render();}
+function updUndo(){$('undoB').disabled=!UNDO.length;$('redoB').disabled=!REDO.length;}
+$('undoB').onclick=()=>{if(!UNDO.length)return;REDO.push(snap());restore(UNDO.pop());updUndo();};
+$('redoB').onclick=()=>{if(!REDO.length)return;UNDO.push(snap());restore(REDO.pop());updUndo();};
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800);}
+/* ── 表示 ── */
+const cv=$('cv');
+let sel=null;            // {t:'n'|'l'|'g', id}
+let mode='sel';          // sel | link
+let linkFrom=null;       // つなぐ：1つ目の機器
+const MS=new Set(),MG=new Set();   // まとめて選ぶ：選んだ機器・部屋
+let band=null;           // まとめて選ぶ：引っぱって囲む四角（図の座標）
+const NW=58;             // 機器の枠の大きさ
+const segOf=id=>S.segs.find(s=>s.id===id);
+const nodeOf=id=>S.nodes.find(n=>n.id===id);
+function toW(sx,sy){const r=cv.getBoundingClientRect(),v=S.view;return {x:(sx-r.left-v.x)/v.s,y:(sy-r.top-v.y)/v.s};}
+function render(){
+  const v=S.view;let h=`<defs><pattern id="gp" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#eef1f6" stroke-width="1"/></pattern></defs>`;
+  h+=`<rect x="-100000" y="-100000" width="200000" height="200000" fill="url(#gp)" data-bg="1"/>`;
+  h+=`<g transform="translate(${v.x} ${v.y}) scale(${v.s})">`;
+  // 部屋・グループ
+  S.groups.forEach(g=>{const on=sel&&sel.t==='g'&&sel.id===g.id||MG.has(g.id);
+    // 枠の線と名札だけがつかめる（中の何もない所は図を動かせる）
+    h+=`<g data-g="${g.id}"><rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="12" fill="${g.c}12" stroke="${g.c}" stroke-width="${on?3:1.6}" stroke-dasharray="${on?'':'7 4'}" pointer-events="none"/>`+
+      `<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="12" fill="none" stroke="transparent" stroke-width="${Math.max(16,18/v.s)}" pointer-events="stroke"/>`+
+      `<rect x="${g.x}" y="${g.y}" width="${Math.min(g.w,Math.max(60,String(g.name).length*13+18))}" height="24" rx="8" fill="${g.c}"/>`+
+      `<text x="${g.x+9}" y="${g.y+16.5}" font-size="13" font-weight="700" fill="#fff">${esc(g.name)}</text></g>`;
+    if(on)h+=`<rect data-gr="${g.id}" x="${g.x+g.w-14}" y="${g.y+g.h-14}" width="24" height="24" rx="6" fill="#fff" stroke="${g.c}" stroke-width="2.5"/><path d="M${g.x+g.w-6} ${g.y+g.h+4}l8-8M${g.x+g.w+0} ${g.y+g.h+4}l4-4" stroke="${g.c}" stroke-width="2" pointer-events="none"/>`;});
+  // 線（セグメントがあれば下に色の帯）
+  // 線：直交（縦→横→縦／横→縦→横）が基本。ほかの線と交わる所は、後から描く線が半円で飛び越える
+  const R=[];S.links.forEach(l=>{const a=nodeOf(l.a),b=nodeOf(l.b);if(a&&b)R.push({l,pts:route(l,a,b)});});
+  const segs=[];R.forEach((q,i)=>{for(let k=0;k<q.pts.length-1;k++)segs.push({i,p:q.pts[k],q:q.pts[k+1]});});
+  R.forEach((q,i)=>{const l=q.l,t=ltOf(l.t),sg=segOf(l.seg),on=sel&&sel.t==='l'&&sel.id===l.id;
+    const plain=polyD(q.pts),hop=hopD(q.pts,segs.filter(s=>s.i<i));q.hopped=hopD.any;
+    const lw=`stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+    if(on)h+=`<path d="${plain}" stroke="#1a7fe8" stroke-opacity=".35" stroke-width="${t.w+10}" ${lw}/>`;
+    if(sg)h+=`<path d="${hop}" stroke="${sg.c}" stroke-opacity=".3" stroke-width="${t.w+7}" ${lw}/>`;
+    h+=`<path d="${hop}" stroke="#fff" stroke-width="${t.w+3}" ${lw} stroke-opacity="${q.hopped?1:0}"/>`;
+    h+=`<path d="${hop}" stroke="${t.c}" stroke-width="${t.w}" stroke-dasharray="${t.d}" ${lw}/>`;
+    if(l.label){const m=labelAt(q.pts);h+=`<text x="${m.x+7}" y="${m.y-6}" font-size="10.5" text-anchor="start" fill="${t.c}" stroke="#fff" stroke-width="3.5" paint-order="stroke" font-weight="700">${esc(l.label)}</text>`;}
+    h+=`<path data-l="${l.id}" d="${plain}" stroke="transparent" stroke-width="${Math.max(18,22/v.s)}" fill="none"/>`;
+    q.hopped=false;});
+  // 機器
+  S.nodes.forEach(n=>{const k=kindOf(n.k),sg=segOf(n.seg),on=sel&&sel.t==='n'&&sel.id===n.id||MS.has(n.id),from=linkFrom===n.id,x=n.x-NW/2,y=n.y-NW/2;
+    h+=`<g data-n="${n.id}">`;
+    if(sg)h+=`<rect x="${x-5}" y="${y-5}" width="${NW+10}" height="${NW+10}" rx="16" fill="${sg.c}" fill-opacity=".22" stroke="${sg.c}" stroke-width="2"/>`;
+    h+=`<rect x="${x}" y="${y}" width="${NW}" height="${NW}" rx="13" fill="#fff" stroke="${on||from?'#1a7fe8':'#c8d0de'}" stroke-width="${on||from?3:1.5}"/>`;
+    h+=`<g transform="translate(${n.x-19} ${n.y-19}) scale(1.6)" color="${k.c}" style="color:${k.c}">${SVGI(k.i).replace('<svg ','<svg width="24" height="24" ')}</g>`;
+    const nm=n.name||'',ip=n.ip||'';
+    if(nm)h+=`<text x="${n.x}" y="${y+NW+15}" font-size="12.5" text-anchor="middle" font-weight="700" fill="#1a2333" stroke="#fff" stroke-width="3.5" paint-order="stroke">${esc(nm)}</text>`;
+    if(ip)h+=`<text x="${n.x}" y="${y+NW+(nm?29:15)}" font-size="10.5" text-anchor="middle" fill="#5b6b82" stroke="#fff" stroke-width="3.5" paint-order="stroke">${esc(ip)}</text>`;
+    if(sg)h+=`<g><rect x="${x+NW-12}" y="${y-11}" width="${Math.max(24,String(sg.vlan?'V'+sg.vlan:sg.name).length*6.6+10)}" height="16" rx="8" fill="${sg.c}"/><text x="${x+NW-7}" y="${y+0.6}" font-size="10" fill="#fff" font-weight="700">${esc(sg.vlan?'V'+sg.vlan:sg.name)}</text></g>`;
+    if(MS.has(n.id))h+=`<circle cx="${x+4}" cy="${y+4}" r="9" fill="#1a7fe8"/><path d="M${x} ${y+4}l3 3 5-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    h+=`</g>`;});
+  if(band){const x1=Math.min(band.x0,band.x1),y1=Math.min(band.y0,band.y1);h+=`<rect x="${x1}" y="${y1}" width="${Math.abs(band.x1-band.x0)}" height="${Math.abs(band.y1-band.y0)}" fill="#1a7fe8" fill-opacity=".08" stroke="#1a7fe8" stroke-width="${1.5/v.s}" stroke-dasharray="${6/v.s} ${4/v.s}"/>`;}
+  h+=`</g>`;
+  cv.innerHTML=h;
+  $('empty').style.display=S.nodes.length||S.groups.length?'none':'';
+  const used=LTS.filter(t=>S.links.some(l=>l.t===t.k));
+  $('legB').hidden=!(used.length||S.segs.length);$('legend').classList.toggle('on',!!S.legend&&!$('legB').hidden);$('legB').classList.toggle('on',!!S.legend);
+  $('legend').innerHTML=used.map(t=>`<span><svg width="22" height="8"><line x1="1" y1="4" x2="21" y2="4" stroke="${t.c}" stroke-width="${t.w}" stroke-dasharray="${t.d}"/></svg>${t.n}</span>`).join('')+S.segs.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.name)}${s.vlan?` VLAN${esc(s.vlan)}`:''}${s.cidr?` ${esc(s.cidr)}`:''}</span>`).join('');
+  prop();
+}
+/* ── 左のパレット ── */
+function buildPal(){
+  let h=`<button class="pi mode${mode==='link'?' on':''}" data-m="link" type="button">${SVGI('<circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 12h9"/>')}つなぐ</button>`+
+    `<button class="pi mode${mode==='multi'?' on':''}" data-m="multi" type="button">${SVGI('<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.5"/><path d="M8 12l3 3 5-6"/>')}まとめて選ぶ</button>`+
+    `<button class="pi mode" data-m="group" type="button">${SVGI('<rect x="3" y="4" width="18" height="16" rx="3" stroke-dasharray="3 2.5"/><path d="M3 9h7"/>')}部屋・グループ</button>`;
+  let g0='';const GO=['回線','中心','無線','端末','家庭','機器'];[...KINDS].sort((x,y)=>GO.indexOf(x.g)-GO.indexOf(y.g)).forEach(k=>{if(k.g!==g0){h+=`<h4>${k.g}</h4>`;g0=k.g;}h+=`<button class="pi" data-k="${k.k}" type="button" style="color:${k.c}">${SVGI(k.i)}<span style="color:var(--text)">${k.n}</span></button>`;});
+  $('pal').innerHTML=h;
+  $('pal').querySelectorAll('.pi[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='link'||m==='multi')setMode(mode===m?'sel':m);else addGroup();});
+  $('pal').querySelectorAll('.pi[data-k]').forEach(palDrag);
+}
+// パレットの機器：タップで図の真ん中あたりに置く／図の中へ引っぱるとその場所に置く
+function palDrag(b){
+  b.addEventListener('pointerdown',e=>{const k=b.dataset.k,x0=e.clientX,y0=e.clientY,pal=$('pal'),st0=pal.scrollTop;let drag=false,scroll=false;
+    const gh=$('ghost');gh.innerHTML=SVGI(kindOf(k).i);gh.style.color=kindOf(k).c;
+    const mv=ev=>{if(ev.pointerId!==e.pointerId)return;const dx=ev.clientX-x0,dy=ev.clientY-y0;
+      if(!drag&&!scroll){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy))drag=true;else if(Math.abs(dy)>8)scroll=true;}
+      if(scroll){pal.scrollTop=st0-dy;return;}
+      if(drag){gh.style.display='flex';gh.style.left=ev.clientX+'px';gh.style.top=ev.clientY+'px';}};
+    const up=ev=>{if(ev.pointerId!==e.pointerId)return;removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);gh.style.display='none';
+      if(scroll||ev.type==='pointercancel')return;
+      const r=$('wrap').getBoundingClientRect();
+      if(drag){if(ev.clientX>r.left&&ev.clientX<r.right&&ev.clientY>r.top&&ev.clientY<r.bottom){const p=toW(ev.clientX,ev.clientY);addNode(k,p.x,p.y);}return;}
+      // tap: the middle of the view, a little apart from the last one placed there
+      const c=toW(r.left+r.width/2,r.top+r.height*0.42),n=S.nodes.filter(q=>Math.abs(q.x-c.x)<80&&Math.abs(q.y-c.y)<200).length;
+      addNode(k,c.x+(n%4)*20-30,c.y+Math.floor(n/4)*20+(n%4)*20-30);};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);});
+}
+const snapG=v=>Math.round(v/10)*10;
+/* 線の通り道：直交なら、縦に離れているときは 縦→横→縦、横に離れているときは 横→縦→横（中間で折れる）。l.r==='s' は直線 */
+// 曲げる位置は真ん中から始めて、ほかの機器（名前の所も含む）にかからない所へずらす。だめなら向きを変える
+function route(l,a,b){const dx=b.x-a.x,dy=b.y-a.y;
+  if(l.r==='s'||Math.abs(dx)<1||Math.abs(dy)<1)return [{x:a.x,y:a.y},{x:b.x,y:b.y}];
+  const boxes=S.nodes.filter(n=>n!==a&&n!==b).map(n=>({x1:n.x-NW/2-4,x2:n.x+NW/2+4,y1:n.y-NW/2-4,y2:n.y+NW/2+(n.name||n.ip?(n.ip&&n.name?34:22):4)}));
+  const hit=pts=>{for(let k=0;k<pts.length-1;k++){const p=pts[k],q=pts[k+1],x1=Math.min(p.x,q.x),x2=Math.max(p.x,q.x),y1=Math.min(p.y,q.y),y2=Math.max(p.y,q.y);
+    if(boxes.some(o=>x1<o.x2&&x2>o.x1&&y1<o.y2&&y2>o.y1))return true;}return false;};
+  const vhv=m=>[{x:a.x,y:a.y},{x:a.x,y:m},{x:b.x,y:m},{x:b.x,y:b.y}],hvh=m=>[{x:a.x,y:a.y},{x:m,y:a.y},{x:m,y:b.y},{x:b.x,y:b.y}];
+  const tryAll=(f,c,lo,hi)=>{const c0=snapG(c);for(let s=0;s<=Math.abs(hi-lo);s+=10)for(const m of s?[c0-s,c0+s]:[c0]){if(m<=lo||m>=hi)continue;const pts=f(m);if(!hit(pts))return pts;}return null;};
+  const vfirst=Math.abs(dy)>=Math.abs(dx);
+  const A=()=>tryAll(vhv,a.y+dy/2,Math.min(a.y,b.y),Math.max(a.y,b.y)),B=()=>tryAll(hvh,a.x+dx/2,Math.min(a.x,b.x),Math.max(a.x,b.x));
+  return (vfirst?A()||B():B()||A())||(vfirst?vhv(snapG(a.y+dy/2)):hvh(snapG(a.x+dx/2)));}
+const polyD=pts=>hopD(pts,[]);
+// 2本の線分の交点（端どうしが触れているだけのものは除く）：自分の線分上の位置 t（0〜1）
+function cross(p,q,a,b){const rx=q.x-p.x,ry=q.y-p.y,sx=b.x-a.x,sy=b.y-a.y,den=rx*sy-ry*sx;if(Math.abs(den)<1e-9)return null;
+  const t=((a.x-p.x)*sy-(a.y-p.y)*sx)/den,u=((a.x-p.x)*ry-(a.y-p.y)*rx)/den;return t>0&&t<1&&u>0.001&&u<0.999?t:null;}
+const HOP=7,RC=12;   // 飛び越える半円の半径、曲がり角の丸み（どの角も同じ。短い線分では入る分だけ）
+function hopD(pts,others){let d=`M${pts[0].x} ${pts[0].y}`,any=false;const n=pts.length,len=k=>Math.hypot(pts[k+1].x-pts[k].x,pts[k+1].y-pts[k].y);
+  const rad=pts.map((_,k)=>k>0&&k<n-1?Math.min(RC,len(k-1)/2,len(k)/2):0);
+  for(let k=0;k<n-1;k++){const p=pts[k],q=pts[k+1],L=len(k);if(L<1e-6)continue;
+    const ux=(q.x-p.x)/L,uy=(q.y-p.y)/L,s0=rad[k],s1=rad[k+1];
+    // 角の丸みの所と端の近く（機器の枠の中）、近すぎる交点は飛ばさない
+    let ts=others.map(s=>cross(p,q,s.p,s.q)).filter(x=>x!=null).map(x=>x*L).filter(x=>x>s0+HOP+2&&x<L-s1-HOP-2).sort((a,b)=>a-b);
+    ts=ts.filter((x,i)=>!i||x-ts[i-1]>HOP*2+2);
+    // 飛び越える向き：横の線は上へ、縦の線は右へ（なるべく）
+    const sw=Math.abs(ux)>=Math.abs(uy)?(ux>0?1:0):(uy>0?0:1);
+    ts.forEach(x=>{any=true;d+=`L${p.x+ux*(x-HOP)} ${p.y+uy*(x-HOP)}A${HOP} ${HOP} 0 0 ${sw} ${p.x+ux*(x+HOP)} ${p.y+uy*(x+HOP)}`;});
+    d+=`L${q.x-ux*s1} ${q.y-uy*s1}`;
+    if(s1>0){const r=pts[k+2],L2=len(k+1);d+=`Q${q.x} ${q.y} ${q.x+(r.x-q.x)/L2*s1} ${q.y+(r.y-q.y)/L2*s1}`;}}
+  hopD.any=any;return d;}
+// ラベルの位置：いちばん長い線分の真ん中
+function labelAt(pts){let best=null,bl=-1;for(let k=0;k<pts.length-1;k++){const L=Math.hypot(pts[k+1].x-pts[k].x,pts[k+1].y-pts[k].y);if(L>bl){bl=L;best={x:(pts[k].x+pts[k+1].x)/2,y:(pts[k].y+pts[k+1].y)/2};}}return best;}
+function addNode(k,x,y){snapshot();const cnt=S.nodes.filter(n=>n.k===k).length+1,kd=kindOf(k);
+  const n={id:uid(),k,x:snapG(x),y:snapG(y),name:(k==='inet'?'インターネット':kd.n.split('・')[0]+(cnt>1?cnt:'')),ip:'',note:'',seg:''};
+  S.nodes.push(n);if(mode==='link')setMode('sel');sel={t:'n',id:n.id};save();render();}
+function addGroup(){snapshot();const r=$('wrap').getBoundingClientRect(),c=toW(r.left+r.width/2,r.top+r.height*0.42),n=S.groups.length+1;
+  const g={id:uid(),x:snapG(c.x-130),y:snapG(c.y-90),w:260,h:180,name:'部屋'+n,c:GCOL[(n-1)%GCOL.length]};
+  S.groups.push(g);if(mode==='link')setMode('sel');sel={t:'g',id:g.id};save();render();}
+function setMode(m){mode=m;linkFrom=null;if(m!=='sel')sel=null;if(m!=='multi'){MS.clear();MG.clear();band=null;}
+  $('bar').classList.toggle('on',m==='link');$('prop').dataset.sel='';
+  $('barT').textContent='つなぐ機器を2つ順にタップ';buildPal();render();}
+$('ltSel').innerHTML=LTS.map(t=>`<option value="${t.k}">${t.n}</option>`).join('');$('ltSel').value=S.lt;
+$('ltSel').onchange=()=>{S.lt=$('ltSel').value;save();};
+$('barX').onclick=()=>setMode('sel');
+/* ── 図の操作：1本指（機器・部屋を動かす／何もない所で図を動かす）、2本指（拡大縮小） ── */
+const ptrs=new Map();let act=null,pinch=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){act=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),c:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},v:{...S.view}};return;}
+  if(ptrs.size>2)return;
+  const t=e.target,el=t.closest('[data-n],[data-l],[data-g],[data-gr]');
+  act={x0:e.clientX,y0:e.clientY,moved:false,v0:{...S.view},snapped:false};
+  if(el&&el.dataset.gr!==undefined&&el.dataset.gr){const g=S.groups.find(q=>q.id===el.dataset.gr);act.t='gr';act.g=g;act.o={w:g.w,h:g.h};}
+  else if(mode==='multi'){const n=el&&el.dataset.n?nodeOf(el.dataset.n):null,g=el&&el.dataset.g?S.groups.find(q=>q.id===el.dataset.g):null;
+    if(n&&(MS.has(n.id)||!MS.size&&!MG.size)||g&&MG.has(g.id)){act.t='mm';act.hit=n||g;act.isG=!!g;}   // 選んだものを引っぱる：まとめて動かす
+    else if(n||g){act.t='mt';act.hit=n||g;act.isG=!!g;}    // 選んでいないもの：タップで選ぶ（引っぱると囲む）
+    else act.t='band';}
+  else if(el&&el.dataset.n){const n=nodeOf(el.dataset.n);act.t='n';act.n=n;act.o={x:n.x,y:n.y};}
+  else if(el&&el.dataset.l){act.t='l';act.id=el.dataset.l;}
+  else if(el&&el.dataset.g){const g=S.groups.find(q=>q.id===el.dataset.g);act.t='g';act.g=g;act.o={x:g.x,y:g.y};
+    // 部屋を動かすときは、中にある機器も一緒に
+    act.inside=S.nodes.filter(n=>n.x>g.x&&n.x<g.x+g.w&&n.y>g.y&&n.y<g.y+g.h).map(n=>({n,x:n.x,y:n.y}));}
+  else act.t='bg';});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),c={x:(a.x+b.x)/2,y:(a.y+b.y)/2},r=cv.getBoundingClientRect();
+    const s=Math.min(4,Math.max(.2,pinch.v.s*d/pinch.d)),wx=(pinch.c.x-r.left-pinch.v.x)/pinch.v.s,wy=(pinch.c.y-r.top-pinch.v.y)/pinch.v.s;
+    S.view={s,x:c.x-r.left-wx*s,y:c.y-r.top-wy*s};render();return;}
+  if(!act)return;const dx=e.clientX-act.x0,dy=e.clientY-act.y0;
+  if(!act.moved&&Math.hypot(dx,dy)<6)return;act.moved=true;const s=S.view.s;
+  if(act.t==='bg'||act.t==='l'){S.view={...act.v0,x:act.v0.x+dx,y:act.v0.y+dy};render();return;}
+  if(act.t==='band'||act.t==='mt'){const p0=toW(act.x0,act.y0),p1=toW(e.clientX,e.clientY);band={x0:p0.x,y0:p0.y,x1:p1.x,y1:p1.y};render();return;}
+  if(act.t==='mm'){if(!act.list){if(!MS.size&&!MG.size&&!act.isG)MS.add(act.hit.id);
+      // 動かすもの：選んだ機器と、選んだ部屋（とその中の機器）
+      const gs=S.groups.filter(g=>MG.has(g.id)),ns=new Set(S.nodes.filter(n=>MS.has(n.id)));
+      gs.forEach(g=>S.nodes.forEach(n=>{if(n.x>g.x&&n.x<g.x+g.w&&n.y>g.y&&n.y<g.y+g.h)ns.add(n);}));
+      act.list=[...ns].map(n=>({o:n,x:n.x,y:n.y})).concat(gs.map(g=>({o:g,x:g.x,y:g.y})));snapshot();}
+    const ddx=snapG(dx/s),ddy=snapG(dy/s);act.list.forEach(q=>{q.o.x=q.x+ddx;q.o.y=q.y+ddy;});render();return;}
+  if(!act.snapped){snapshot();act.snapped=true;}
+  if(act.t==='n'){act.n.x=snapG(act.o.x+dx/s);act.n.y=snapG(act.o.y+dy/s);}
+  else if(act.t==='g'){const ddx=snapG(dx/s),ddy=snapG(dy/s);act.g.x=act.o.x+ddx;act.g.y=act.o.y+ddy;act.inside.forEach(q=>{q.n.x=q.x+ddx;q.n.y=q.y+ddy;});}
+  else if(act.t==='gr'){act.g.w=Math.max(100,snapG(act.o.w+dx/s));act.g.h=Math.max(70,snapG(act.o.h+dy/s));}
+  render();});
+const endPtr=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
+  if(pinch){if(ptrs.size<2){pinch=null;save();}act=null;return;}
+  if(!act)return;const a=act;act=null;
+  if(a.t==='band'||a.t==='mt'){if(a.moved&&band){const x1=Math.min(band.x0,band.x1),x2=Math.max(band.x0,band.x1),y1=Math.min(band.y0,band.y1),y2=Math.max(band.y0,band.y1);
+      S.nodes.forEach(n=>{if(n.x>=x1&&n.x<=x2&&n.y>=y1&&n.y<=y2)MS.add(n.id);});
+      S.groups.forEach(g=>{if(g.x>=x1&&g.x+g.w<=x2&&g.y>=y1&&g.y+g.h<=y2)MG.add(g.id);});band=null;render();return;}
+    if(a.t==='mt'){const s=a.isG?MG:MS;s.has(a.hit.id)?s.delete(a.hit.id):s.add(a.hit.id);}
+    render();return;}
+  if(a.t==='mm'&&!a.moved){const s=a.isG?MG:MS;s.has(a.hit.id)?s.delete(a.hit.id):s.add(a.hit.id);render();return;}
+  if(a.moved){save();return;}
+  // タップ
+  if(mode==='link'){if(a.t!=='n'){return;}const id=a.n.id;
+    if(!linkFrom){linkFrom=id;$('barT').textContent='もう1つの機器をタップ';render();return;}
+    if(linkFrom===id){linkFrom=null;$('barT').textContent='つなぐ機器を2つ順にタップ';render();return;}
+    const dup=S.links.find(l=>(l.a===linkFrom&&l.b===id)||(l.a===id&&l.b===linkFrom));
+    if(dup){toast('すでにつながっています');}
+    else{snapshot();const A=nodeOf(linkFrom),B=nodeOf(id);let t=S.lt;
+      S.links.push({id:uid(),a:linkFrom,b:id,t,seg:A.seg&&A.seg===B.seg?A.seg:'',label:''});save();}
+    linkFrom=null;$('barT').textContent='続けてつなぐ機器を2つ順にタップ';render();return;}
+  if(a.t==='n')sel={t:'n',id:a.n.id};else if(a.t==='l')sel={t:'l',id:a.id};else if(a.t==='g'||a.t==='gr')sel={t:'g',id:a.g.id};else sel=null;
+  render();};
+cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
+// パソコン：ホイールで拡大縮小
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),v=S.view,s=Math.min(4,Math.max(.2,v.s*Math.exp(-e.deltaY*0.0015)));
+  const wx=(e.clientX-r.left-v.x)/v.s,wy=(e.clientY-r.top-v.y)/v.s;S.view={s,x:e.clientX-r.left-wx*s,y:e.clientY-r.top-wy*s};save();render();},{passive:false});
+function fit(){const xs=[],ys=[];S.nodes.forEach(n=>{xs.push(n.x-NW,n.x+NW);ys.push(n.y-NW,n.y+NW+30);});S.groups.forEach(g=>{xs.push(g.x,g.x+g.w);ys.push(g.y,g.y+g.h);});
+  const r=cv.getBoundingClientRect();if(!xs.length){S.view={x:r.width/2,y:r.height/2,s:1};render();return;}
+  const x1=Math.min(...xs),x2=Math.max(...xs),y1=Math.min(...ys),y2=Math.max(...ys),M=24;
+  const s=Math.min(2,(r.width-2*M)/Math.max(x2-x1,1),(r.height-2*M-50)/Math.max(y2-y1,1));
+  S.view={s,x:r.width/2-(x1+x2)/2*s,y:(r.height-40)/2-(y1+y2)/2*s+10};save();render();}
+$('fitB').onclick=fit;
+$('legB').onclick=()=>{S.legend=!S.legend;save();render();};
+/* ── 選んだものの設定 ── */
+function segOpts(cur){return `<option value="">（なし）</option>`+S.segs.map(s=>`<option value="${s.id}"${s.id===cur?' selected':''}>${esc(s.name)}${s.vlan?' / VLAN'+esc(s.vlan):''}</option>`).join('');}
+function prop(){const p=$('prop');
+  if(mode==='multi'){const n=MS.size,g=MG.size;
+    const h=`<div class="ph"><b>まとめて選ぶ：${n}台${g?`・部屋${g}`:''}</b><button data-a="x" type="button">終わる</button></div>
+      <div class="hint" style="margin:0">タップで選ぶ・外す／何もない所を引っぱって囲む／選んだものを引っぱって移動</div>
+      <div class="f"><button class="mb" data-a="all" type="button">すべて選ぶ</button><button class="mb" data-a="none" type="button"${n+g?'':' disabled'}>選択を外す</button><button class="mb del" data-a="mdel" type="button"${n+g?'':' disabled'}>削除</button></div>
+      <div class="f"><label>セグメント</label><select data-a="mseg"${n?'':' disabled'}><option value="-">まとめて指定…</option>${segOpts('-').replace('（なし）','（なし にする）')}</select></div>`;
+    if(p.dataset.sel!=='multi'+n+'/'+g){p.innerHTML=h;p.dataset.sel='multi'+n+'/'+g;bindMulti();}p.classList.add('on','top');return;}
+  p.classList.remove('top');
+  if(!sel||mode==='link'){p.classList.remove('on');return;}
+  let o,h='';
+  if(sel.t==='n'){o=nodeOf(sel.id);if(!o){sel=null;p.classList.remove('on');return;}
+    const conn=S.links.filter(l=>l.a===o.id||l.b===o.id).length;
+    h=`<div class="ph"><b>機器</b><button data-a="link" type="button">ここからつなぐ</button><button class="del" data-a="del" type="button">削除</button><button data-a="x" type="button">✕</button></div>
+      <div class="f"><label>種類</label><select data-f="k">${KINDS.map(k=>`<option value="${k.k}"${k.k===o.k?' selected':''}>${k.n}</option>`).join('')}</select></div>
+      <div class="f"><label>名前</label><input data-f="name" value="${esc(o.name)}"></div>
+      <div class="f"><label>IPアドレス</label><input data-f="ip" value="${esc(o.ip)}" inputmode="decimal" placeholder="例 192.168.1.1"></div>
+      <div class="f"><label>セグメント</label><select data-f="seg">${segOpts(o.seg)}</select></div>
+      <div class="f"><label>機種・メモ</label><textarea data-f="note" placeholder="機種、設置場所、ポート数など">${esc(o.note)}</textarea></div>
+      <div class="hint">つながっている線：${conn}本。${S.segs.length?'':'セグメントは上の「セグメント」で作ります。'}</div>`;}
+  else if(sel.t==='l'){o=S.links.find(l=>l.id===sel.id);if(!o){sel=null;p.classList.remove('on');return;}const A=nodeOf(o.a),B=nodeOf(o.b);
+    h=`<div class="ph"><b>線：${esc(A&&A.name)} − ${esc(B&&B.name)}</b><button class="del" data-a="del" type="button">削除</button><button data-a="x" type="button">✕</button></div>
+      <div class="f"><label>線の種類</label><select data-f="t">${LTS.map(t=>`<option value="${t.k}"${t.k===o.t?' selected':''}>${t.n}</option>`).join('')}</select></div>
+      <div class="f"><label>セグメント</label><select data-f="seg">${segOpts(o.seg)}</select></div>
+      <div class="f"><label>線の引き方</label><select data-f="r"><option value=""${o.r!=='s'?' selected':''}>直角に曲げる</option><option value="s"${o.r==='s'?' selected':''}>まっすぐ（斜め）</option></select></div>
+      <div class="f"><label>ラベル</label><input data-f="label" value="${esc(o.label)}" placeholder="例 port1、10Gbps、5GHz"></div>`;}
+  else{o=S.groups.find(g=>g.id===sel.id);if(!o){sel=null;p.classList.remove('on');return;}
+    h=`<div class="ph"><b>部屋・グループ</b><button class="del" data-a="del" type="button">削除</button><button data-a="x" type="button">✕</button></div>
+      <div class="f"><label>名前</label><input data-f="name" value="${esc(o.name)}" placeholder="例 事務所、2F会議室、工場"></div>
+      <div class="f"><label>色</label><div class="cols">${GCOL.map(c=>`<button type="button" data-c="${c}" class="${c===o.c?'on':''}" style="background:${c}"></button>`).join('')}</div></div>
+      <div class="f"><label>中の機器</label><select data-a="segall">${'<option value="-">セグメントをまとめて指定…</option>'+segOpts('-').replace('（なし）','（なし にする）')}</select></div>
+      <div class="hint">枠をドラッグで移動（中の機器も一緒に動きます）。右下の角をドラッグで大きさを変えます。</div>`;}
+  if(!p.classList.contains('on')||p.dataset.sel!==sel.t+sel.id){p.innerHTML=h;p.dataset.sel=sel.t+sel.id;bindProp(o);}
+  p.classList.add('on');}
+function bindProp(o){const p=$('prop');let snapped=false;
+  const once=()=>{if(!snapped){snapshot();snapped=true;}};
+  p.querySelectorAll('[data-f]').forEach(el=>{const f=el.dataset.f;
+    const set=()=>{once();o[f]=el.value;save();const keep=sel;render();sel=keep;};
+    el.addEventListener(el.tagName==='SELECT'?'change':'input',set);el.addEventListener('blur',()=>{snapped=false;});});
+  p.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{snapshot();o.c=b.dataset.c;save();p.dataset.sel='';render();});
+  const sa=p.querySelector('[data-a=segall]');if(sa)sa.onchange=()=>{if(sa.value==='-')return;snapshot();const g=o;
+    const ins=S.nodes.filter(n=>n.x>g.x&&n.x<g.x+g.w&&n.y>g.y&&n.y<g.y+g.h);ins.forEach(n=>n.seg=sa.value);
+    const ids=new Set(ins.map(n=>n.id));S.links.forEach(l=>{if(ids.has(l.a)&&ids.has(l.b))l.seg=sa.value;});
+    save();toast(`${ins.length}台に指定しました`);sa.value='-';render();};
+  p.querySelectorAll('[data-a]').forEach(b=>{if(b.tagName!=='BUTTON')return;b.onclick=()=>{const a=b.dataset.a;
+    if(a==='x'){sel=null;render();return;}
+    if(a==='link'){const id=o.id;setMode('link');linkFrom=id;$('barT').textContent='つなぐ先の機器をタップ';render();return;}
+    if(a==='del'){snapshot();
+      if(sel.t==='n'){S.nodes=S.nodes.filter(n=>n.id!==o.id);S.links=S.links.filter(l=>l.a!==o.id&&l.b!==o.id);}
+      else if(sel.t==='l')S.links=S.links.filter(l=>l.id!==o.id);
+      else S.groups=S.groups.filter(g=>g.id!==o.id);
+      sel=null;save();render();}};});}
+function bindMulti(){const p=$('prop');
+  p.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+    if(a==='x'){setMode('sel');return;}
+    if(a==='all'){S.nodes.forEach(n=>MS.add(n.id));S.groups.forEach(g=>MG.add(g.id));}
+    if(a==='none'){MS.clear();MG.clear();}
+    if(a==='mdel'){if(!confirm(`選んだ${MS.size}台${MG.size?`と部屋${MG.size}つ`:''}を削除しますか？（元に戻すで戻せます）`))return;snapshot();
+      S.nodes=S.nodes.filter(n=>!MS.has(n.id));S.links=S.links.filter(l=>!MS.has(l.a)&&!MS.has(l.b));S.groups=S.groups.filter(g=>!MG.has(g.id));MS.clear();MG.clear();save();}
+    render();});
+  const sg=p.querySelector('[data-a=mseg]');sg.onchange=()=>{if(sg.value==='-')return;snapshot();
+    S.nodes.forEach(n=>{if(MS.has(n.id))n.seg=sg.value;});S.links.forEach(l=>{if(MS.has(l.a)&&MS.has(l.b))l.seg=sg.value;});
+    save();toast(`${MS.size}台に指定しました`);p.dataset.sel='';render();};}
+/* ── セグメント ── */
+function openSegs(){const sh=$('sheet');
+  sh.innerHTML=`<h3>セグメント（VLAN・サブネット）</h3><div class="hint">作ったセグメントは、機器・線・部屋の設定で選べます。機器には色の枠と印、線には色の帯が付きます。</div>`+
+    S.segs.map(s=>`<div class="seg" data-s="${s.id}"><div class="sh"><i style="background:${s.c}"></i><b>${esc(s.name)}</b><button type="button" data-a="del">削除</button></div>
+      <div class="f"><label>名前</label><input data-f="name" value="${esc(s.name)}"></div>
+      <div class="f"><label>VLAN ID</label><input data-f="vlan" value="${esc(s.vlan)}" inputmode="numeric" placeholder="例 10"></div>
+      <div class="f"><label>サブネット</label><input data-f="cidr" value="${esc(s.cidr)}" inputmode="decimal" placeholder="例 192.168.10.0/24"></div>
+      <div class="f"><label>色</label><div class="cols">${GCOL.map(c=>`<button type="button" data-c="${c}" class="${c===s.c?'on':''}" style="background:${c}"></button>`).join('')}</div></div></div>`).join('')+
+    `<button class="mi" data-a="add" type="button">＋ セグメントを追加</button><button class="mi" data-a="close" type="button">閉じる</button>`;
+  sh.querySelectorAll('.seg').forEach(box=>{const s=segOf(box.dataset.s);let snapped=false;
+    box.querySelectorAll('[data-f]').forEach(el=>{el.addEventListener('input',()=>{if(!snapped){snapshot();snapped=true;}s[el.dataset.f]=el.value;box.querySelector('.sh b').textContent=s.name;save();render();});
+      el.addEventListener('blur',()=>snapped=false);});
+    box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{snapshot();s.c=b.dataset.c;save();render();openSegs();});
+    box.querySelector('[data-a=del]').onclick=()=>{if(!confirm(`「${s.name}」を削除しますか？（機器・線の指定も外れます）`))return;snapshot();
+      S.segs=S.segs.filter(x=>x!==s);S.nodes.forEach(n=>{if(n.seg===s.id)n.seg='';});S.links.forEach(l=>{if(l.seg===s.id)l.seg='';});save();$('prop').dataset.sel='';render();openSegs();};});
+  sh.querySelector('[data-a=add]').onclick=()=>{snapshot();const n=S.segs.length+1;S.segs.push({id:uid(),name:'セグメント'+n,vlan:'',cidr:'',c:GCOL[(n+1)%GCOL.length]});save();render();openSegs();
+    const ins=sh.querySelectorAll('.seg input[data-f=name]');if(ins.length)ins[ins.length-1].select();};
+  sh.querySelector('[data-a=close]').onclick=closeSheet;$('mask').classList.add('open');}
+function closeSheet(){$('mask').classList.remove('open');$('prop').dataset.sel='';render();}
+$('mask').addEventListener('click',e=>{if(e.target===$('mask'))closeSheet();});
+$('segB').onclick=openSegs;
+/* ── メニュー ── */
+$('menuB').onclick=()=>{const sh=$('sheet');
+  sh.innerHTML=`<h3>メニュー</h3>
+    <button class="mi" data-a="png" type="button">画像で共有<small>今の図を画像（PNG）にして送ります</small></button>
+    <button class="mi" data-a="fit" type="button">全体表示</button>
+    <button class="mi del" data-a="clear" type="button">図をすべて消す<small>元に戻すで戻せます</small></button>
+    <button class="mi" data-a="close" type="button">閉じる</button>`;
+  sh.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;closeSheet();
+    if(a==='png')sharePNG();if(a==='fit')fit();
+    if(a==='clear'&&confirm('図をすべて消しますか？')){snapshot();S.nodes=[];S.links=[];S.groups=[];sel=null;save();render();}});
+  $('mask').classList.add('open');};
+// 画像で共有：図の範囲だけを白い背景で（約2倍の解像度）
+function sharePNG(){if(!S.nodes.length&&!S.groups.length){toast('図がありません');return;}
+  const keep={...S.view},ks=sel,kf=linkFrom;sel=null;linkFrom=null;
+  const xs=[],ys=[];S.nodes.forEach(n=>{xs.push(n.x-NW/2-10,n.x+NW/2+10);ys.push(n.y-NW/2-14,n.y+NW/2+34);});S.groups.forEach(g=>{xs.push(g.x,g.x+g.w);ys.push(g.y,g.y+g.h);});
+  const M=30,x1=Math.min(...xs)-M,y1=Math.min(...ys)-M,w=Math.max(360,Math.max(...xs)+M-x1),h0=Math.max(...ys)+M-y1;
+  S.view={x:-x1,y:-y1,s:1};render();
+  let svg=cv.innerHTML.replace(/<rect x="-100000"[^>]*>(<\/rect>)?/,'').replace(/<defs>.*?<\/defs>/,'');
+  // 凡例：線の種類とセグメントを図の下に、幅に収まるよう折り返して
+  const items=LTS.filter(t=>S.links.some(l=>l.t===t.k)).map(t=>({t:t.n,sw:x=>`<line x1="${x}" y1="-4" x2="${x+22}" y2="-4" stroke="${t.c}" stroke-width="${t.w}" stroke-dasharray="${t.d}"/>`}))
+    .concat(S.segs.map(s=>({t:`${s.name}${s.vlan?' VLAN'+s.vlan:''}${s.cidr?' '+s.cidr:''}`,sw:x=>`<circle cx="${x+11}" cy="-4" r="6" fill="${s.c}"/>`})));
+  let lx=M,ly=h0+6,leg='';
+  items.forEach(it=>{const iw=28+it.t.length*12+18;if(lx>M&&lx+iw>w-M){lx=M;ly+=22;}
+    leg+=`<g transform="translate(0 ${ly})">${it.sw(lx)}<text x="${lx+28}" y="0" font-size="12" fill="#1a2333">${esc(it.t)}</text></g>`;lx+=iw;});
+  const hh=items.length?ly+16:h0;svg+=leg;
+  S.view=keep;sel=ks;linkFrom=kf;render();
+  const k=2,doc=`<svg xmlns="http://www.w3.org/2000/svg" width="${w*k}" height="${hh*k}" viewBox="0 0 ${w} ${hh}"><rect width="${w}" height="${hh}" fill="#fff"/><g font-family="sans-serif">${svg}</g></svg>`;
+  const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=w*k;c.height=hh*k;const x=c.getContext('2d');x.drawImage(img,0,0);
+    c.toBlob(b=>{if(!b){toast('画像を作れませんでした');return;}const d=new Date(),p2=n=>String(n).padStart(2,'0'),name=`ネットワーク_${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}.png`,f=new File([b],name,{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(()=>{});return;}
+      const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);},'image/png');};
+  img.onerror=()=>toast('画像を作れませんでした');
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(doc);}
+/* ── はじめ ── */
+buildPal();
+addEventListener('resize',()=>render());
+requestAnimationFrame(()=>{if(S.view.s===1&&S.view.x===0&&S.view.y===0)fit();else render();updUndo();});
+</script>
+</body>
+</html>

@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1a7fe8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';">
+<link rel="apple-touch-icon" href="icon.png?v=12">
+<title>経営分析</title>
+<script>/* hide the page until its web fonts are in, so nothing jumps when they replace the fallback font (at most 0.7 s) */
+(function(){var h=document.documentElement;h.classList.add('fw');var st=document.createElement('style');st.textContent='html.fw body{opacity:0}';document.head.appendChild(st);
+var show=function(){requestAnimationFrame(function(){h.classList.remove('fw');});};
+document.addEventListener('DOMContentLoaded',function(){void document.body.offsetHeight;
+  if(!document.fonts||!document.fonts.ready){show();return;}
+  // also fetch the font pieces for text on tabs not shown yet, so switching tabs does not jump either
+  var all=document.fonts.load?document.fonts.load('1em "Noto Sans JP"',document.body.textContent.replace(/\s+/g,'')).catch(function(){}):null;
+  Promise.race([Promise.all([document.fonts.ready,all]),new Promise(function(r){setTimeout(r,700);})]).then(show,show);});})();</script>
+<script>/* 横画面でダイナミックアイランドがある側：iPhoneを左に倒すと左、右に倒すと右。ある側だけ余白をとる
+   向きは screen.orientation（landscape-primary / 角度90 ＝ 左に倒した）、なければ window.orientation（90 / -90）で見る */
+(function(){var d=document.documentElement;function u(){var s=window.screen&&screen.orientation,o=null;
+  if(s&&typeof s.type==='string'&&/^landscape/.test(s.type))o=s.type==='landscape-primary'?'l':'r';
+  else if(s&&typeof s.type==='string')o='';
+  else if(typeof window.orientation==='number')o=window.orientation===90?'l':window.orientation===-90?'r':'';
+  d.classList.toggle('isl-l',o==='l');d.classList.toggle('isl-r',o==='r');}
+u();addEventListener('orientationchange',u);addEventListener('resize',u);try{screen.orientation.addEventListener('change',u);}catch(e){}})();</script>
+<style>
+:root{--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right);}   /* 画面の欠け（左・右） */
+html.isl-l{--sar:0px;}html.isl-r{--sal:0px;}   /* アイランドのない側は欠けがないので使う */
+
+@import url('../fonts/fonts.css');
+:root{
+  --bg:#f5f7fa;--s1:#ffffff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;
+  --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;
+  --accent:#1a7fe8;--red:#e8334a;--green:#1f9d55;--orange:#f08a24;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{min-height:100%;}
+html{background:var(--bg);}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:14px;}
+.hdr{position:sticky;top:0;z-index:10;padding:calc(8px + env(safe-area-inset-top)) 14px 0;background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(26,35,51,.15);}
+.hdr-row{display:flex;align-items:center;padding-bottom:0;}
+.hdr-back{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:30px;height:34px;margin:0 4px 0 -8px;color:inherit;text-decoration:none;}
+.hdr-back svg{width:22px;height:22px;}
+.hdr-back{position:relative;}.hdr-back::after{content:'';position:absolute;inset:-8px -10px -8px -8px;}   /* 押せる範囲を見た目より広く */
+.hdr-back:active{opacity:.45;}
+.hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:22px;font-weight:800;letter-spacing:1px;font-synthesis:none;-webkit-font-smoothing:antialiased;line-height:1.3;}
+.tabs{display:flex;gap:4px;margin:0 -14px;padding:0 10px;}
+.tab{flex:1;padding:6px 4px 9px;border:none;background:none;color:rgba(255,255,255,.75);font:inherit;font-size:13px;font-weight:700;border-bottom:3px solid transparent;cursor:pointer;}
+.tab.on{color:#fff;border-bottom-color:#fff;}
+main{padding:14px 14px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;}
+.pane{display:none;}.pane.on{display:block;}
+main{overflow-x:clip;}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;}
+.card h2{font-size:13px;color:var(--muted);font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.card h3{font-size:12px;color:var(--accent);font-weight:700;margin:12px 0 6px;}
+.card h3:first-of-type{margin-top:2px;}
+.f{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.f:last-child{margin-bottom:0;}
+.f label{flex:0 0 132px;font-size:13px;line-height:1.35;}
+.ckl{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0 6px;}.ckl input{width:20px;height:20px;flex:none;margin:0;}
+.f label .cd{font-size:10px;color:var(--faint);font-variant-numeric:tabular-nums;margin-right:4px;}
+.f label .tri{color:var(--muted);font-size:11px;margin-left:2px;}
+/* subtotal rows use the same columns as the input rows (label 132px | figure | unit 34px), so the digits line up */
+.st{display:flex;align-items:center;gap:8px;margin:0 -12px 8px;padding:7px 12px;background:var(--s2);font-size:13px;font-weight:700;}
+.st>span{flex:0 0 132px;line-height:1.35;}
+.st b{flex:1;min-width:0;text-align:right;padding:0 10px;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.st small{display:block;font-weight:500;color:var(--muted);font-size:10px;}
+.st.big2{background:#1a7fe81a;color:var(--accent);}
+.st.neg b{color:var(--red);}
+.gb{margin-left:8px;border:1px solid var(--accent);background:#fff;color:var(--accent);font:inherit;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;cursor:pointer;vertical-align:1px;white-space:nowrap;}
+.gb:active{background:#e6f0fc;}
+.st .sv{flex:1;min-width:0;display:flex;align-items:center;gap:6px;}
+.st .sv input{font-weight:700;background:#fff;}
+.f.keep label{padding-left:1em;font-size:12px;color:var(--text);}
+.f.sub label{padding-left:1em;color:var(--text);font-size:12px;}
+.f .in{flex:1;min-width:0;display:flex;align-items:center;gap:6px;}
+.f .u,.st .u{flex:0 0 34px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;}
+input{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text);background:#fff;border:1px solid var(--border2);border-radius:8px;padding:7px 9px;outline:none;-webkit-appearance:none;appearance:none;text-align:right;font-variant-numeric:tabular-nums;}
+select{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text);background-color:#fff;background-image:linear-gradient(45deg,transparent 50%,#7a90a8 50%),linear-gradient(135deg,#7a90a8 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat;border:1px solid var(--border2);border-radius:8px;padding:7px 26px 7px 9px;outline:none;-webkit-appearance:none;appearance:none;text-align:right;text-align-last:right;}
+input:focus{border-color:var(--accent);background-color:#fff;}
+input::placeholder{color:var(--faint);}
+.hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:6px;}
+.seg{display:flex;background:var(--s2);border-radius:9px;padding:3px;margin-bottom:10px;}
+.seg button{flex:1;white-space:nowrap;border:none;background:none;padding:7px 4px;border-radius:7px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;}
+.seg button.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(26,35,51,.12);}
+.clr{margin-left:auto;border:none;background:none;color:var(--accent);font:inherit;font-size:12px;font-weight:700;padding:2px 4px;cursor:pointer;}
+.res{background:#1a7fe80d;border:1px solid #1a7fe833;}
+.big{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;font-size:30px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.2;}
+.big small{font-size:14px;font-weight:500;}
+.big .k{margin-right:auto;font-size:13px;color:var(--muted);font-weight:700;}
+.big.bad{color:var(--red);}.big.good{color:var(--green);}.big.cau{color:#d9730d;}
+.rl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.rl:last-child{border-bottom:none;}
+.rl b{font-variant-numeric:tabular-nums;white-space:nowrap;}
+.rl b i{font-style:normal;font-weight:500;color:var(--muted);font-size:11px;margin-left:6px;display:inline-block;min-width:4.2em;text-align:right;}
+.rl.sub{color:var(--muted);font-size:12px;padding-left:10px;}
+.rl.tot{font-weight:700;}
+.rl.neg b{color:var(--red);}
+.bars{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 6px;background:var(--s2);}
+.bars div{height:100%;}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px;}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+.kpi{background:#fff;border-radius:10px;padding:8px 10px;border:1px solid var(--border);}
+.kpi .k{font-size:11px;color:var(--muted);}
+.kpi .v{text-align:right;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:1px;}
+.kpi .v small{font-size:12px;font-weight:500;}
+.kpi .m{font-size:10px;color:var(--faint);text-align:right;margin-top:1px;}
+.gz{position:relative;height:6px;border-radius:3px;margin:5px 0 2px;}
+.gz.hi{background:linear-gradient(90deg,#e8505f 0 33.3%,#f0a040 33.3% 66.7%,#2fa865 66.7%);}
+.gz.lo{background:linear-gradient(90deg,#2fa865 0 33.3%,#f0a040 33.3% 66.7%,#e8505f 66.7%);}
+.gz i{position:absolute;top:-4px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:#1a2333;box-shadow:0 0 0 1.5px #fff;}
+.kpi.good .v{color:var(--green);}.kpi.bad .v{color:var(--red);}.kpi.cau .v{color:#d9730d;}.kpi.na .v{color:var(--faint);}
+.chart svg{display:block;width:100%;height:auto;margin-top:8px;}
+.bsd svg{display:block;width:100%;height:auto;}
+.al{display:flex;gap:9px;align-items:flex-start;padding:9px 10px;border-radius:10px;margin-bottom:8px;font-size:12px;line-height:1.6;background:var(--s2);}
+.al .ic{flex-shrink:0;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;background:var(--muted);margin-top:1px;}
+.al b.t{display:block;font-size:13px;}
+.al.w{background:#fdebee;}.al.w .ic{background:var(--red);}.al.w b.t{color:var(--red);}
+.al.c{background:#fdf2e3;}.al.c .ic{background:var(--orange,#f08a24);}.al.c b.t{color:#b8620f;}
+.al.i .ic{background:var(--accent);}
+.al.ok{background:#e8f6ee;}.al.ok .ic{background:var(--green);}.al.ok b.t{color:var(--green);}
+.alSet{margin-top:4px;font-size:12px;}
+.cfSet .f label{flex-basis:150px;}.cfSet .seg button{font-size:12px;}.cfSet .sl{font-size:13px;margin:2px 0 6px;}
+.mch{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:8px;}
+.mch button{border:1px solid var(--border2);background:#fff;border-radius:7px;padding:6px 0;font:inherit;font-size:13px;color:var(--muted);cursor:pointer;}
+.mch button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;}
+.thr{display:grid;grid-template-columns:minmax(0,1fr) 5.6em 5.6em;gap:6px;align-items:center;margin-bottom:6px;font-size:12px;line-height:1.35;}
+.thr input{padding:5px 7px;font-size:16px;}
+.thr small{display:block;color:var(--muted);font-size:10px;}
+.thh{margin-bottom:2px;color:var(--muted);font-size:11px;}.thh span:nth-child(2){color:var(--green);text-align:center;}.thh span:nth-child(3){color:var(--red);text-align:center;}
+.thReset{display:block;width:100%;margin-top:10px;padding:9px;border:1px solid var(--border2);border-radius:9px;background:#fff;color:var(--red);font:inherit;font-size:13px;cursor:pointer;}
+.alSet summary{color:var(--accent);font-weight:700;cursor:pointer;padding:4px 0 8px;}
+.tab .dot{display:inline-block;min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;line-height:16px;padding:0 4px;margin-left:4px;vertical-align:1px;}
+.tab .dot.c{background:#f08a24;}
+.ez{padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;line-height:1.7;}
+.ez:last-child{border-bottom:none;}
+.ez .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-weight:700;}
+.ez .h b{font-variant-numeric:tabular-nums;}
+.ez .h b.good{color:var(--green);}.ez .h b.bad{color:var(--red);}.ez .h b.cau{color:#d9730d;}
+.ez .todo{margin-top:3px;font-size:12px;font-weight:700;color:#b8620f;}
+.ez .todo.ok{color:var(--green);}
+.tap{cursor:pointer;-webkit-tap-highlight-color:rgba(0,0,0,.06);}
+.tap .k::after{content:'i';display:inline-block;width:13px;height:13px;border-radius:50%;background:var(--accent);color:#fff;font-size:9px;line-height:13px;text-align:center;margin-left:4px;font-weight:700;vertical-align:1px;}
+.kpi.tap:active{background:#eef4fd;}
+.ezback{position:fixed;inset:0;z-index:40;background:rgba(20,28,40,.35);}
+.ezsheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-width:640px;margin:0 auto;max-height:75vh;overflow:auto;background:#fff;border-radius:16px 16px 0 0;
+  padding:0 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.18);}
+.ezbar{position:sticky;top:0;background:#fff;display:flex;justify-content:space-between;align-items:center;padding:12px 0 6px;font-size:12px;color:var(--muted);font-weight:700;}
+.ezbar button{border:none;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:700;padding:6px 0 6px 12px;}
+.ezsheet .ez{font-size:15px;border-bottom:none;padding-top:2px;}
+.ezsheet .ez .h{font-size:17px;margin-bottom:4px;}
+.ezsheet .ez .todo{font-size:14px;margin-top:8px;}
+.note{font-size:12px;color:var(--muted);line-height:1.7;background:var(--s2);border-radius:9px;padding:9px 11px;}
+.warn{color:var(--red);font-size:12px;font-weight:700;margin-top:6px;}
+[hidden]{display:none!important;}
+@keyframes chg{0%{background:#ffe27a;}100%{background:transparent;}}
+.chg{animation:chg 1.3s ease-out;border-radius:4px;}
+@media (orientation:landscape) and (min-width:600px){
+  main{max-width:940px;}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;}
+  #allKpis{grid-template-columns:repeat(4,1fr);}
+}
+@media (orientation:landscape) and (max-height:560px){
+  .hdr{padding-top:calc(6px + env(safe-area-inset-top));padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
+  .hdr-row{padding-bottom:2px;}
+  .hdr-title{font-size:17px;}
+  .tab{padding:5px 4px 6px;}
+}
+/* 横画面：ダイナミックアイランド側・反対側の欠けを避ける（縦画面では0なので今までどおり） */
+.hdr{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
+main{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
+/* PL・BSは見出し・ボタン・数字も含めて太字にしない（見やすさ優先） */
+#p-pl,#p-pl *,#p-bs,#p-bs *{font-weight:400 !important;}
+/* PL・BSの入力欄は上下の余白を詰める */
+#p-pl .f,#p-bs .f{margin-bottom:3px;}
+#p-pl .f input,#p-bs .f input,#p-pl .st input,#p-bs .st input{padding-top:4px;padding-bottom:4px;}
+#p-pl .st,#p-bs .st{padding-top:4px;padding-bottom:4px;margin-bottom:4px;}
+/* PL・BSの入力欄は10億の桁（-9,999,999,999）が入る幅にして右に寄せる */
+#p-pl .f .in,#p-bs .f .in,#p-pl .st .sv,#p-bs .st .sv{justify-content:flex-end;}
+#p-pl .f .in input,#p-bs .f .in input,#p-pl .st .sv input,#p-bs .st .sv input{flex:0 1 auto;width:calc(14ch + 20px);}
+/* 単位（円）の欄は1文字分だけにして、余った右の空きをなくす */
+#p-pl .f .u,#p-bs .f .u,#p-pl .st .u,#p-bs .st .u{flex:0 0 1em;}
+#p-pl #pmRow .u{flex:0 0 auto;}
+/* 総合：レーダーチャートと資金の見通しグラフ */
+.rd svg,.cfc svg{width:100%;height:auto;display:block;}
+.rdl{display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;font-size:12px;margin-top:8px;align-items:baseline;}
+.rdl b{font-size:13px;}.rdl small{color:var(--muted);font-size:10.5px;}.rdl i{font-style:normal;font-weight:700;text-align:right;}
+.rdl .good{color:#1f9d55}.rdl .cau{color:#d9730d}.rdl .bad{color:#e8334a}.rdl .na{color:var(--muted)}
+.cfc{margin:2px 0 8px;}
+/* 横画面：通信簿はチャートと点数を左右に、資金のアラートはグラフ・返済力と文章を左右に並べる */
+@media (orientation:landscape) and (min-width:600px){
+  .rdg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px;align-items:center;}
+  .rdA .rd svg{max-height:250px;}
+  .rdB .rdl{margin-top:0;font-size:13px;gap:6px 10px;}
+  #alCard{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0 18px;align-items:start;}
+  #alCard>h2,#alCard>details{grid-column:1/-1;}
+  #alChart{grid-column:1;grid-row:2;}
+  #alPay{grid-column:1;grid-row:3;}
+  #alList{grid-column:2;grid-row:2/span 3;}
+  #alCard>details{grid-row:5;}
+}
+.ccc{margin-top:10px;padding:10px;border-radius:10px;background:var(--s2);}
+.ccc .h{font-size:12px;color:var(--muted);margin-bottom:6px;}
+.ccc .row{display:flex;align-items:center;gap:6px;margin-bottom:4px;}
+.ccc em{font-style:normal;font-size:10.5px;color:var(--muted);width:46px;flex:0 0 auto;}
+.ccc .bar{flex:1;display:flex;height:22px;}
+.ccc .bar>div{height:100%;display:flex;align-items:center;overflow:hidden;min-width:2px;}
+.ccc .bar>div+div{border-left:1px solid #fff;}
+.ccc .bar>div:first-child{border-radius:5px 0 0 5px;}.ccc .bar>div:last-child{border-radius:0 5px 5px 0;}.ccc .bar>div:only-child{border-radius:5px;}
+.ccc .bar span{font-size:10px;color:#fff;white-space:nowrap;padding:0 5px;}
+.ccc .bar .gap{background:repeating-linear-gradient(45deg,#f6a75e 0 5px,#ee8f3a 5px 10px);}
+.ccc .bar .gap span{color:#fff;font-weight:700;}
+.cauT{color:#d9730d;}
+.pay2{margin:0 0 10px;padding:10px;border-radius:10px;background:var(--s2);font-size:12px;}
+.pay2 .h{font-size:12px;color:var(--muted);margin-bottom:6px;}
+.pay2 .r{display:grid;grid-template-columns:9.5em 1fr;gap:6px;align-items:center;margin-bottom:5px;}
+.pay2 .r>span{font-size:11px;color:var(--muted);line-height:1.3;}
+.pay2 .b{height:20px;border-radius:5px;display:flex;align-items:center;min-width:2px;}
+.pay2 .b b{font-size:11px;color:#fff;white-space:nowrap;padding:0 6px;}
+.pay2 .b.out b{color:var(--text,#1a2333);margin-left:100%;}.cfc .legend{margin-top:2px;}
+
+/* 上に引っぱったとき、見出しの上に白いすき間が出ないように：引っぱれないようにし、見出しの色を上へ延ばしておく */
+html,body{overscroll-behavior-y:none;}
+.hdr::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:100vh;background:inherit;pointer-events:none;}
+</style>
+<script>/* ホーム画面に別々に追加したアイコンの警告（ポータルのアイコンとはデータの保存場所が別） */
+(function(){var KEYS=["fin_v1"],NAME='経営分析';
+var sa=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);if(!sa)return;
+var ls;try{ls=window.localStorage;if(ls.getItem('portal_seen'))return;if(+ls.getItem('sep_hide_until')>Date.now())return;}catch(e){return;}
+document.addEventListener('DOMContentLoaded',function(){
+  var has=KEYS.some(function(k){return ls.getItem(k)!=null;}),d=document.createElement('div');
+  d.setAttribute('role','alertdialog');
+  d.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9999;background:#fff8e1;border:1px solid #e8c25a;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:13px;line-height:1.6;color:#4a3a00;max-width:560px;margin:0 auto;';
+  d.innerHTML='<b style="display:block;font-size:14px;margin-bottom:4px">⚠ このアイコンのデータは、ポータルとは別です</b>'+
+    'ホーム画面に「'+NAME+'」を単独で追加したアイコンは、データの保存場所がポータルのアイコンと分かれています。ここで入れたデータはポータルから開いた'+NAME+'には出ず、<b>このアイコンを削除するとデータも消えます</b>。ふだんはポータルのアイコンから使うのがおすすめです。'+
+    (KEYS.length?(has?'<br>このアイコンのデータをポータルへ移すには「データを保存」→ ポータルの「ファイルから復元」を使ってください。':''):'<br>このアプリのデータは一括保存の対象外です。移す場合は、アプリ内の保存機能（ファイルに書き出し）を使ってください。')+
+    '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">'+
+    (KEYS.length&&has?'<button type="button" data-a="save" style="font:inherit;font-weight:700;border:none;border-radius:9px;padding:8px 12px;background:#1a7fe8;color:#fff">データを保存</button>':'')+
+    '<button type="button" data-a="close" style="font:inherit;font-weight:700;border:1px solid #d9c27a;border-radius:9px;padding:8px 12px;background:#fff;color:#4a3a00">あとで（2週間）</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('[data-a=close]').onclick=function(){try{ls.setItem('sep_hide_until',String(Date.now()+14*864e5));}catch(e){}d.remove();};
+  var sv=d.querySelector('[data-a=save]');if(sv)sv.onclick=function(){
+    var pw=prompt('ファイルを開くときのパスワード（8文字以上）。空にすると暗号化しません。','');if(pw==null)return;
+    if(pw&&pw.length<8){alert('パスワードは8文字以上にしてください。');return;}
+    if(pw&&prompt('確認のため、もう一度入れてください。','')!==pw){alert('パスワードが一致しません。');return;}
+    if(!pw&&!confirm('パスワードなしで保存すると、ファイルを開いた人は誰でも中身を読めます。よろしいですか？'))return;
+    var data={};KEYS.forEach(function(k){var v=ls.getItem(k);if(v!=null)data[k]=v;});
+    var t=new Date(),p2=function(n){return String(n).padStart(2,'0');},name=NAME+'_'+t.getFullYear()+p2(t.getMonth()+1)+p2(t.getDate())+'.json';
+    var out={type:'portal-backup',v:2,saved:t.toISOString()},enc=new TextEncoder();
+    var b64=function(u){var s='',a=new Uint8Array(u);for(var i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s);};
+    // gzip で圧縮してから暗号化（圧縮できないブラウザでは今までどおり）
+    var js=JSON.stringify(data),gz=window.CompressionStream?new Response(new Blob([js]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function(b){return new Uint8Array(b);},function(){return null;}):Promise.resolve(null);
+    var make=gz.then(function(z){if(z)out.v=3;var plain=z||enc.encode(js);
+      if(!pw){if(z)out.gz=b64(z);else out.data=data;return;}
+      var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),I=600000;
+      return crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:salt,iterations:I},k,{name:'AES-GCM',length:256},false,['encrypt']);})
+        .then(function(key){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,plain);})
+        .then(function(ct){out.enc={alg:'AES-256-GCM',kdf:'PBKDF2-SHA256',iter:I,salt:b64(salt),iv:b64(iv),ct:b64(ct)};if(z)out.enc.z='gzip';});});
+    make.then(function(){var f=new File([JSON.stringify(out)],name,{type:'application/json'});
+      var give=function(){if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:name});
+        var u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},1000);return Promise.resolve();};
+      give().catch(function(e){if(e&&e.name==='AbortError')return;if(confirm('ファイルの準備ができました。「OK」で保存先を選びます。'))give().catch(function(){});});
+    },function(){alert('保存できませんでした。');});};
+});})();</script>
+</head>
+<body>
+<div class="hdr">
+  <div class="hdr-row">
+    <a class="hdr-back" href="../" aria-label="ポータルへ戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><script>/* show the back-to-portal button only when this page was reached from the portal (in this tab) */(function(){var b=document.currentScript.previousElementSibling,ok=false;try{var u=new URL(document.referrer);ok=u.origin===location.origin&&(u.pathname==='/'||u.pathname==='/index.html');}catch(e){}try{if(ok)sessionStorage.setItem('fromPortal','1');ok=ok||sessionStorage.getItem('fromPortal')==='1';}catch(e){}if(!ok)b.style.display='none';
+/* ポータルから来てページ内で移動していなければ、ブラウザの「戻る」で戻る（ポータルを読み込み直さないので一瞬で出る） */
+var back=false;try{var r=new URL(document.referrer);back=r.origin===location.origin&&/^\/(index\.html)?$/.test(r.pathname)&&history.length>1;}catch(e){}var len=history.length,url=location.href;document.addEventListener('touchstart',function(){},{passive:true});
+b.addEventListener('click',function(e){if(b.getAttribute('href')!=='../')return;if(back&&history.length===len&&location.href===url){e.preventDefault();b.style.opacity='.45';history.back();}});})();</script>
+    <div class="hdr-title">経営分析</div>
+  </div>
+  <div class="tabs">
+    <button class="tab" data-tab="pl">PL 損益</button>
+    <button class="tab" data-tab="bs">BS 貸借</button>
+    <button class="tab" data-tab="all">総合<span class="dot" id="alDot" hidden></span></button>
+  </div>
+</div>
+
+<main>
+<!-- ═════════ PL ═════════ -->
+<section class="pane" id="p-pl">
+ <div class="cols">
+  <div>
+  <div class="card">
+    <h2>損益計算書（PL）<button class="clr" type="button" data-clr="pl">すべて消す</button></h2>
+    <div class="seg" id="perSeg"><button data-p="m">1か月</button><button data-p="c">期首から累計</button><button data-p="y">1年（決算書）</button></div>
+    <div class="f" id="pmRow"><label>期首から</label><div class="in"><select id="pm"></select><span class="u">か月</span></div></div>
+    <div class="hint" id="perHint" style="margin:-2px 0 10px"></div>
+    <div id="plForm"></div>
+  </div>
+  <div class="card">
+    <h2>製造原価報告書</h2>
+    <div id="mcForm"></div>
+    <div class="hint">ここで出した「当期製品製造原価」が、損益計算書の当期製品製造原価に入ります。</div>
+  </div>
+  <div class="card">
+    <h2>わかれば（分析が増えます）</h2>
+    <div class="f"><label>従業員数</label><div class="in"><input data-g="pl" data-k="emp" inputmode="decimal"><span class="u">人</span></div></div>
+    <div class="hint" style="margin:-2px 0 10px">役員・正社員・パート・派遣など、実際に働いている人を全部数えます。パートは常勤に換算（例：週20時間なら0.5人）。1人あたり限界利益に使います。</div>
+    <div class="f"><label>目標の経常利益</label><div class="in"><input data-g="pl" data-k="goal" inputmode="numeric"><span class="u">円</span></div></div>
+    <div class="hint">試算表（決算書）の損益計算書・製造原価報告書と同じ並びです。（△）の科目は差し引く金額をそのまま入れてください。空欄は0として計算し、網かけの行は自動で合計します。<br>明細のいらない小計は、まとめて1つの金額で入れます（分析に使う科目だけ「うち」で入れます。販管費の人件費・減価償却費、経費の外注加工費・消耗品費・減価償却費、営業外費用の支払利息）。<br>損益分岐点の変動費は、材料費計・外注加工費・消耗品費と、製品・仕掛品の棚卸の増減（中小企業庁の分け方に近い方法）で計算します。人件費は労務費計＋給料手当・役員報酬・従業員賞与・法定福利費・厚生費、減価償却費は製造と販管費の合計です。</div>
+  </div>
+  </div>
+  <div>
+  <div class="card res">
+    <h2>利益</h2>
+    <div class="big" id="ordBig"><span class="k">経常利益</span><span id="ord">–</span><small>円</small></div>
+    <div class="bars" id="plBars"></div>
+    <div class="legend" id="plLegend"></div>
+    <div style="margin-top:8px" id="plLines"></div>
+    <div class="warn" id="plWarn"></div>
+  </div>
+  <div class="card res" id="bepCard">
+    <h2>損益分岐点</h2>
+    <div id="bepBody"></div>
+  </div>
+  <div class="card res" id="plKpiCard">
+    <h2>そのほかの指標</h2>
+    <div class="kpis" id="plKpis"></div>
+  </div>
+  </div>
+ </div>
+</section>
+
+<!-- ═════════ BS ═════════ -->
+<section class="pane" id="p-bs">
+ <div class="cols">
+  <div>
+  <div class="card">
+    <h2>貸借対照表（BS）<button class="clr" type="button" data-clr="bs">すべて消す</button></h2>
+    <div class="f"><label>BSの時点</label><div class="in"><input type="month" id="bsAt" aria-label="BSの時点（年・月）"></div></div>
+    <div class="hint" style="margin:-2px 0 10px">決算・試算表が何年何月末の数字かを入れると、融資一覧の残高を同じ月末に合わせて比べます。</div>
+    <div id="bsForm"></div>
+    <label class="ckl"><input type="checkbox" id="offD">役員借入金を有利子負債に含める</label>
+    <div class="hint" style="margin:-2px 0 10px">金融機関は、返済を急がない役員借入金を自己資本に近いものとして見ることがあります。返済する予定があるなら含めてください。</div>
+    <div class="hint">決算書（試算表）の貸借対照表と同じ並びです。（△）の科目は差し引く金額をそのまま入れてください。空欄は0として計算し、網かけの行は自動で合計します。明細のいらない小計は、まとめて1つの金額で入れます（流動負債計のうち買掛金・短期借入金・1年以内返済長期借入金、固定負債計のうち長期借入金・役員借入金は分析に使うので別に入れます）。純資産の科目が空欄のときは、資産−負債を純資産とします。</div>
+  </div>
+  </div>
+  <div>
+  <div class="card res">
+    <h2>安全性</h2>
+    <div class="big" id="eqrBig"><span class="k">自己資本比率</span><span id="eqr">–</span><small>%</small></div>
+    <div class="bsd" id="bsDiag"></div>
+    <div class="kpis" id="bsKpis"></div>
+    <div style="margin-top:8px" id="bsLines"></div>
+    <div class="warn" id="bsWarn"></div>
+  </div>
+  </div>
+ </div>
+</section>
+
+<!-- ═════════ 総合 ═════════ -->
+<section class="pane" id="p-all">
+  <div class="card" id="rdCard">
+    <h2>会社の通信簿</h2>
+    <div id="rdBody"></div>
+  </div>
+  <div class="card" id="alCard">
+    <h2>資金のアラート</h2>
+    <div id="alChart"></div>
+    <div id="alPay"></div>
+    <div id="alList"></div>
+    <details class="alSet cfSet" id="cfSet"><summary id="cfSum">税金・ボーナスの支払い</summary>
+      <div class="f"><label>決算月</label><div class="in"><select id="cfFy" aria-label="決算月"></select></div></div>
+      <div class="sl">法人税等（法人税・住民税・事業税）</div>
+      <div class="seg" id="cfTx"><button type="button" data-x="pl">PLの金額</button><button type="button" data-x="rate">税率で見込む</button><button type="button" data-x="none">入れない</button></div>
+      <div class="f" id="cfTrRow"><label>実効税率（税引前利益に対して）</label><div class="in"><input data-g="cf" data-k="tr" inputmode="decimal"><span class="u">%</span></div></div>
+      <div class="f"><label>消費税の年間納付額</label><div class="in"><input data-g="cf" data-k="ct" inputmode="numeric" placeholder="入れない"><span class="u">円</span></div></div>
+      <div class="f"><label>ボーナス1回の支給額（会社負担の社会保険料込み）</label><div class="in"><input data-g="cf" data-k="ba" inputmode="numeric" placeholder="入れない"><span class="u">円</span></div></div>
+      <div class="sl">ボーナスの月</div>
+      <div class="mch" id="cfBm"></div>
+      <div class="hint" id="cfHint"></div>
+    </details>
+    <details class="alSet"><summary>判定の基準を変える</summary>
+      <div class="f"><label>手元流動性 注意</label><div class="in"><input data-g="al" data-k="liqC" inputmode="decimal"><span class="u">か月未満</span></div></div>
+      <div class="f"><label>手元流動性 警告</label><div class="in"><input data-g="al" data-k="liqW" inputmode="decimal"><span class="u">か月未満</span></div></div>
+      <div class="f"><label>債務償還年数 注意</label><div class="in"><input data-g="al" data-k="payC" inputmode="decimal"><span class="u">年超</span></div></div>
+      <div class="f"><label>債務償還年数 警告</label><div class="in"><input data-g="al" data-k="payW" inputmode="decimal"><span class="u">年超</span></div></div>
+      <div class="f"><label>借入金のずれの許容（BSの時点あり）</label><div class="in"><input data-g="al" data-k="dtol2" inputmode="decimal"><span class="u">%まで</span></div></div>
+      <div class="f"><label>借入金のずれの許容（BSの時点なし）</label><div class="in"><input data-g="al" data-k="dtol" inputmode="decimal"><span class="u">%まで</span></div></div>
+      <div class="f"><label>資金の見通し</label><div class="in"><input data-g="al" data-k="hor" inputmode="numeric"><span class="u">か月先まで</span></div></div>
+      <div class="hint">基準はよく使われる目安です。金融機関がどこで判断するかは分からないので、取引先の金融機関の考え方に合わせて変えてください。</div>
+      <button class="thReset" type="button" data-threset>すべての目安を初期の値に戻す</button>
+    </details>
+  </div>
+  <div class="card res">
+    <h2>PLとBSを合わせて見る</h2>
+    <div class="hint" style="margin:-4px 0 6px">ⓘの付いた数字をタッチすると、あなたの会社の数字を使ってやさしく説明します。</div>
+    <div id="allMsg"></div>
+    <div class="kpis" id="allKpis"></div>
+    <div id="cccBox"></div>
+    <div style="margin-top:8px" id="allLines"></div>
+  </div>
+  <div class="card" id="thCard">
+    <details class="alSet thSet"><summary>比率の目安を変える</summary>
+      <div class="hint" style="margin:0 0 8px">取引先の金融機関や税理士から聞いた業種の目安（例：TKC経営指標の金属プレス製品製造業）に合わせて変えられます。<b>大きいほど良い</b>項目は「緑」の値以上で緑、「赤」の値未満で赤。<b>小さいほど良い</b>項目は「緑」の値以下で緑、「赤」の値を超えると赤。その間はオレンジです。</div>
+      <div class="thr thh"><span></span><span>緑</span><span>赤</span></div>
+      <div id="thRows"></div>
+      <div class="hint">手元流動性・債務償還年数の目安は、上の「資金のアラート」の「判定の基準を変える」で変えます。</div>
+      <button class="thReset" type="button" data-threset>すべての目安を初期の値に戻す</button>
+    </details>
+  </div>
+  <div class="note">目安の値は中小企業でよく使われる一般的なものです。業種によって大きく違うので、同業他社や自社の過去の数字と比べると、より正確に判断できます。</div>
+</section>
+</main>
+<div class="ezback" id="ezBack" hidden></div>
+<div class="ezsheet" id="ezSheet" role="dialog" aria-modal="true" aria-label="数字のやさしい説明" hidden><div class="ezbar"><span>数字のやさしい説明</span><button type="button" id="ezX" aria-label="閉じる">閉じる</button></div><div id="ezBody"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='fin_v1';
+/* PL and 製造原価報告書: accounts of the 試算表; '-' = （△）; ['=',code,name,[codes]] subtotal ('-code' subtracts); ['h',title] heading */
+const PLF=[['h','売上高'],['4111','売上高'],['4112','金型売上高'],['4113','スクラップ売上高'],['4115','売上値引戻り高','-'],['=','4000','純売上高',['4111','4112','4113','4115'],1],
+  ['h','売上原価'],['5111','期首棚卸高'],['=','5100','当期製品製造原価',['5500'],0,'製造原価報告書から'],['5311','期末棚卸高','-'],['=','5200','当期売上原価',['5111','5100','5311']],
+  ['=','5000','売上総利益',['4000','-5200'],2],
+  ['h','販売費及び一般管理費'],['6111','給料手当'],['6112','旅費交通費'],['6113','広告宣伝費'],['6115','発送配達費'],['6211','役員報酬'],['6213','従業員賞与'],['6312','法定福利費'],['6226','厚生費'],
+  ['6214','減価償却費'],['6234','リース料'],['6215','地代家賃'],['6216','修繕費'],['6217','事務用消耗品費'],['6218','通信費'],['6219','水道光熱費'],['6221','租税公課'],['6222','寄付金'],
+  ['6223','接待交際費'],['6224','保険料'],['6225','備品消耗品費'],['6227','管理諸費'],['6228','車輌費'],['6229','会議費'],['6233','貸倒引当金繰入額'],['6231','雑費'],
+  ['=','6100','販売費及び一般管理費計',['6111','6112','6113','6115','6211','6213','6312','6226','6214','6234','6215','6216','6217','6218','6219','6221','6222','6223','6224','6225','6227','6228','6229','6233','6231']],
+  ['=','6000','営業利益（損失）',['5000','-6100'],2],
+  ['h','営業外損益'],['7111','受取利息'],['7113','貸倒引当金戻入'],['7114','受取配当金'],['7118','雑収入'],['=','7100','営業外収益計',['7111','7113','7114','7118']],
+  ['7511','支払利息'],['7518','売掛債権売却損'],['=','7200','営業外費用計',['7511','7518']],
+  ['=','7000','経常利益（損失）',['6000','7100','-7200'],2],
+  ['h','特別損益・税金'],['8111','固定資産売却益'],['=','8100','特別利益計',['8111']],['8212','固定資産除却損'],['8213','固定資産圧縮損'],['=','8200','特別損失計',['8212','8213']],
+  ['=','8000','税引前当期純利益（損失）',['7000','8100','-8200'],1],['8311','法人税、住民税及び事業税'],['=','9111','当期純利益（損失）',['8000','-8311'],2],
+  ['h','繰越利益剰余金'],['9211','繰越利益剰余金期首残高'],['=','9611','繰越利益剰余金期末残高',['9211','9111'],1]];
+const MCF=[['h','材料費'],['5411','期首材料棚卸高'],['5412','材料仕入高'],['5413','期末材料棚卸高','-'],['=','5410','材料費計',['5411','5412','5413']],
+  ['h','労務費'],['5431','賃金'],['5432','賞与'],['5433','雑給'],['5434','法定福利費'],['5435','厚生費'],['=','5420','労務費計',['5431','5432','5433','5434','5435']],
+  ['h','経費'],['5441','外注加工費'],['5451','電力費'],['5452','水道光熱費'],['5455','減価償却費'],['5456','修繕費'],['5457','租税公課'],['5459','保険料'],['5461','消耗品費'],['5464','通信費'],['5465','車輌費'],['5467','雑費'],
+  ['=','5430','経費計',['5441','5451','5452','5455','5456','5457','5459','5461','5464','5465','5467']],
+  ['=','5400','当期総製造費用',['5410','5420','5430'],1],['5471','期首仕掛品棚卸高'],['5472','期末仕掛品棚卸高','-'],['=','5500','当期製品製造原価',['5400','5471','5472'],2]];
+const PLI=[...PLF,...MCF].filter(x=>x[0]!=='h'&&x[0]!=='='),PNEG=new Set(PLI.filter(x=>x[2]==='-').map(x=>x[0]));
+const PLK=[...PLI.map(x=>'a'+x[0]),'emp','goal'];
+
+/* BS: the accounts of the 試算表 (code, name); '-' = （△） deducted; ['=',code,name,[codes]] = subtotal row */
+const BSF=[['h','資産の部'],
+  ['1111','現金'],['1112','当座預金'],['1113','普通預金'],['1114','定期預金'],['1115','定期積金'],['=','1101','現預金小計',['1111','1112','1113','1114','1115']],
+  ['1121','受取手形'],['1124','電子記録債権'],['1122','売掛金'],['=','1110','当座資産計',['1101','1121','1124','1122']],
+  ['1132','製品'],['1134','原材料'],['1135','仕掛品（半成品）'],['=','1120','棚卸資産計',['1132','1134','1135']],
+  ['1152','前払費用'],['1154','未収入金'],['1156','仮払金'],['1164','仮払消費税等'],['1171','貸倒引当金','-'],['=','1130','その他流動資産計',['1152','1154','1156','1164','1171']],
+  ['=','1100','流動資産計',['1110','1120','1130'],1],
+  ['1211','建物'],['1218','建物付属設備'],['1212','構築物'],['1213','機械及び装置'],['1215','車両運搬具'],['1216','工具、器具及び備品'],['1217','一括償却資産'],['1221','土地'],['1225','減価償却累計額','-'],
+  ['=','1210','有形固定資産計',['1211','1218','1212','1213','1215','1216','1217','1221','1225']],
+  ['1236','電話加入権'],['=','1220','無形固定資産計',['1236']],
+  ['1251','出資金'],['1254','保証金'],['1257','長期前払費用'],['1258','リサイクル預託金'],['=','1230','投資その他の資産計',['1251','1254','1257','1258']],
+  ['=','1200','固定資産計',['1210','1220','1230'],1],
+  ['1300','繰延資産計'],['1400','諸口勘定計'],
+  ['=','1000','資産の部合計',['1100','1200','1300','1400'],2],
+  ['h','負債の部'],
+  ['2112','買掛金'],['2131','短期借入金'],['2135','1年以内返済長期借入金'],['2115','未払費用'],['2125','未払法人税等'],['2136','未払消費税等'],['2117','預り金'],['2164','仮受消費税等'],
+  ['=','2100','流動負債計',['2112','2131','2135','2115','2125','2136','2117','2164'],1],
+  ['2212','長期借入金'],['2213','役員借入金'],['=','2200','固定負債計',['2212','2213'],1],
+  ['=','2000','負債の部合計',['2100','2200'],2],
+  ['h','純資産の部'],
+  ['3111','資本金'],['3211','資本準備金'],['3212','利益準備金'],['3331','繰越利益剰余金'],['=','3100','株主資本計',['3111','3211','3212','3331']],
+  ['3200','評価・換算差額等計'],['3300','新株予約権計'],
+  ['=','3000','純資産の部合計',['3100','3200','3300'],2],
+  ['=','9000','負債・純資産の部合計',['2000','3000'],2]];
+const BSI=BSF.filter(x=>x[0]!=='h'&&x[0]!=='='),BSK=BSI.map(x=>'a'+x[0]),BNEG=new Set(BSI.filter(x=>x[2]==='-').map(x=>x[0]));
+const EQK=['3111','3211','3212','3331','3200','3300'];
+/* まとめて入力: a subtotal made only of accounts can be typed as one figure instead of its accounts.
+   KEEP: accounts still asked for (as うち) because the analysis needs them */
+const KEEP={'2100':['2112','2131','2135'],'2200':['2212','2213'],'5430':['5441','5461','5455'],'6100':['6111','6211','6213','6312','6226','6214'],'7200':['7511']};
+const groupsOf=F=>{const it=new Set(F.filter(x=>x[0]!=='h'&&x[0]!=='=').map(x=>x[0])),G={};
+  F.forEach(x=>{if(x[0]==='='&&x[3].length>=2&&x[3].every(c=>it.has(c)))G[x[1]]=x[3];});return G;};
+const BSG=groupsOf(BSF),PLG={...groupsOf(PLF),...groupsOf(MCF)};
+let ALLGRP=false;   // until the start-up below has filled the group figures from their accounts
+const ON=c=>ALLGRP&&!!(BSG[c]||PLG[c]);
+function acctHTML(F,g){const G=g==='bs'?BSG:PLG,member={},name={};
+  Object.entries(G).forEach(([k,cs])=>cs.forEach(c=>member[c]=k));F.forEach(x=>{if(x[0]!=='h'&&x[0]!=='=')name[x[0]]=x;});
+  const row=(x,keep)=>`<div class="f${keep?' keep':''}"><label>${keep?'うち ':`<span class="cd">${x[0]}</span>`}${x[1]}${x[2]==='-'?'<span class="tri">（△）</span>':''}</label><div class="in"><input data-g="${g}" data-k="a${x[0]}" inputmode="numeric"><span class="u">円</span></div></div>`;
+  return F.map(x=>{
+    if(x[0]==='h')return `<h3>${x[1]}</h3>`;
+    if(x[0]==='='){const gr=!!G[x[1]],on=gr&&ON(x[1]);
+      return `<div class="st${x[4]===2?' big2':''}${on?' sum':''}" data-${g}st="${x[1]}"><span>${x[2]}${x[5]?`<small>${x[5]}</small>`:''}${x[1]==='3000'?'<small class="eqn"></small>':''}</span>`+
+        `<div class="sv">${on?`<input data-g="${g}" data-k="s${x[1]}" inputmode="numeric">`:'<b>–</b>'}<span class="u">円</span></div></div>`+(on?(KEEP[x[1]]||[]).map(c=>row(name[c],true)).join(''):'');}
+    return member[x[0]]&&ON(member[x[0]])?'':row(x,false);}).join('');}
+function renderForms(){$('plForm').innerHTML=acctHTML(PLF,'pl');$('mcForm').innerHTML=acctHTML(MCF,'pl');$('bsForm').innerHTML=acctHTML(BSF,'bs');}
+// T of a summarized group: the typed figure (or, blank, its うち accounts); its other accounts count as 0
+function applyGroups(T,G,src){Object.entries(G).forEach(([k,cs])=>{if(!ON(k))return;const kp=KEEP[k]||[];cs.forEach(c=>{if(!kp.includes(c))T[c]=0;});});}
+function groupTotal(T,k,src){const v=num(src['s'+k]);return isFinite(v)?v:(KEEP[k]||[]).reduce((a,c)=>a+(T[c]||0),0);}
+// sample figures (one month, in yen) so the page shows something on first opening
+const PLDEF=Object.fromEntries(PLK.map(k=>[k,'']));
+Object.entries({4111:9500000,4112:400000,4113:150000,4115:50000,5111:2000000,5311:1750000,
+  6111:600000,6112:30000,6113:20000,6115:120000,6211:500000,6312:150000,6226:10000,6214:120000,6234:40000,6215:50000,6216:10000,6217:10000,6218:20000,6219:15000,6221:20000,
+  6223:30000,6224:25000,6225:10000,6227:20000,6228:20000,6231:10000,7111:1000,7114:4000,7118:20000,7511:50000,7518:17000,8311:170000,9211:25962000,
+  5411:1000000,5412:3800000,5413:1000000,5431:1300000,5433:100000,5434:200000,5435:20000,5441:900000,5451:250000,5452:30000,5455:300000,5456:80000,5457:20000,5459:30000,
+  5461:150000,5464:10000,5465:30000,5467:30000,5471:1500000,5472:1500000}).forEach(([k,v])=>PLDEF['a'+k]=String(v));
+PLDEF.emp='25';PLDEF.goal='670000';
+// the PL used to be 15 summary lines: they go into one account each
+const OLDPLDEF={sales:10000000,cogs:7500000,cogsV:5000000,sga:1830000,sgaV:170000,noi:25000,noe:67000,int:50000,sp:0,sl:0,tax:170000,dep:420000,lab:3000000,emp:25,goal:670000};
+const BSDEF=Object.fromEntries(BSK.map(k=>[k,'']));
+Object.entries({1111:300000,1112:2000000,1113:20000000,1114:2700000,1121:3000000,1124:2000000,1122:15000000,1132:3000000,1134:3000000,1135:2000000,
+  1152:800000,1154:500000,1156:200000,1171:100000,1211:20000000,1218:3000000,1212:1000000,1213:40000000,1215:3000000,1216:5000000,1217:300000,1221:15000000,1225:42300000,
+  1236:200000,1251:500000,1254:1500000,1257:300000,1258:20000,2112:12000000,2135:10000000,2115:3000000,2125:1000000,2136:1500000,2117:500000,2212:35000000,
+  3111:10000000,3212:2500000,3331:26420000}).forEach(([k,v])=>BSDEF['a'+k]=String(v));
+// the BS used to be 12 summary lines: they go into one account each
+const OLDBS={cash:'1113',ar:'1122',inv:'1132',oca:'1152',ppe:'1213',ofa:'1254',ap:'2112',stl:'2135',ocl:'2115',ltl:'2212',ofl:'2212',eq:'3331'};
+const OLDBSDEF={cash:25000000,ar:20000000,inv:8000000,oca:2000000,ppe:45000000,ofa:5000000,ap:12000000,stl:10000000,ocl:6000000,ltl:35000000,ofl:2000000,eq:''};
+/* 比率の目安（緑になる値 g・赤になる値 b、hi:大きいほど良い）。「目安を変える」で変えられ、初期値はここ */
+const THD={roa:{n:'総資本経常利益率 ROA',g:5,b:0,u:'%',hi:true},turn:{n:'総資本回転率',g:1.2,b:0.8,u:'回',hi:true},
+  dm:{n:'有利子負債月商倍率',g:3,b:6,u:'か月',hi:false},eqr:{n:'自己資本比率',g:30,b:10,u:'%',hi:true},cur:{n:'流動比率',g:150,b:100,u:'%',hi:true},qck:{n:'当座比率',g:100,b:70,u:'%',hi:true},
+  fla:{n:'固定長期適合率',g:80,b:100,u:'%',hi:false},de:{n:'D/Eレシオ',g:1,b:2,u:'倍',hi:false},
+  opm:{n:'営業利益率',g:5,b:0,u:'%',hi:true},orm:{n:'経常利益率',g:5,b:0,u:'%',hi:true},icr:{n:'インタレスト・カバレッジ',g:3,b:1,u:'倍',hi:true},
+  lds:{n:'労働分配率',g:50,b:70,u:'%',hi:false},sfm:{n:'安全余裕率',g:20,b:0,u:'%',hi:true},bep:{n:'損益分岐点比率',g:80,b:100,u:'%',hi:false}};
+const DEF={tab:'pl',per:'m',yen:1,
+  th:Object.fromEntries(Object.entries(THD).flatMap(([k,x])=>[[k+'_g',String(x.g)],[k+'_b',String(x.b)]])),
+  pl:PLDEF,
+  bs:BSDEF,
+  cf:{fy:'3',tx:'',tr:'30',ct:'',ba:'',bm:[]},
+  u:{up:30,uv:12,ufc:500000},
+  al:{liqC:1.5,liqW:1,payC:10,payW:20,hor:36,dtol:20,dtol2:5}};
+// amounts used to be typed in units of 10,000 yen (and the sample was one year)
+const OLD_PL={sales:12000,cogs:9000,cogsV:6000,sga:2200,sgaV:200,noi:30,noe:80,int:60,sp:0,sl:0,tax:200,dep:500,lab:3600,emp:25,goal:800};
+const MAN=['sales','cogs','cogsV','sga','sgaV','noi','noe','int','sp','sl','tax','dep','lab','goal'];
+const x1e4=v=>{const n=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(n)?String(Math.round(n*10000)):(v==null?'':v);};
+let S;try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}
+if(!S||typeof S!=='object'){S=null;
+  // the 損益分岐点 used to live in 見積・採算: carry over what was typed there (変動費 → 売上原価, 固定費 → 販管費)
+  try{const o=JSON.parse(localStorage.getItem('est_calc_v1')||'null'),b=o&&o.b;
+    const old={sales:1000,vc:450,fc:450,goal:50,up:30,uv:12,ufc:500000};
+    if(b&&Object.keys(old).some(k=>b[k]!=null&&String(b[k])!==String(old[k]))){
+      S={tab:'pl',yen:1,per:b.per==='y'?'y':'m',pl:{sales:x1e4(b.sales),cogs:x1e4(b.vc),cogsV:x1e4(b.vc),sga:x1e4(b.fc),sgaV:'',emp:'',goal:x1e4(b.goal)},
+        bs:Object.fromEntries(BSK.map(k=>[k,''])),u:{up:b.up,uv:b.uv,ufc:b.ufc}};}}catch(e){}
+  if(!S)S={};}
+else if(!S.yen){S.yen=1;
+  const pl=S.pl||{},sample=!S.pl||Object.keys(OLD_PL).every(k=>pl[k]==null||String(pl[k])===String(OLD_PL[k]));
+  if(sample){delete S.pl;delete S.bs;S.per='m';}   // still the old sample: take the new one
+  else{MAN.forEach(k=>{if(k in pl)pl[k]=x1e4(pl[k]);});if(S.bs)Object.keys(S.bs).forEach(k=>S.bs[k]=x1e4(S.bs[k]));}}
+const num=v=>{const n=parseFloat(String(v==null?'':v).replace(/[０-９．－]/g,c=>c==='－'?'-':String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[,，\s]/g,'').replace(/^▲/,'-').replace(/^△/,'-'));return isFinite(n)?n:NaN;};
+if(S.pl&&!Object.keys(S.pl).some(k=>/^a\d/.test(k))){const o=S.pl,v=k=>{const x=num(o[k]);return isFinite(x)?x:0;};
+  if(Object.keys(OLDPLDEF).every(k=>o[k]==null||String(o[k])===''||String(o[k])===String(OLDPLDEF[k])))delete S.pl;   // still the old sample
+  else{const n=Object.fromEntries(PLK.map(k=>[k,''])),put=(c,x)=>{if(x)n['a'+c]=String(x);};
+    put('4111',v('sales'));put('5412',v('cogsV'));put('5467',v('cogs')-v('cogsV'));put('6115',v('sgaV'));put('6231',v('sga')-v('sgaV'));
+    put('7118',v('noi'));put('7511',v('int'));put('7518',v('noe')-v('int'));put('8111',v('sp'));put('8212',v('sl'));put('8311',v('tax'));
+    n.emp=o.emp==null?'':o.emp;n.goal=o.goal==null?'':o.goal;S.pl=n;}}
+if(S.bs&&!Object.keys(S.bs).some(k=>/^a\d/.test(k))){const o=S.bs;
+  if(Object.keys(OLDBSDEF).every(k=>o[k]==null||String(o[k])===String(OLDBSDEF[k])))delete S.bs;   // still the old sample
+  else{const n=Object.fromEntries(BSK.map(k=>[k,'']));Object.entries(OLDBS).forEach(([k,c])=>{const v=num(o[k]);if(isFinite(v)&&v!==0){const cur=num(n['a'+c]);n['a'+c]=String((isFinite(cur)?cur:0)+v);}});S.bs=n;}}
+S={...DEF,...S,pl:{...DEF.pl,...(S.pl||{})},bs:{...DEF.bs,...(S.bs||{})},u:{...DEF.u,...(S.u||{})},al:{...DEF.al,...(S.al||{})},cf:{...DEF.cf,...(S.cf&&typeof S.cf==='object'?S.cf:{})},th:{...DEF.th,...(S.th&&typeof S.th==='object'?S.th:{})}};
+if(typeof S.bsAt!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(S.bsAt))S.bsAt='';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const n0=v=>{const n=num(v);return isFinite(n)?n:0;};   // blank → 0
+const has=v=>isFinite(num(v));
+const f=(v,d=0)=>isFinite(v)?v.toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const man=v=>{if(!isFinite(v))return '–';const m=Math.abs(v)/10000,t=m>=100?Math.round(m).toLocaleString('ja-JP'):m.toLocaleString('ja-JP',{maximumFractionDigits:1});return (v<0?'−':'')+t+'万円';};
+const pct=v=>isFinite(v)?f(v*100,1):'–';
+const yen=v=>!isFinite(v)?'–':Math.abs(v)>=100?f(v,1):Math.abs(v)>=1?f(v,2):f(v,3);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+
+/* ── tabs / inputs ── */
+function showTab(t){if(!['pl','bs','all'].includes(t))t='pl';S.tab=t;save();
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));}
+// タブの移動はスライドで：フリック中は画面が指についてきて、離すと次のタブが横から入ってくる（画面の端はiOSの「戻る」スワイプのために空けておく）
+{const TABS=['pl','bs','all'],RM=matchMedia('(prefers-reduced-motion: reduce)'),pane=()=>document.querySelector('.pane.on');
+  const slideIn=(el,dir)=>{if(RM.matches||!el)return;el.style.transition='none';el.style.transform=`translateX(${dir*28}%)`;el.style.opacity='0';void el.offsetWidth;
+    el.style.transition='transform .26s cubic-bezier(.2,.8,.2,1),opacity .2s';el.style.transform='';el.style.opacity='';};
+  const go=(t,dir)=>{if(t===S.tab)return;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    const old=pane();if(old){old.style.transition='';old.style.transform='';old.style.opacity='';}
+    showTab(t);scrollTo(0,0);slideIn(pane(),dir);};
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.tab,TABS.indexOf(b.dataset.tab)>TABS.indexOf(S.tab)?1:-1));
+  let t0=null;
+  document.addEventListener('touchstart',e=>{const t=e.touches[0];t0=e.touches.length===1&&t.clientX>24&&t.clientX<innerWidth-24?{x:t.clientX,y:t.clientY,at:Date.now(),lock:null,dx:0}:null;},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!t0)return;const t=e.touches[0],dx=t.clientX-t0.x,dy=t.clientY-t0.y;
+    if(!t0.lock){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;t0.lock=Math.abs(dx)>Math.abs(dy)*1.5?'h':'v';}
+    if(t0.lock!=='h')return;e.preventDefault();t0.dx=dx;
+    const has=TABS[TABS.indexOf(S.tab)+(dx<0?1:-1)]!=null,el=pane(),x=has?dx:dx*.25;   // 端のタブでは少しだけ動いて止まる
+    if(el&&!RM.matches){el.style.transition='none';el.style.transform=`translateX(${x}px)`;el.style.opacity=String(1-Math.min(.5,Math.abs(x)/innerWidth*.6));}},{passive:false});
+  const end=e=>{if(!t0)return;const o=t0;t0=null;if(o.lock!=='h')return;
+    const dx=o.dx,dt=Date.now()-o.at,i=TABS.indexOf(S.tab)+(dx<0?1:-1),el=pane();
+    if(i>=0&&i<TABS.length&&(Math.abs(dx)>innerWidth*.25||(Math.abs(dx)>50&&dt<300))){
+      if(el&&!RM.matches){el.style.transition='transform .16s ease-in,opacity .16s';el.style.transform=`translateX(${dx<0?-60:60}%)`;el.style.opacity='0';
+        setTimeout(()=>go(TABS[i],dx<0?1:-1),150);}else go(TABS[i],dx<0?1:-1);}
+    else if(el){el.style.transition='transform .22s cubic-bezier(.2,.8,.2,1),opacity .2s';el.style.transform='';el.style.opacity='';}};
+  document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});}
+// typed figures get thousands separators as you go (the caret stays after the same digit)
+const clean=v=>String(v==null?'':v).replace(/[０-９．－]/g,c=>c==='－'?'-':String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/^[▲△]/,'-').replace(/[^\d.\-]/g,'').replace(/(?!^)-/g,'').replace(/(\..*)\./g,'$1');
+const grp=v=>{const c=clean(v);if(c===''||c==='-')return c;const [a,b]=c.split('.');return a.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(b!=null?'.'+b:'');};
+$('thRows').innerHTML=Object.entries(THD).map(([k,d])=>`<div class="thr"><span>${d.n}<small>${d.u}・${d.hi?'大きいほど良い':'小さいほど良い'}</small></span><input data-g="th" data-k="${k}_g" inputmode="decimal" aria-label="${d.n} 緑"><input data-g="th" data-k="${k}_b" inputmode="decimal" aria-label="${d.n} 赤"></div>`).join('');
+document.querySelectorAll('[data-threset]').forEach(b=>b.onclick=()=>{if(!confirm('比率の目安と資金のアラートの基準を、すべて初期の値に戻しますか？'))return;
+  S.th={...DEF.th};S.al={...DEF.al};save();fillInputs();calc();});
+function fillInputs(){document.querySelectorAll('input[data-k]').forEach(i=>{const v=S[i.dataset.g][i.dataset.k];i.value=v===''||v==null?'':grp(v);});}
+// tapping a figure selects it, so typing replaces it (no need to erase the 0 first)
+// iPhoneはフォーカス直後のタップでカーソルを置き直すので、少し遅らせてもう一度選択する
+{let selI=null;
+  const pick=i=>{try{i.setSelectionRange(0,i.value.length);}catch(_){try{i.select();}catch(__){}}};
+  document.addEventListener('focusin',e=>{const i=e.target;if(!(i instanceof HTMLInputElement)||/^(checkbox|radio|file|range|button|submit|color|month|date)$/.test(i.type)||!i.value)return;
+    selI=i;pick(i);setTimeout(()=>{if(document.activeElement===i)pick(i);},60);});
+  document.addEventListener('mouseup',e=>{if(selI&&e.target===selI){e.preventDefault();selI=null;}},true);
+  document.addEventListener('focusout',()=>{selI=null;});}
+document.addEventListener('input',e=>{const i=e.target;if(!(i instanceof HTMLInputElement)||!i.dataset.k)return;
+  const pos=i.selectionStart==null?i.value.length:i.selectionStart,keep=i.value.slice(0,pos).replace(/[^\d.\-]/g,'').length,out=grp(i.value);
+  if(out!==i.value){i.value=out;let n=0,at=0;while(at<out.length&&n<keep){if(/[\d.\-]/.test(out[at]))n++;at++;}try{i.setSelectionRange(at,at);}catch(e){}}
+  S[i.dataset.g][i.dataset.k]=clean(out);save();calc();});
+$('perSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.per=b.dataset.p;save();calc();});
+// 税金・ボーナスの支払い（資金の見通しに入れる）
+if(!Array.isArray(S.cf.bm))S.cf.bm=[];S.cf.bm=S.cf.bm.map(Number).filter(m=>m>=1&&m<=12);
+$('cfFy').innerHTML=[...Array(12)].map((_,i)=>`<option value="${i+1}">${i+1}月</option>`).join('');$('cfFy').value=String(+S.cf.fy||3);
+$('cfFy').onchange=()=>{S.cf.fy=$('cfFy').value;save();calc();};
+$('cfTx').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.cf.tx=b.dataset.x;save();calc();});
+$('cfBm').innerHTML=[...Array(12)].map((_,i)=>`<button type="button" data-m="${i+1}">${i+1}月</button>`).join('');
+$('cfBm').querySelectorAll('button').forEach(b=>b.onclick=()=>{const m=+b.dataset.m,a=S.cf.bm;S.cf.bm=a.includes(m)?a.filter(x=>x!==m):[...a,m].sort((x,y)=>x-y);save();calc();});
+$('pm').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+$('pm').onchange=()=>{S.pm=+$('pm').value;save();calc();};
+$('offD').checked=!!S.offD;$('offD').onchange=()=>{S.offD=$('offD').checked;save();calc();};
+$('bsAt').value=S.bsAt;$('bsAt').onchange=()=>{const v=$('bsAt').value;S.bsAt=/^\d{4}-(0[1-9]|1[0-2])$/.test(v)?v:'';save();calc();};
+const PM=()=>Math.min(12,Math.max(1,Math.floor(+S.pm||1)));
+const perK=()=>S.per==='m'?12:S.per==='c'?12/PM():1;            // × this = one year
+const perName=()=>S.per==='m'?'1か月':S.per==='c'?`${PM()}か月累計`:'1年';
+document.querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{const g=b.dataset.clr;
+  if(!confirm(g==='pl'?'損益計算書の入力をすべて消しますか？':'貸借対照表の入力をすべて消しますか？'))return;
+  Object.keys(S[g]).forEach(k=>S[g][k]='');save();fillInputs();calc();});
+
+const kp=(k,val,unit,cls='',m='',gz='')=>`<div class="kpi ${cls}"><div class="k">${k}</div><div class="v">${val}${val==='–'?'':`<small>${unit}</small>`}</div>${gz}${m?`<div class="m">${m}</div>`:''}</div>`;
+// 目盛りバー：赤・オレンジ・緑の帯の上に今の値の印（▼）。帯は「赤」と「緑」の目安を境に3等分
+const GZv=(v,g,b,hi)=>{if(isNaN(v)||!isFinite(g)||!isFinite(b))return '';let d=Math.abs(g-b)||Math.abs(g)*0.5||1;const lo=Math.min(g,b)-d,up=Math.max(g,b)+d;
+  const x=Math.max(0,Math.min(100,(v-lo)/(up-lo)*100));return `<div class="gz ${hi?'hi':'lo'}" aria-hidden="true"><i style="left:${x.toFixed(1)}%"></i></div>`;};
+const rl=(k,v,c='')=>`<div class="rl ${c}"><span>${k}</span><b>${v}</b></div>`;
+// a grade from thresholds: hi = higher is better
+const grade=(v,good,bad,hi=true)=>!isFinite(v)?'na':hi?(v>=good?'good':v<bad?'bad':'cau'):(v<=good?'good':v>bad?'bad':'cau');   // 緑・オレンジ（注意）・赤
+const AL=k=>{const v=num(S.al[k]);return isFinite(v)?v:DEF.al[k];};   // 「判定の基準を変える」の値
+const TV=(k,w)=>{const d=THD[k],v=num(S.th[k+'_'+w]),x=isFinite(v)?v:d[w];return d.u==='%'?x/100:x;};   // 目安の値（%は小数に）
+const TN=(k,w='g')=>{const v=num(S.th[k+'_'+w]);return isFinite(v)?v:THD[k][w];};   // 表示用（%のまま）
+const TF=k=>{const v=TN(k);return f(v,v%1?(Math.round(v*10)===v*10?1:2):0);};
+const GR=(k,v)=>grade(v,TV(k,'g'),TV(k,'b'),THD[k].hi);
+const TX=k=>`目安 ${f(TN(k),TN(k)%1?1:0)}${THD[k].u}${THD[k].hi?'以上':'以下'}`;
+const neg0=v=>isFinite(v)&&v<0?'bad':'';
+
+/* ── PL ── */
+function plVals(){const p=S.pl,v=c=>{const x=n0(p['a'+c]);return PNEG.has(c)?-Math.abs(x):x;},T={},hasA=c=>has(p['a'+c]);
+  PLI.forEach(x=>T[x[0]]=v(x[0]));applyGroups(T,PLG);
+  const sub=F=>F.forEach(x=>{if(x[0]==='=')T[x[1]]=PLG[x[1]]&&ON(x[1])?groupTotal(T,x[1],p):x[3].reduce((a,c)=>c[0]==='-'?a-(T[c.slice(1)]||0):a+(T[c]||0),0);});
+  sub(MCF);sub(PLF);   // 製造原価報告書 first: its 当期製品製造原価 goes into the PL
+  const A={sales:T['4000'],cogs:T['5200'],sga:T['6100'],noi:T['7100'],noe:T['7200'],int:T['7511'],sp:T['8100'],sl:T['8200'],tax:T['8311'],
+    dep:T['6214']+T['5455'],lab:T['5420']+T['6111']+T['6211']+T['6213']+T['6312']+T['6226'],goal:n0(p.goal)};
+  const g=k=>A[k]||0,sales=A.sales,gp=T['5000'],op=T['6000'],ord=T['7000'],pre=T['8000'],net=T['9111'];
+  // 変動費: 材料費・外注加工費・消耗品費 and the change of the 製品・仕掛品 stocks
+  const sk=c=>ON(c)&&has(p['s'+c]),vKnown=['5411','5412','5413','5441','5461'].some(hasA)||sk('5410'),V=T['5410']+T['5441']+T['5461']+T['5111']+T['5311']+T['5471']+T['5472'];
+  const mp=sales-V,mr=sales>0?mp/sales:NaN,F=mp-ord;
+  const P={dep:['6214','5455'].some(hasA)?'1':'',lab:['5431','5432','5433','5434','5435','6111','6211','6213','6312','6226'].some(hasA)||sk('5420')?'1':'',goal:p.goal,emp:p.emp};
+  return {p:P,g,T,sales,gp,op,ord,pre,net,vKnown,V,mp,mr,F,k:perK(),any:(PLI.some(x=>hasA(x[0]))||Object.keys(PLG).some(sk))&&sales>0};}
+function fillPLsub(R){document.querySelectorAll('[data-plst]').forEach(el=>{const v=R.T[el.dataset.plst];if(!el.querySelector('b'))return;
+  el.querySelector('b').textContent=isFinite(v)?(v<0?'−':'')+f(Math.abs(v),0):'–';el.classList.toggle('neg',v<0);});}
+function calcPL(){
+  $('perSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.p===S.per));
+  $('pmRow').style.display=S.per==='c'?'':'none';$('pm').value=String(PM());
+  $('perHint').textContent=S.per==='m'?'試算表のその月の動き（収益は貸方−借方、費用は借方−貸方）を入れます。':
+    S.per==='c'?'試算表の「当月残高」（期首からの累計）をそのまま入れ、期首から何か月分かを選びます。総合では1年分に換算します。':'決算書（または決算月の試算表の当月残高）の金額を入れます。';
+  const R=plVals(),{sales,gp,op,ord,pre,net,g}=R,per=S.per==='m'?'月':'年';fillPLsub(R);
+  $('ord').textContent=R.any?f(ord,0):'–';$('ordBig').classList.toggle('bad',R.any&&ord<0);
+  if(!R.any){$('plBars').innerHTML=$('plLegend').innerHTML=$('plLines').innerHTML='';$('plWarn').textContent='売上高を入れてください。';
+    $('bepBody').innerHTML='';$('plKpis').innerHTML='';return R;}
+  $('plWarn').textContent='';
+  const r=v=>`${f(v,0)} 円<i>${pct(v/sales)}%</i>`;
+  $('plLines').innerHTML=[
+    rl('売上高',`${f(sales,0)} 円<i>100%</i>`),
+    rl('売上総利益（粗利）',r(gp),gp<0?'neg':''),
+    rl('営業利益',r(op),'tot'+(op<0?' neg':'')),
+    rl('経常利益',r(ord),'tot'+(ord<0?' neg':'')),
+    rl('税引前当期純利益',r(pre),pre<0?'neg':''),
+    rl('当期純利益',r(net),'tot'+(net<0?' neg':'')),
+    ...(has(R.p.dep)?[rl('簡易キャッシュフロー（純利益＋減価償却費）',`${f(net+g('dep'),0)} 円`,'sub'+(net+g('dep')<0?' neg':''))]:[])].join('');
+  // what the sales were spent on
+  const cogs=g('cogs'),sga=g('sga'),nonop=g('noe')-g('noi'),parts=R.vKnown?
+    [['変動費',R.V,'#1a7fe8'],['固定費',Math.max(0,R.F),'#94a3b8'],[ord>=0?'経常利益':'経常損失',Math.abs(ord),ord>=0?'#1f9d55':'#e8334a']]:
+    [['売上原価',cogs,'#1a7fe8'],['販管費',sga,'#f08a24'],['営業外の差引',Math.max(0,nonop),'#94a3b8'],[ord>=0?'経常利益':'経常損失',Math.abs(ord),ord>=0?'#1f9d55':'#e8334a']];
+  const ps=parts.filter(x=>x[1]>1e-9),tot=ps.reduce((a,x)=>a+x[1],0);
+  $('plBars').innerHTML=ps.map(([,v,c])=>`<div style="width:${v/tot*100}%;background:${c}"></div>`).join('');
+  $('plLegend').innerHTML=ps.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} ${f(v/sales*100,0)}%</span>`).join('');
+  // 損益分岐点 (経常利益ベース)
+  const {mr,mp,F}=R,goal=g('goal');
+  if(!R.vKnown)$('bepBody').innerHTML='<div class="note">製造原価報告書の材料費・外注加工費などを入れると、損益分岐点がわかります。</div>';
+  else if(!(mr>0))$('bepBody').innerHTML='<div class="warn">変動費が売上高以上なので、売るほど赤字になります。</div>';
+  else{const bep=F/mr,safe=(sales-bep)/sales,need=(F+goal)/mr;
+    $('bepBody').innerHTML=`<div class="big"><span class="k">損益分岐点売上高</span><span id="bepS">${f(bep,0)}</span><small>円</small></div>
+      <div class="kpis">${kp('限界利益率',pct(mr),'%',neg0(mr))+kp('安全余裕率',pct(safe),'%',GR('sfm',safe),TX('sfm'),GZv(safe,TV('sfm','g'),TV('sfm','b'),THD.sfm.hi))+kp('損益分岐点比率',pct(bep/sales),'%',GR('bep',bep/sales),TX('bep'),GZv(bep/sales,TV('bep','g'),TV('bep','b'),THD.bep.hi))+kp('固定費',f(F,0),'円')}</div>
+      <div class="chart" id="chart"></div>
+      <div style="margin-top:6px">${[
+        rl('限界利益（売上 − 変動費）',f(mp,0)+' 円'),
+        ...(has(R.p.goal)?[rl(`経常利益 ${f(goal,0)}円 に必要な売上`,f(need,0)+' 円'),rl('今の売上との差',(need-sales>=0?'あと ':'')+f(Math.abs(need-sales),0)+' 円'+(need-sales<0?' 上回っています':''))]:[]),
+        rl('固定費を1割減らすと分岐点',f(F*0.9/mr,0)+' 円'),
+        rl('変動費率を1ポイント下げると分岐点',f(F/(mr+0.01),0)+' 円'),
+        rl('売価を1%上げると分岐点',f(F/(1-R.V/(sales*1.01)),0)+' 円')].join('')}</div>
+      <div class="hint">固定費は「限界利益 − 経常利益」で、営業外の収益・費用も含めています。安全余裕率は、売上があと何％減ると赤字になるかの目安です。</div>`;
+    drawChart(sales,R.V,F,bep);}
+  // others
+  const it=g('int'),lab=g('lab'),emp=num(R.p.emp),k=R.k;
+  const icr=it>0?op/it:NaN,ld=has(R.p.lab)&&mp>0&&R.vKnown?lab/mp:NaN;
+  $('plKpis').innerHTML=
+    kp('売上総利益率',pct(gp/sales),'%',neg0(gp))+kp('営業利益率',pct(op/sales),'%',GR('opm',op/sales),TX('opm'),GZv(op/sales,TV('opm','g'),TV('opm','b'),THD.opm.hi))+
+    kp('経常利益率',pct(ord/sales),'%',GR('orm',ord/sales),TX('orm'),GZv(ord/sales,TV('orm','g'),TV('orm','b'),THD.orm.hi))+
+    kp('インタレスト・カバレッジ',isFinite(icr)?f(icr,1):'–','倍',GR('icr',icr),'営業利益÷支払利息 '+TX('icr'),GZv(icr,TV('icr','g'),TV('icr','b'),THD.icr.hi))+
+    (has(R.p.lab)&&R.vKnown?kp('労働分配率',pct(ld),'%',GR('lds',ld),'人件費÷限界利益 '+TX('lds'),GZv(ld,TV('lds','g'),TV('lds','b'),THD.lds.hi)):'')+
+    (emp>0&&R.vKnown?kp('1人あたり限界利益（年）',f(mp*k/emp,0),'円'):'')+
+    (has(R.p.dep)?kp('償却前経常利益',f(ord+g('dep'),0),'円',neg0(ord+g('dep'))):'');
+  return R;
+}
+const ax=x=>x===0?'0':x>=1e8?f(x/1e8,x>=1e9?0:1)+'億':f(Math.round(x/1e4),0)+'万';
+function drawChart(s,v,fc,bep){
+  const W=320,H=190,L=8,B=24,T=8,R=8,xm=Math.max(s,bep)*1.25,ym=xm;
+  const X=x=>L+x/xm*(W-L-R),Y=y=>H-B-y/ym*(H-B-T);
+  const vr=v/s,cost=x=>fc+vr*x,g=[];
+  for(let k=0;k<=4;k++){const x=xm*k/4;g.push(`<path d="M${X(x)} ${T}V${H-B}" stroke="#eef1f6"/><text x="${X(x)}" y="${H-8}" font-size="9" fill="#7a90a8" text-anchor="${k===0?'start':k===4?'end':'middle'}">${ax(x)}</text>`);}
+  const pt=(x,y)=>`${X(x).toFixed(1)} ${Y(Math.max(0,Math.min(ym,y))).toFixed(1)}`;
+  $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g.join('')}
+    <path d="M${X(0)} ${T}V${H-B}H${W-R}" stroke="#c8d0de" fill="none"/>
+    <path d="M${pt(0,fc)}L${pt(xm,fc)}" stroke="#94a3b8" stroke-dasharray="4 3" fill="none"/>
+    <path d="M${pt(0,0)}L${pt(xm,xm)}" stroke="#1a7fe8" stroke-width="2" fill="none"/>
+    <path d="M${pt(0,fc)}L${pt(xm,cost(xm))}" stroke="#e8334a" stroke-width="2" fill="none"/>
+    <path d="M${X(bep)} ${Y(bep)}V${H-B}" stroke="#1a2333" stroke-dasharray="2 2"/>
+    <circle cx="${X(bep)}" cy="${Y(bep)}" r="4" fill="#1a2333"/>
+    <path d="M${X(s)} ${T}V${H-B}" stroke="#1f9d55" stroke-width="1.5"/>
+    <text x="${X(s)-3}" y="${H-B-5}" font-size="9" fill="#1f9d55" text-anchor="end">今の売上</text>
+    <text x="${X(bep)+5}" y="${Y(bep)+12}" font-size="9" fill="#1a2333">分岐点</text>
+    <text x="${W-R}" y="${Math.max(T+10,Y(xm)+12)}" font-size="9" fill="#1a7fe8" text-anchor="end">売上高</text>
+    <text x="${W-R}" y="${Math.min(H-B-4,Y(cost(xm))+12)}" font-size="9" fill="#e8334a" text-anchor="end">総費用</text>
+    <text x="${L+3}" y="${Y(fc)-4}" font-size="9" fill="#7a90a8">固定費</text></svg>
+    <div class="legend" style="justify-content:flex-end">横軸：売上高（円・${perName()}）</div>`;
+}
+
+/* ── BS ── */
+function bsVals(){const b=S.bs,v=c=>{const x=n0(b['a'+c]);return BNEG.has(c)?-Math.abs(x):x;},T={};
+  BSI.forEach(x=>T[x[0]]=v(x[0]));applyGroups(T,BSG);
+  const sk=c=>ON(c)&&has(b['s'+c]),eqIn=(ON('3100')?sk('3100'):['3111','3211','3212','3331'].some(c=>has(b['a'+c])))||['3200','3300'].some(c=>has(b['a'+c]));
+  BSF.forEach(x=>{if(x[0]==='=')T[x[1]]=BSG[x[1]]&&ON(x[1])?groupTotal(T,x[1],b):x[3].reduce((a,c)=>a+(T[c]||0),0);});
+  const TA=T['1000'],TL=T['2000'],EQ=eqIn?T['3000']:TA-TL;
+  if(!eqIn){T['3100']=T['3000']=EQ;T['9000']=TL+EQ;}
+  // summary figures used by the ratios
+  const A={cash:T['1101'],ar:T['1121']+T['1124']+T['1122'],inv:T['1120'],oca:T['1130'],ppe:T['1210'],ofa:T['1220']+T['1230']+T['1300']+T['1400'],
+    ap:T['2112'],stl:T['2131']+T['2135'],ocl:T['2100']-T['2112']-T['2131']-T['2135'],ltl:T['2212']+(S.offD?T['2213']:0),ofl:T['2200']-T['2212']-(S.offD?T['2213']:0)};
+  // debt：有利子負債（短期借入金＋1年以内返済＋長期借入金、設定により役員借入金も）。bank：金融機関からの借入金だけ（融資一覧とくらべる）
+  const g=k=>A[k]||0,CA=T['1100'],FA=TA-CA,CL=T['2100'],FL=T['2200'],debt=g('stl')+g('ltl'),bank=T['2131']+T['2135']+T['2212'];
+  return {b,g,T,CA,FA,TA,CL,FL,TL,EQ,eqIn,debt,bank,any:(BSK.some(k=>!EQK.includes(k.slice(1))&&has(b[k]))||Object.keys(BSG).filter(c=>c!=='3100').some(sk))&&TA>0};}
+function fillBSsub(R){document.querySelectorAll('[data-bsst]').forEach(el=>{const c=el.dataset.bsst,v=R.T[c];if(!el.querySelector('b'))return;
+  el.querySelector('b').textContent=isFinite(v)?(v<0?'−':'')+f(Math.abs(v),0):'–';const n=el.querySelector('.eqn');if(n)n.textContent=R.eqIn?'':'（資産−負債）';el.classList.toggle('neg',v<0);});}
+function calcBS(){
+  const R=bsVals(),{g,CA,FA,TA,CL,FL,TL,EQ,debt}=R;fillBSsub(R);
+  $('eqr').textContent=R.any?pct(EQ/TA):'–';$('eqrBig').className='big '+(R.any?GR('eqr',EQ/TA):'');
+  if(!R.any){$('bsDiag').innerHTML=$('bsKpis').innerHTML=$('bsLines').innerHTML='';$('bsWarn').textContent='資産の金額を入れてください。';return R;}
+  const diff=TA-(TL+EQ);
+  $('bsWarn').textContent=EQ<0?'純資産がマイナス（債務超過）です。':(R.eqIn&&Math.abs(diff)>=1?`資産合計と負債・純資産合計が ${f(Math.abs(diff),0)} 円合いません。入力を確認してください。`:'');
+  const cur=CL>0?CA/CL:NaN,quick=CL>0?(g('cash')+g('ar'))/CL:NaN,fix=EQ>0?FA/EQ:NaN,fla=EQ+FL>0?FA/(EQ+FL):NaN,de=EQ>0?debt/EQ:NaN;
+  $('bsKpis').innerHTML=
+    kp('流動比率',pct(cur),'%',GR('cur',cur),TX('cur'),GZv(cur,TV('cur','g'),TV('cur','b'),THD.cur.hi))+kp('当座比率',pct(quick),'%',GR('qck',quick),TX('qck'),GZv(quick,TV('qck','g'),TV('qck','b'),THD.qck.hi))+
+    (EQ+FL>0?kp('固定長期適合率',pct(fla),'%',GR('fla',fla),TX('fla'),GZv(fla,TV('fla','g'),TV('fla','b'),THD.fla.hi)):kp('固定長期適合率','債務超過','','bad',TX('fla')))+
+    kp('有利子負債',f(debt,0),'円')+(EQ>0?kp('D/Eレシオ',isFinite(de)?f(de,2):'–','倍',GR('de',de),'有利子負債÷純資産 '+TX('de'),GZv(de,TV('de','g'),TV('de','b'),THD.de.hi)):kp('D/Eレシオ','債務超過','','bad','有利子負債÷純資産 '+TX('de')));
+  $('bsLines').innerHTML=[
+    rl('資産合計',f(TA,0)+' 円','tot'),rl('流動資産',f(CA,0)+' 円','sub'),rl('固定資産',f(FA,0)+' 円','sub'),
+    rl('負債合計',f(TL,0)+' 円','tot'),rl('流動負債',f(CL,0)+' 円','sub'),rl('固定負債',f(FL,0)+' 円','sub'),
+    rl('純資産'+(R.eqIn?'':'（資産−負債）'),f(EQ,0)+' 円','tot'+(EQ<0?' neg':'')),
+    rl('現預金 − 有利子負債',(g('cash')-debt>=0?'':'−')+f(Math.abs(g('cash')-debt),0)+' 円'+(g('cash')>=debt?'（実質無借金）':''),'sub'),
+    rl('正常運転資金（売上債権＋棚卸 − 仕入債務）',f(g('ar')+g('inv')-g('ap'),0)+' 円','sub')].join('');
+  drawBS(R);return R;
+}
+function drawBS(R){const {g,TA,CL,FL,EQ}=R,W=320,H=170,top=4,h=H-top-4,cw=150,gx=W-cw*2;
+  const tot=Math.max(TA,CL+FL+Math.max(0,EQ));if(!(tot>0)){$('bsDiag').innerHTML='';return;}
+  const col=(x,items)=>{let y=top;return items.filter(i=>i[1]>1e-9).map(([n,v,c])=>{const hh=v/tot*h,r=`<rect x="${x}" y="${y.toFixed(1)}" width="${cw}" height="${Math.max(0.5,hh-1).toFixed(1)}" rx="3" fill="${c}"/>`+
+    (hh>=13?`<text x="${x+6}" y="${(y+Math.min(hh/2+4,14)).toFixed(1)}" font-size="10" fill="#fff" font-weight="700">${esc(n)}</text><text x="${x+cw-6}" y="${(y+Math.min(hh/2+4,14)).toFixed(1)}" font-size="10" fill="#fff" text-anchor="end">${f(v/TA*100,0)}%</text>`:'');y+=hh;return r;}).join('');};
+  const left=col(0,[['現金・預金',g('cash'),'#1a7fe8'],['売上債権',g('ar'),'#4a9af0'],['棚卸資産',g('inv'),'#7ab4f5'],['その他流動',g('oca'),'#a9cdf8'],['有形固定資産',g('ppe'),'#f08a24'],['その他固定',g('ofa'),'#f5b36b']]);
+  const right=col(cw+gx,[['流動負債',CL,'#e8334a'],['固定負債',FL,'#f07a8a'],['純資産',Math.max(0,EQ),'#1f9d55']]);
+  $('bsDiag').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${left}${right}</svg><div class="legend" style="justify-content:space-between;margin-top:4px"><span>資産</span><span>負債・純資産</span></div>`;}
+
+/* ── 数字のやさしい説明：ⓘの付いた数字をタッチすると下から出す ── */
+let EZ={},ezFrom=null;
+const ezKey=t=>{const k=t.querySelector('.k');return k?k.textContent.trim():'';};
+function markEz(){document.querySelectorAll('.kpi, #eqrBig').forEach(t=>{const on=!!EZ[ezKey(t)];t.classList.toggle('tap',on);
+  if(on){t.setAttribute('role','button');t.tabIndex=0;}else{t.removeAttribute('role');t.removeAttribute('tabindex');}});
+  if(!$('ezSheet').hidden&&ezFrom)openEz(ezFrom);}
+function openEz(key){const h=EZ[key];if(!h)return closeEz();ezFrom=key;$('ezBody').innerHTML=h;$('ezBack').hidden=$('ezSheet').hidden=false;$('ezSheet').scrollTop=0;}
+function closeEz(){ezFrom=null;$('ezBack').hidden=$('ezSheet').hidden=true;}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.tap');if(t)openEz(ezKey(t));});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeEz();else if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('tap')){e.preventDefault();openEz(ezKey(e.target));}});
+$('ezBack').onclick=closeEz;$('ezX').onclick=closeEz;
+
+/* ── 総合 ── */
+function calcAll(P,B){
+  const miss=[!P.any&&'PL（売上高など）',!B.any&&'BS（資産など）'].filter(Boolean);
+  if(miss.length){$('allMsg').innerHTML=`<div class="note">${miss.join('と')}を入力すると、ここに表示します。</div>`;$('allKpis').innerHTML=$('allLines').innerHTML=$('cccBox').innerHTML='';EZ={};
+    $('rdBody').innerHTML=`<div class="note">${miss.join('と')}を入力すると、5つの力をグラフで表示します。</div>`;return null;}
+  $('allMsg').innerHTML=S.per==='m'?'<div class="hint" style="margin:0 0 4px">PLは1か月分なので、12倍して1年分に換算しています。</div>':S.per==='c'&&PM()<12?`<div class="hint" style="margin:0 0 4px">PLは期首から${PM()}か月の累計なので、12÷${PM()}倍して1年分に換算しています。</div>`:'';
+  const k=P.k,sales=P.sales*k,ord=P.ord*k,net=P.net*k,dep=P.g('dep')*k,cogs=P.g('cogs')*k,g=B.g,day=sales/365,cday=(cogs>0?cogs:sales)/365,ms=sales/12;
+  const roa=ord/B.TA,roe=B.EQ>0?net/B.EQ:NaN,turn=sales/B.TA,arD=g('ar')/day,invD=g('inv')/cday,apD=g('ap')/cday,ccc=arD+invD-apD;
+  const liq=g('cash')/ms,cf=net+dep,netDebt=B.debt-g('cash'),pay=netDebt<=0?0:cf>0?netDebt/cf:NaN,dm=B.debt/ms;
+  const payCls=netDebt<=0?'good':isFinite(pay)?grade(pay,AL('payC'),AL('payW'),false):'bad';
+  $('allKpis').innerHTML=
+    kp('総資本経常利益率 ROA',pct(roa),'%',GR('roa',roa),'経常利益÷総資産 '+TX('roa'),GZv(roa,TV('roa','g'),TV('roa','b'),THD.roa.hi))+
+    kp('総資本回転率',f(turn,2),'回',GR('turn',turn),'売上÷総資産 '+TX('turn'),GZv(turn,TV('turn','g'),TV('turn','b'),THD.turn.hi))+
+    kp('債務償還年数',netDebt<=0?'0':isFinite(pay)?f(pay,1):'返済できない',netDebt<=0?'年（実質無借金）':isFinite(pay)?'年':'',payCls,`目安${f(AL('payC'),0)}年以内`,netDebt>0?GZv(isFinite(pay)?pay:Infinity,AL('payC'),AL('payW'),false):'')+
+    kp('手元流動性',f(liq,1),'か月',grade(liq,AL('liqC'),AL('liqW')),`現預金÷月商 目安${f(AL('liqC'),1)}か月以上`,GZv(liq,AL('liqC'),AL('liqW'),true))+
+    kp('有利子負債月商倍率',f(dm,1),'か月',GR('dm',dm),TX('dm'),GZv(dm,TV('dm','g'),TV('dm','b'),THD.dm.hi))+
+    kp('資金化日数 CCC',f(ccc,0),'日','','売上債権＋棚卸−仕入債務');
+  $('allLines').innerHTML=[
+    rl('売上高（年）',f(sales,0)+' 円'),rl('月商',f(ms,0)+' 円','sub'),
+    rl('棚卸資産回転期間',f(invD,0)+' 日（売上原価で計算）'),rl('仕入債務回転期間',f(apD,0)+' 日'),
+    rl('簡易キャッシュフロー（純利益＋減価償却費・年）',f(cf,0)+' 円'+(has(P.p.dep)?'':'（減価償却費が未入力）'),cf<0?'neg':''),
+    rl('実質有利子負債（有利子負債 − 現預金）',f(netDebt,0)+' 円')].join('')+
+    '<div class="hint">債務償還年数は「（有利子負債 − 現預金）÷（当期純利益＋減価償却費）」で計算しています。金融機関によって計算方法は少し違います。</div>';
+  // ── 数字のやさしい説明（中学生にもわかる言葉で、あなたの会社の数字を使って） ──
+  const TA=B.TA,EQ=B.EQ,cur=B.CL>0?B.CA/B.CL:NaN,eqr=EQ/TA,wc=g('ar')+g('inv')-g('ap');
+  EZ={};const EZK={'ROA（総資本経常利益率）':'総資本経常利益率 ROA','資金化日数（CCC）':'資金化日数 CCC'};
+  const ez=(name,val,cls,text,todo,ok)=>EZ[EZK[name]||name]=`<div class="ez"><div class="h"><span>${name}</span><b class="${cls||''}">${val}</b></div><div>${text}</div>${todo?`<div class="todo${ok?' ok':''}">${todo}</div>`:''}</div>`;
+  const yen100=v=>isFinite(v)?f(v*100,1)+'円':'–';
+  [
+    ez('ROA（総資本経常利益率）',pct(roa)+'%',GR('roa',roa),
+      `会社が持っているもの全部（現金・機械・建物・売掛金など ${man(TA)}）を「元手」と考えると、${roa>=0?`元手100円で1年に <b>${yen100(roa)}</b> のもうけ（経常利益）を生んでいます。お年玉1万円を貯金して、1年で${f(roa*10000,0)}円増えるイメージです。`:`元手100円あたり1年で <b>${yen100(-roa)}の損</b>（経常損失）が出ています。お年玉1万円が、1年で${f(-roa*10000,0)}円減ってしまうイメージです。`}`,
+      roa>=TV('roa','g')?`目安の${TF('roa')}円以上。持ち物を上手に使えています。`:`目安の${TF('roa')}円にするには、経常利益をあと <b>年${man(TV('roa','g')*TA-ord)}</b>（月${man((TV('roa','g')*TA-ord)/12)}）増やすか、使っていない持ち物を減らす必要があります。`,roa>=TV('roa','g')),
+    ez('総資本回転率',f(turn,2)+'回',GR('turn',turn),
+      `持ち物 ${man(TA)} を使って、1年に <b>${man(sales)}</b> 売っています。持ち物を1年で ${f(turn,2)} 回、売上に変えているということです。回数が多いほど、少ない持ち物でたくさん売れています。`,
+      turn>=TV('turn','g')?'':`${TF('turn')}回にするには、売上をあと <b>年${man(TV('turn','g')*TA-sales)}</b> 増やすか、使っていない機械・在庫などを減らすことになります。`),
+    ez('自己資本比率',pct(eqr)+'%',GR('eqr',eqr),
+      `会社の持ち物 ${man(TA)} のうち、<b>返さなくていいお金</b>（純資産）で買ったのが ${pct(eqr)}%、残りは借金や後払い（負債）で買っています。高いほど、売上が落ちてもつぶれにくい会社です。`,
+      eqr>=TV('eqr','g')?`目安の${TF('eqr')}%以上。`:`${TF('eqr')}%にするには、純資産をあと <b>${man(TV('eqr','g')*TA-EQ)}</b> 増やす（利益をためる）か、借金を減らす必要があります。`,eqr>=TV('eqr','g')),
+    ez('流動比率',pct(cur)+'%',GR('cur',cur),
+      `1年以内に払わないといけないお金（流動負債 ${man(B.CL)}）100円に対して、1年以内にお金になるもの（現金・売掛金・在庫など ${man(B.CA)}）が <b>${isFinite(cur)?f(cur*100,0)+'円':'–'}</b> あります。100円を下回ると、払うお金のほうが多い状態です。`,
+      cur>=TV('cur','g')?'':`${TF('cur')}円にするには、現預金などをあと <b>${man(TV('cur','g')*B.CL-B.CA)}</b> 増やすか、短期の借金を長期の借金に借り換える方法があります。`),
+    ez('手元流動性',f(liq,1)+'か月',grade(liq,AL('liqC'),AL('liqW')),
+      `今ある現金・預金 ${man(g('cash'))} は、<b>月の売上（${man(ms)}）の ${f(liq,1)}か月分</b>です。もし売上が止まっても、これくらいの間は手元のお金でしのげる、という目安です。`,
+      liq>=AL('liqC')?`目安の${f(AL('liqC'),1)}か月以上。`:`${f(AL('liqC'),1)}か月分にするには、現預金をあと <b>${man(AL('liqC')*ms-g('cash'))}</b> 増やす必要があります（融資で手元に置いておく方法もあります）。`,liq>=AL('liqC')),
+    ez('債務償還年数',netDebt<=0?'0年':isFinite(pay)?f(pay,1)+'年':'返済できない',payCls,
+      netDebt<=0?'現預金のほうが借金より多い「実質無借金」です。今すぐ全部返せる状態です。':
+      `借金から現預金を引いた <b>${man(netDebt)}</b> を、毎年のもうけ＋減価償却費（${man(cf)}／年。これが返済に使えるお金）で返すと、${isFinite(pay)?'<b>'+f(pay,1)+'年</b>かかります':'もうけがマイナスなので<b>返し終わりません</b>'}。銀行はこの年数をよく見ています。`,
+      netDebt<=0?'':(isFinite(pay)&&pay<=AL('payC')?`目安の${f(AL('payC'),0)}年以内。`:`${f(AL('payC'),0)}年以内にするには、返済に使えるお金（純利益＋減価償却費）をあと <b>年${man(netDebt/AL('payC')-cf)}</b> 増やす必要があります。`),netDebt>0&&isFinite(pay)&&pay<=AL('payC')),
+    ez('有利子負債月商倍率',f(dm,1)+'か月',GR('dm',dm),
+      `利息のかかる借金 ${man(B.debt)} は、<b>月の売上の ${f(dm,1)}か月分</b>です。売上の何か月分の借金があるか、という見方です。`,
+      dm<=TV('dm','g')?'':`${TF('dm')}か月分以内にするには、借金をあと <b>${man(B.debt-TV('dm','g')*ms)}</b> 減らすか、月の売上を <b>${man(B.debt/TV('dm','g')-ms)}</b> 増やすことになります。`),
+    ez('資金化日数（CCC）',f(ccc,0)+'日','',
+      `材料を仕入れてから、作って売って代金が入るまでの <b>${f(ccc,0)}日</b> 分、会社がお金を立て替えています。いま立て替えている金額は約 <b>${man(wc)}</b>。売上が増えると立て替えも増えるので、もうかっていてもお金が足りなくなることがあります（黒字倒産）。`,
+      ccc>0?`代金の回収を10日早めると、約 <b>${man(sales/365*10)}</b> の現金が手元に戻ります。`:'',ccc<=0)
+  ];
+  drawRadar(P,B,{roa,turn,liq,pay,netDebt,dm});
+  drawCCC(invD,arD,apD,ccc,g('ar')+g('inv')-g('ap'));
+  return {roa,pay,netDebt,payCls};
+}
+/* ── お金の回転（CCC）：仕入れてから代金が入るまで／仕入代金を払うまで を横棒で比べる ── */
+function drawCCC(inv,ar,ap,ccc,wc){
+  const ok=[inv,ar,ap].every(x=>isFinite(x)&&x>=0);if(!ok||inv+ar<=0){$('cccBox').innerHTML='';return;}
+  const mx=Math.max(inv+ar,ap),w=v=>(v/mx*100).toFixed(2)+'%';
+  const seg=(v,c,t)=>v>0?`<div style="width:${w(v)};background:${c}"><span>${t} ${f(v,0)}日</span></div>`:'';
+  $('cccBox').innerHTML=`<div class="ccc"><div class="h">お金の回転（資金化日数 CCC）</div>
+    <div class="row"><em>入るまで</em><div class="bar">${seg(inv,'#3d8fe0','在庫')}${seg(ar,'#1560c4','売掛')}</div></div>
+    <div class="row"><em>払うまで</em><div class="bar">${seg(ap,'#6b7a90','買掛')}${ccc>0?`<div class="gap" style="width:${w(ccc)}"><span>立て替え ${f(ccc,0)}日</span></div>`:''}</div></div>
+    <div class="hint" style="margin-top:4px">${ccc>0?`仕入れてから代金が入るまで <b>${f(inv+ar,0)}日</b>、仕入代金を払うまで <b>${f(ap,0)}日</b>。差の <b class="cauT">${f(ccc,0)}日分（約${man(wc)}）</b>を会社が立て替えています。短くするほど手元にお金が残ります。`:`代金が入るのが、仕入代金を払うより ${f(-ccc,0)}日早いので、立て替えはありません。`}</div></div>`;
+}
+/* ── 会社の通信簿：5つの力を目安に対する点数（0〜5点）にしたレーダーチャート ──
+   各指標は「赤」の目安で1点、「緑」の目安で3点になるように直線で点数にし、0〜5点に収める。力ごとに平均する。 */
+function drawRadar(P,B,X){
+  const sc=(v,g,b)=>{if(isNaN(v))return NaN;if(g===b)return v>=g?3:1;return Math.max(0,Math.min(5,1+2*(v-b)/(g-b)));};
+  const st=(k,v)=>sc(v,TV(k,'g'),TV(k,'b'));
+  const sales=P.sales,it=P.g('int'),EQ=B.EQ,TA=B.TA,CL=B.CL,FL=B.FL,g=B.g;
+  const ld=has(P.p.lab)&&P.mp>0&&P.vKnown?P.g('lab')/P.mp:NaN;
+  const cur=CL>0?B.CA/CL:NaN,qck=CL>0?(g('cash')+g('ar'))/CL:NaN,fla=EQ+FL>0?B.FA/(EQ+FL):Infinity;
+  const payS=X.netDebt<=0?5:isFinite(X.pay)?sc(X.pay,AL('payC'),AL('payW')):0;
+  const AX=[
+    ['収益性','ROA・営業利益率・経常利益率',[st('roa',X.roa),st('opm',P.op/sales),st('orm',P.ord/sales)]],
+    ['安全性','自己資本比率・流動比率・固定長期適合率',[st('eqr',EQ/TA),st('cur',cur),st('fla',fla)]],
+    ['効率性','総資本回転率'+(isFinite(ld)?'・労働分配率':''),[st('turn',X.turn),st('lds',ld)]],
+    ['返済力','債務償還年数・有利子負債月商倍率・インタレスト・カバレッジ',[payS,st('dm',X.dm),it>0?st('icr',P.op/it):NaN]],
+    ['資金繰り','手元流動性・当座比率',[sc(X.liq,AL('liqC'),AL('liqW')),st('qck',qck)]]
+  ].map(([n,d,a])=>{const v=a.filter(x=>!isNaN(x));return {n,d,v:v.length?v.reduce((x,y)=>x+y,0)/v.length:NaN};});
+  const cls=v=>isNaN(v)?'na':v>=3?'good':v>=1?'cau':'bad';
+  const W=320,H=240,cx=160,cy=124,Rr=82,N=AX.length,ang=i=>-Math.PI/2+i*2*Math.PI/N;
+  const pt=(i,v)=>[cx+Math.cos(ang(i))*Rr*v/5,cy+Math.sin(ang(i))*Rr*v/5];
+  const poly=v=>AX.map((_,i)=>pt(i,typeof v==='number'?v:v[i]).map(x=>x.toFixed(1)).join(',')).join(' ');
+  const grid=[5,4,3,2,1].map(v=>`<polygon points="${poly(v)}" fill="${v===5?'#f7f9fc':'none'}" stroke="${v===3?'#1f9d55':v===1?'#e8334a':'#e3e8f0'}"${v===3||v===1?' stroke-dasharray="4 3" stroke-width="1.2"':''}/>`).join('');
+  const spokes=AX.map((_,i)=>{const [x,y]=pt(i,5);return `<path d="M${cx} ${cy}L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#e3e8f0"/>`;}).join('');
+  const vals=AX.map(a=>isNaN(a.v)?0:a.v);
+  const COL={good:'#1f9d55',cau:'#d9730d',bad:'#e8334a',na:'#7a90a8'};
+  const dots=vals.map((v,i)=>{const [x,y]=pt(i,v);return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${COL[cls(AX[i].v)]}"/>`;}).join('');
+  const labels=AX.map((a,i)=>{const [x,y]=pt(i,5.9),an=Math.abs(x-cx)<8?'middle':x>cx?'start':'end';
+    return `<text x="${x.toFixed(1)}" y="${(y+(y<cy-40?-4:y>cy+20?10:4)).toFixed(1)}" font-size="13" fill="#1a2333" text-anchor="${an}">${a.n}<tspan dx="4" font-weight="700" fill="${COL[cls(a.v)]}">${isNaN(a.v)?'–':f(a.v,1)}</tspan></text>`;}).join('');
+  const ok=AX.filter(a=>!isNaN(a.v)),tot=ok.length?ok.reduce((x,a)=>x+a.v,0)/ok.length:NaN;
+  $('rdBody').innerHTML=`<div class="rdg"><div class="rdA"><div class="rd"><svg viewBox="-36 0 ${W+72} ${H}" role="img" aria-label="5つの力のレーダーチャート">${grid}${spokes}
+      <polygon points="${poly(vals)}" fill="rgba(26,127,232,.18)" stroke="#1a7fe8" stroke-width="2" stroke-linejoin="round"/>${dots}${labels}</svg></div>
+    <div class="legend" style="justify-content:center"><span><i style="background:#1a7fe8"></i>あなたの会社</span><span style="color:#1f9d55">┅ 目安（3点）</span><span style="color:#e8334a">┅ 要注意（1点）</span></div></div>
+    <div class="rdB"><div class="rdl">${AX.map(a=>`<b>${a.n}</b><small>${a.d}</small><i class="${cls(a.v)}">${isNaN(a.v)?'–':f(a.v,1)+'点'}</i>`).join('')}
+      <b>総合</b><small>5つの力の平均</small><i class="${cls(tot)}">${isNaN(tot)?'–':f(tot,1)+'点'}</i></div>
+    <div class="hint">外側ほど良い状態です。それぞれの指標を、緑の目安ちょうどで3点、赤の目安ちょうどで1点として0〜5点にし、力ごとに平均しています（目安は「比率の目安を変える」と「判定の基準を変える」の値を使います）。</div></div></div>`;
+}
+
+/* ── 資金のアラート（経営分析＋融資一覧） ── */
+// 融資一覧を開いた日 'YYYY-M-D' → yy/mm/dd
+const atYmd=a=>{const m=String(a||'').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);return m?[m[1].slice(2),m[2].padStart(2,'0'),m[3].padStart(2,'0')].join('/'):String(a||'');};
+/* 税金・ボーナスの支払い。base：毎月ならして入る利益＋減価償却費（年）、cons：消費税の年間納付額（毎月預かって、納付月にまとめて払う）、
+   lump(m)：その月にまとめて出ていく額、cf：1年でみた簡易キャッシュフロー（返済の元手） */
+function cfPlan(P){const C=S.cf,k=P.k,fy=Math.min(12,Math.max(1,Math.round(+C.fy)||3)),mo=m=>((m%12)+12)%12+1,af=n=>((fy+n-1)%12)+1;
+  const taxPL=P.g('tax')*k,pre=P.pre*k,net=P.net*k,dep=P.g('dep')*k,tr=num(C.tr),rate=isFinite(tr)?Math.max(0,tr):30;
+  const tx=C.tx==='pl'||C.tx==='rate'||C.tx==='none'?C.tx:(taxPL>0?'pl':'rate');
+  const T=tx==='pl'?Math.max(0,taxPL):tx==='rate'?Math.max(0,pre)*rate/100:0;
+  const bm=(Array.isArray(C.bm)?C.bm:[]).filter(m=>m>=1&&m<=12),ba=Math.max(0,n0(C.ba)),bon=ba>0&&bm.length>0;
+  const bonPL=((P.T['6213']||0)+(P.T['5432']||0))*k,cons=Math.max(0,n0(C.ct));
+  const base=(tx==='none'?net:pre)+dep+(bon?bonPL:0),bonY=bon?ba*bm.length:0,cf=base-T-bonY;
+  // 法人税等：決算の2か月後に確定申告で納付。前年の法人税が20万円を超えると、決算の8か月後に半分を中間納付（法人税は法人税等のおよそ7割とみる）
+  const fin=af(2),mid=af(8),split=T*0.7>200000;
+  // 消費税：決算の2か月後に確定納付。中間納付の回数は前年の国税分（およそ78%）で決まる：48万円超1回、400万円超3回、4,800万円超11回
+  const nat=cons*0.78,cn=nat>48e6?11:nat>4e6?3:nat>48e4?1:0,cms=new Set(cn===11?[...Array(12).keys()].map(i=>i+1).filter(m=>m!==fin):cn===3?[af(5),af(8),af(11)]:cn===1?[mid]:[]);
+  const lump=m=>{const x=mo(m);let v=0;
+    if(T>0){if(x===fin)v+=split?T/2:T;if(split&&x===mid)v+=T/2;}
+    if(cons>0&&(x===fin||cms.has(x)))v+=cons/(cn+1);
+    if(bon&&bm.includes(x))v+=ba;return v;};
+  const parts=[T>0&&`法人税等 ${man(T)}（${fy}月決算：${fin}月${split?'・'+mid+'月に半分ずつ':''}）`,cons>0&&`消費税 ${man(cons)}（${[fin,...cms].sort((a,b)=>a-b).join('・')}月）`,bon&&`ボーナス ${man(ba)}×${bm.length}回（${bm.join('・')}月）`].filter(Boolean);
+  const how=parts.length?`、${parts.join('、')}をその月にまとめて引き`:'';
+  const miss=[!T&&tx==='none'&&'法人税等の支払い',!cons&&'消費税の納付',!bon&&'ボーナスの支給月'].filter(Boolean);
+  const cfName=tx==='none'?'純利益＋減価償却費':`税引前利益＋減価償却費−法人税等${bon?'−ボーナス':''}`;
+  return {tx,T,rate,base,cons,lump,cf,bon,bonPL,fy,fin,mid,split,how,cfName,miss:miss.length?miss.join('・')+'・':'',parts};}
+function cfUI(P){const X=cfPlan(P);
+  $('cfTx').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.x===X.tx));$('cfTrRow').hidden=X.tx!=='rate';
+  $('cfBm').querySelectorAll('button').forEach(b=>b.classList.toggle('on',S.cf.bm.includes(+b.dataset.m)));
+  $('cfSum').textContent='税金・ボーナスの支払い：'+(X.parts.length?`${X.fy}月決算・`+[X.T>0&&'法人税等',X.cons>0&&'消費税',X.bon&&'ボーナス'].filter(Boolean).join('・'):'入れていません');
+  $('cfHint').innerHTML=`資金の見通しで、毎月ならして足す利益から外し、払う月にまとめて引きます。${P.any&&X.tx!=='none'?`法人税等は年 <b>${man(X.T)}</b>${X.tx==='pl'?'（PLの法人税等を1年分にした額）':X.tx==='rate'?`（税引前利益×${f(X.rate,1)}%）`:''}${X.split?'。前年の法人税が20万円を超えるとみて、半分を中間納付':''}。`:''}実効税率は、中小企業で所得800万円以下ならおよそ25%、それを超える部分はおよそ34%が目安です（地域・規模で違います）。PLの賞与（従業員賞与・労務費の賞与）は、ボーナスの金額を入れると毎月の利益から外し、支給月に入れた金額を引きます。消費税は、毎月預かったぶんを足し、納付月にまとめて引きます（中間納付の回数は自動）。`;}
+function calcAlerts(P,B){const out=[],add=(lv,t,m)=>out.push({lv,t,m});let fc={};cfUI(P);
+  const ym=k=>`${Math.floor(k/12)}年${k%12+1}月`,al=S.al,A=k=>{const v=num(al[k]);return isFinite(v)?v:DEF.al[k];};
+  let L=null;try{L=JSON.parse(localStorage.getItem('loan_sum_v1')||'null');}catch(e){}
+  if(L&&typeof L!=='object')L=null;if(L){L.n=+L.n||0;L.bal=+L.bal||0;if(!Array.isArray(L.ori))L.ori=[];if(!Array.isArray(L.months))L.months=[];L.months=L.months.filter(x=>Array.isArray(x)).map(x=>[+x[0],+x[1]||0,+x[2]||0]);L.bals=Array.isArray(L.bals)?L.bals.filter(x=>Array.isArray(x)&&Number.isInteger(+x[0])).map(x=>[+x[0],+x[1]||0]):null;}
+  const now=new Date(),thisM=now.getFullYear()*12+now.getMonth();
+  $('alPay').innerHTML='';
+  if(!P.any||!B.any){$('alChart').innerHTML='';add(-1,'PLとBSを入れると判定します',`${[!P.any&&'PL（売上高など）',!B.any&&'BS（資産など）'].filter(Boolean).join('と')}が未入力です。`);}
+  else{
+  const k=P.k,g=B.g,sales=P.sales*k,ms=sales/12,net=P.net*k,dep=P.g('dep')*k,cash=g('cash'),netDebt=B.debt-cash,liq=ms>0?cash/ms:NaN;
+  // 税金・ボーナス：毎月ならして入る分（base）と、決まった月にまとめて出る分（lump）に分けて資金を見通す
+  const X=cfPlan(P),{base,cons,lump}=X,cf=X.cf;
+  const pr=new Map((L&&Array.isArray(L.months)?L.months:[]).map(x=>[x[0],x[1]]));
+  const bk=S.bsAt?(+S.bsAt.slice(0,4))*12+(+S.bsAt.slice(5,7))-1:NaN,bs=L&&L.n&&L.bals&&L.bals.length?L.bals:null,useBk=isFinite(bk)&&!!bs;
+  const balK=m=>{const e=bs.find(x=>x[0]===m);return e?e[1]:0;};   // その月の返済後の残高合計（実行前・完済後は0）
+  // 融資一覧がないときは、BSの「1年以内返済長期借入金」を今後1年の元本返済とみなし、毎月1/12ずつ（長期借入金を返し終わるまで）返す
+  const bsPr=!(L&&L.n)?Math.max(0,B.T['2135']||0):0,bsRest=bsPr+Math.max(0,B.T['2212']||0);
+  if(bsPr>0)for(let i=0;i<120;i++){const p=Math.min(bsPr/12,bsRest-i*bsPr/12);if(p<=0)break;pr.set(thisM+i,p);}
+  const prin12=[...Array(12).keys()].reduce((a,i)=>a+(pr.get(thisM+i)||0),0);
+  let short=false;fc={};
+  if(prin12>0)drawPay(cf,prin12);
+  const pSrc=L&&L.n?'今後1年の元本返済':'今後1年の元本返済（BSの1年以内返済長期借入金）';
+  // 0 赤字・債務超過・流動比率（決算書を見た金融機関が最初に気にするところ）
+  if(B.EQ<0)add(2,'債務超過です',`純資産が <b>${f(B.EQ,0)}円</b>（マイナス）です。新しい融資が受けにくくなり、金融機関の格付けが大きく下がります。利益を積み上げるほか、役員借入金があれば資本に振り替える（DES）方法もあります。`);
+  if(P.ord<0)add(2,'経常利益が赤字です',`経常利益（年）が <b>${f(P.ord*k,0)}円</b> です。赤字が続くと資金が減り、融資の審査も厳しくなります。損益分岐点売上との差を確認してください。`);
+  else if(P.op<0)add(1,'本業（営業利益）が赤字です',`営業利益（年）が ${f(P.op*k,0)}円 です。営業外の収益で経常利益は黒字ですが、本業で利益が出ていません。`);
+  {const cur=B.CL>0?B.CA/B.CL:Infinity;
+    if(cur<1)add(2,'流動比率が100%を下回っています',`流動比率は <b>${f(cur*100,1)}%</b>。1年以内に払うお金（流動負債 ${man(B.CL)}）が、1年以内に現金になる資産（流動資産 ${man(B.CA)}）より多い状態です。短期の借入金を長期の借入金に借り換えるなどの対策を考えてください。`);}
+  // 1 返済が利益でまかなえない
+  if(prin12>0){
+    if(cf<prin12)add(2,'返済が利益でまかなえていません',`${pSrc} <b>${f(prin12,0)}円</b> に対して、返済の元手になる簡易キャッシュフロー（${X.cfName}・年）は <b>${f(cf,0)}円</b>。差の <b>${f(prin12-cf,0)}円</b> だけ、1年で手元資金が減る計算です。`),short=true;
+    else if(cf<prin12*1.2)add(1,'返済の余裕が少なめです',`${pSrc} ${f(prin12,0)}円 に対して、簡易キャッシュフローは ${f(cf,0)}円（返済の${f(cf/prin12*100,0)}%）。利益が少し下がると返済が利益でまかなえなくなります。`);
+  }if(cf<0&&!(prin12>0&&cf<prin12))add(2,'キャッシュフローがマイナスです',`${X.cfName}（年）が <b>${f(cf,0)}円</b>。このままだと手元資金が減っていきます。`),short=true;
+  // 2 手元資金が少ない
+  if(isFinite(liq)){if(liq<A('liqW'))add(2,'手元資金が少ないです',`現預金は月商の <b>${f(liq,1)}か月分</b>（${f(cash,0)}円）。${f(A('liqW'),1)}か月未満です。`),short=true;
+    else if(liq<A('liqC'))add(1,'手元資金がやや少なめです',`現預金は月商の ${f(liq,1)}か月分。目安の${f(A('liqC'),1)}か月を下回っています。`);}
+  // 3 資金が尽きる月の見込み
+  {const H=Math.max(1,Math.min(120,Math.round(A('hor'))));let c=cash,minC=cash,minM=thisM,neg=null,low=null,need=0,from=null;const safe=A('liqC')*ms,ser=[];
+    // BSの時点が分かれば、その翌月から今月までを簡易CFと融資残高の増減（返済で減り、新しい借入で増える）で進め、今の現預金を見込む
+    if(useBk&&bk<thisM){from=bk;ser.push([bk,c]);for(let m=bk+1;m<=thisM;m++){c+=(base+cons)/12-lump(m)+balK(m)-balK(m-1);ser.push([m,c]);}minC=c;}else ser.push([thisM-1,c]);
+    const c0=c;
+    for(let i=0;i<H;i++){const m=thisM+i;if(i||from==null)c+=(base+cons)/12-lump(m)+(useBk?balK(m)-balK(m-1):-(pr.get(m)||0));if(i||from==null)ser.push([m,c]);if(c<minC){minC=c;minM=m;}if(c<0&&neg==null)neg=m;if(c<safe&&low==null)low=m;need=Math.max(need,safe-c);}
+    // 資金調達の目安：手元資金が「月商×注意ライン」を下回らないために必要な額と、その時期（審査に2〜3か月かかるので早めに）
+    if(low!=null&&need>0){const amt=Math.ceil(need/1000000)*1000000,ask=low-3,left=ask-thisM;
+      add(neg!=null||low-thisM<=3?2:1,`${left<=0?'今すぐ':'あと'+left+'か月（'+ym(ask)+'）までに'}約${man(amt)}の資金調達を検討`,
+        `このままだと ${ym(low)}ごろに手元資金が月商の${f(A('liqC'),1)}か月分（${man(safe)}）を下回り、${H}か月先までで最大 ${man(need)} 足りなくなります。融資の審査には2〜3か月かかるので、その3か月前を目安に、${L&&Array.isArray(L.ori)&&L.ori.length?'折り返し融資（'+L.ori.map(esc).join('、')+'）や':''}新しい融資を金融機関に相談しましょう。`);short=true;}
+    fc={neg,low,ask:low!=null&&need>0?low-3:null};
+    drawCash(ser,from!=null?thisM:thisM-1,safe,minC,minM);
+    const how=(from!=null?`${ym(from)}末のBSの現預金 ${man(cash)} から今の現預金を約 <b>${man(c0)}</b> と見込み、`:'')+(L&&L.n?`${from!=null?'そこから':'現預金に'}毎月の簡易キャッシュフロー（年÷12）を足し${X.how}、融資一覧の${useBk?'元本返済を引き、新しい借入を足して':'元本返済を引いて'}`:`${from!=null?'そこから':'現預金に'}毎月の簡易キャッシュフロー（年÷12）を足し${X.how}${bsPr>0?'、BSの1年以内返済長期借入金の1/12を毎月の返済として引いて':'て'}`);
+    if(neg!=null)add(2,`${ym(neg)}ごろ資金が不足するおそれ`,`${how}計算すると、${ym(neg)}ごろに現預金がマイナスになります。${X.miss}設備投資・入金のずれは入っていない概算です。`),short=true;
+    else if(minC<ms)add(1,`${ym(minM)}ごろ手元資金が月商を下回ります`,`${how}計算すると、${H}か月先までで最も少ないのは ${ym(minM)}ごろの <b>${f(minC,0)}円</b>（月商 ${f(ms,0)}円）。`);
+    else add(0,`${H}か月先まで資金はもつ見込み`,`${how}計算すると、最も少ないときでも ${f(minC,0)}円（${ym(minM)}ごろ）。${X.miss}設備投資・入金のずれは入っていない概算です。`);}
+  // 4 債務償還年数
+  if(netDebt>0){const pay=cf>0?netDebt/cf:Infinity;
+    if(pay>A('payW'))add(2,'債務償還年数が長すぎます',`債務償還年数は <b>${isFinite(pay)?f(pay,1)+'年':'計算できません（キャッシュフローがマイナス）'}</b>。${f(A('payW'),0)}年を超えると、新しい融資が受けにくくなることがあります。`);
+    else if(pay>A('payC'))add(1,'債務償還年数が長めです',`債務償還年数は ${f(pay,1)}年。目安の${f(A('payC'),0)}年を超えています。`);}
+  // 5 運転資金
+  {const wc=g('ar')+g('inv')-g('ap'),have=g('stl')+cash;
+    if(wc>0&&wc>have)add(1,'運転資金が足りなくなるおそれ',`売上債権＋棚卸−仕入債務の運転資金 <b>${f(wc,0)}円</b> が、短期の借入金＋現預金 ${f(have,0)}円 を上回っています。売上が増えると、入金前の立て替えで資金が苦しくなります。`);}
+  // 6 借入残高のずれ（BSの時点が分かれば、融資一覧の残高をその月末に合わせる）
+  if(L&&L.n&&B.bank>0){const adj=useBk,lb=adj?balK(bk):L.bal;
+    const d=lb-B.bank,tol=adj?Math.max(1000000,B.bank*A('dtol2')/100):Math.max(3000000,B.bank*A('dtol')/100);
+    if(Math.abs(d)>tol)add(1,'融資一覧とBSの借入金が大きく違います',adj
+      ?`${ym(bk)}末の時点で、融資一覧の残高合計 ${f(lb,0)}円、BSの借入金（短期＋1年以内返済＋長期）${f(B.bank,0)}円で、${f(Math.abs(d),0)}円 違います（時点は合わせてあります。許容：${f(A('dtol2'),0)}%か100万円の大きいほう）。融資の登録漏れ・入力ミス、BSの時点の入れ間違いがないか確認してください。`
+      :`融資一覧の残高合計（${esc(atYmd(L.at))} 時点）${f(lb,0)}円、BSの借入金（短期＋1年以内返済＋長期）${f(B.bank,0)}円で、${f(Math.abs(d),0)}円 違います（許容：${f(A('dtol'),0)}%か300万円の大きいほう）。${!S.bsAt?'BSの入力欄の「BSの時点」を入れると、同じ月末に合わせて正確に比べられます。':'融資一覧を一度開くと、BSの時点に合わせて比べられるようになります。'}融資の登録漏れ・入力ミスがないか確認してください。`);}
+  // 7 折り返し融資
+  if(short&&L&&Array.isArray(L.ori)&&L.ori.length)add(0,'折り返し融資を相談できる金融機関があります',`${L.ori.map(esc).join('、')}（その金融機関の融資の返済が目安まで進んでいます）。資金の手当てに使えるか、相談してみてください。`);
+  if(!out.some(x=>x.lv>0))add(0,'大きな問題は見つかりません','今の入力では、資金不足の目立ったサインはありません。');
+  }
+  if(!L)add(-1,'融資一覧のデータがありません','融資一覧を開くと、返済予定がここに連携されます（ポータルから開いたとき。ホーム画面に別々に追加したアプリどうしはデータを共有できません）。');
+  else add(-1,'融資一覧の連携',`${esc(atYmd(L.at))} に融資一覧を開いたときの返済予定（${f(+L.n||0,0)}件）を使っています。融資を変えたら一度融資一覧を開いてください。BSの現預金・借入金は入力した決算・試算表の時点の数字です。${S.bsAt?`借入金の比較は ${ym((+S.bsAt.slice(0,4))*12+(+S.bsAt.slice(5,7))-1)}末に合わせています。`:'借入金の比較を正確にするには、BSの入力欄で「BSの時点」を入れてください。'}`);
+  out.sort((a,b)=>b.lv-a.lv);
+  const IC={2:'!',1:'!',0:'✓',[-1]:'i'},CL={2:'w',1:'c',0:'ok',[-1]:'i'};
+  $('alList').innerHTML=out.map(x=>{const cl=x.lv===0&&/相談/.test(x.t)?'i':CL[x.lv];return `<div class="al ${cl}"><span class="ic">${cl==='i'?'i':IC[x.lv]}</span><div><b class="t">${x.t}</b>${x.m}</div></div>`;}).join('');
+  const nw=out.filter(x=>x.lv===2).length,nc=out.filter(x=>x.lv===1).length,dot=$('alDot');
+  dot.hidden=!(nw||nc);dot.textContent=nw||nc;dot.classList.toggle('c',!nw);
+  // cfy：返済の元手になる簡易キャッシュフロー（純利益＋減価償却費・年）。融資一覧で返済とくらべる
+  const cfy=P.any?Math.round(cfPlan(P).cf):null;
+  try{localStorage.setItem('fin_alert_v1',JSON.stringify({w:nw,c:nc,at:Date.now(),cfy,neg:fc.neg??null,low:fc.low??null,ask:fc.ask??null}));}catch(e){}
+}
+
+/* ── 返済力：1年に返済に使えるお金（純利益＋減価償却費）と、今後1年の元本返済を2本の棒で比べる ── */
+function drawPay(cf,pr){
+  const mx=Math.max(cf,pr,1),w=v=>Math.max(0,v)/mx*100,cl=cf<pr?'#e8334a':cf<pr*1.2?'#d9730d':'#1f9d55';
+  const bar=(v,c)=>{const x=w(v);return `<div class="b${x<45?' out':''}" style="width:${x.toFixed(1)}%;background:${c}"><b>${man(v)}</b></div>`;};
+  $('alPay').innerHTML=`<div class="pay2"><div class="h">返済力（1年分）</div>
+    <div class="r"><span>返済に使えるお金<br>（純利益＋減価償却費）</span>${bar(cf,cl)}</div>
+    <div class="r"><span>今後1年の<br>元本返済</span>${bar(pr,'#64748b')}</div>
+    <div class="hint" style="margin:2px 0 0">${cf>=pr?`返済に使えるお金は元本返済の <b style="color:${cl}">${f(cf/pr*100,0)}%</b>。${cf<pr*1.2?'余裕は少なめです。':'返済は利益でまかなえています。'}`:`<b style="color:${cl}">年${man(pr-cf)}</b> 足りません。足りない分だけ手元資金が減ります。`}</div></div>`;
+}
+/* ── 資金の見通しグラフ：現預金の推移（BSの時点から今までの見込み＋この先の見通し） ── */
+function drawCash(ser,nowM,safe,minC,minM){
+  if(ser.length<2){$('alChart').innerHTML='';return;}
+  const W=320,H=180,L=44,Rm=10,T=14,Bm=22,m0=ser[0][0],m1=ser[ser.length-1][0];
+  const vs=ser.map(x=>x[1]),lo=Math.min(0,...vs),hi=Math.max(...vs,safe,1)*1.1,span=hi-lo||1;
+  const X=m=>L+(m-m0)/(m1-m0||1)*(W-L-Rm),Y=v=>T+(hi-v)/span*(H-T-Bm);
+  const yl=v=>Math.abs(v)<1?'0':(v<0?'−':'')+ax(Math.abs(v));
+  const ym=m=>`${String(Math.floor(m/12)).slice(2)}/${String(m%12+1).padStart(2,'0')}`;
+  const ticks=[];for(let m=nowM;m<=m1;m+=12)ticks.push(m);if(m0<nowM&&X(nowM)-X(m0)>52)ticks.unshift(m0);
+  const grid=[0,hi/2,hi].concat(lo<0?[lo]:[]).map(v=>`<path d="M${L} ${Y(v).toFixed(1)}H${W-Rm}" stroke="${v===0&&lo<0?'#e8334a':'#eef1f6'}"/><text x="${L-4}" y="${(Y(v)+3).toFixed(1)}" font-size="9" fill="#7a90a8" text-anchor="end">${yl(v)}</text>`).join('');
+  const xt=ticks.map(m=>`<text x="${X(m).toFixed(1)}" y="${H-8}" font-size="9" fill="#7a90a8" text-anchor="${X(m)<L+12?'start':X(m)>W-30?'end':'middle'}">${m===nowM?'今':ym(m)}</text>`).join('');
+  const pl=a=>a.map(([m,v],i)=>`${i?'L':'M'}${X(m).toFixed(1)} ${Y(v).toFixed(1)}`).join('');
+  const past=ser.filter(x=>x[0]<=nowM),fut=ser.filter(x=>x[0]>=nowM),base=Y(Math.max(lo,0)).toFixed(1);
+  const area=`${pl(fut)}L${X(m1).toFixed(1)} ${base}L${X(nowM).toFixed(1)} ${base}Z`;
+  const mc=minC<0?'#e8334a':minC<safe?'#d9730d':'#1f9d55',mx=X(minM),my=Y(minC);
+  $('alChart').innerHTML=`<div class="cfc"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="現預金の見通しグラフ">${grid}
+    <path d="${area}" fill="rgba(26,127,232,.10)"/>
+    <path d="M${L} ${Y(safe).toFixed(1)}H${W-Rm}" stroke="#d9730d" stroke-dasharray="4 3"/>
+    <text x="${W-Rm}" y="${(Y(safe)-4).toFixed(1)}" font-size="9" fill="#d9730d" text-anchor="end">注意ライン ${man(safe)}</text>
+    ${past.length>1?`<path d="${pl(past)}" stroke="#7a90a8" stroke-width="2" stroke-dasharray="3 2" fill="none"/>`:''}
+    <path d="${pl(fut)}" stroke="#1a7fe8" stroke-width="2" fill="none" stroke-linejoin="round"/>
+    <path d="M${X(nowM).toFixed(1)} ${T}V${H-Bm}" stroke="#1a2333" stroke-dasharray="2 2"/>
+    <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4" fill="${mc}"/>
+    <text x="${Math.min(Math.max(mx,L+62),W-Rm-62).toFixed(1)}" y="${(my>H-Bm-18?my-9:my+15).toFixed(1)}" font-size="10" fill="${mc}" text-anchor="middle" font-weight="700">最少 ${man(minC)}（${ym(minM)}）</text>
+    ${xt}</svg>
+    <div class="legend"><span><i style="background:#1a7fe8"></i>現預金の見通し</span>${past.length>1?'<span><i style="background:#7a90a8"></i>BSの時点から今までの見込み</span>':''}<span style="color:#d9730d">┅ 注意ライン（月商×${f(AL('liqC'),1)}か月）</span></div></div>`;
+}
+
+/* ── flash ── */
+const PREV={};
+const forget=sel=>Object.keys(PREV).forEach(k=>{if(k.startsWith(sel+'#'))delete PREV[k];});
+function flash(sel){document.querySelectorAll(sel).forEach((el,i)=>{const k=sel+'#'+i,t=el.textContent;
+  if(PREV[k]!==undefined&&PREV[k]!==t&&t!=='–'){el.classList.remove('chg');void el.offsetWidth;el.classList.add('chg');}PREV[k]=t;});}
+let LAST={};
+function calc(){const P=calcPL(),B=calcBS(),A=calcAll(P,B);LAST={P,B,A};calcAlerts(P,B);markEz();
+  ['#ord','#bepS','#plLines b','#plKpis .v','#eqr','#bsKpis .v','#bsLines b','#allKpis .v'].forEach(flash);}
+// まとめて入力 always: the group figures start from the accounts typed before (once; afterwards only blanks are filled)
+{const P=plVals(),B=bsVals(),was=Array.isArray(S.grp)?S.grp:[],fresh=k=>!S.allg&&!was.includes(k);
+  Object.keys(PLG).forEach(k=>{if(fresh(k)||!has(S.pl['s'+k]))S.pl['s'+k]=String(Math.round(P.T[k]||0));});
+  Object.keys(BSG).forEach(k=>{if(fresh(k)||!has(S.bs['s'+k]))S.bs['s'+k]=k==='3100'&&!B.eqIn?'':String(Math.round(B.T[k]||0));});
+  // うち人件費 (one figure) became its accounts: a figure typed there with no accounts goes to 給料手当
+  if(has(S.pl.aL6100)){if(!['6111','6211','6213','6312','6226'].some(c=>has(S.pl['a'+c])))S.pl.a6111=S.pl.aL6100;delete S.pl.aL6100;}
+  S.allg=1;delete S.grp;ALLGRP=true;save();}
+renderForms();fillInputs();showTab(S.tab);calc();
+// 融資一覧で返済予定が変わったかもしれないので、戻ってきたら判定し直す
+addEventListener('pageshow',e=>{if(e.persisted)calc();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)calc();});
+</script>
+</body>
+</html>

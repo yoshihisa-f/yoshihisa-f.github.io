@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1a7fe8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';">
+<link rel="apple-touch-icon" href="icon.png?v=1">
+<title>出張費用</title>
+<script>/* hide the page until its web fonts are in, so nothing jumps when they replace the fallback font (at most 0.7 s) */
+(function(){var h=document.documentElement;h.classList.add('fw');var st=document.createElement('style');st.textContent='html.fw body{opacity:0}';document.head.appendChild(st);
+var show=function(){requestAnimationFrame(function(){h.classList.remove('fw');});};
+document.addEventListener('DOMContentLoaded',function(){void document.body.offsetHeight;
+  if(!document.fonts||!document.fonts.ready){show();return;}
+  // also fetch the font pieces for text on tabs not shown yet, so switching tabs does not jump either
+  var all=document.fonts.load?document.fonts.load('1em "Noto Sans JP"',document.body.textContent.replace(/\s+/g,'')).catch(function(){}):null;
+  Promise.race([Promise.all([document.fonts.ready,all]),new Promise(function(r){setTimeout(r,700);})]).then(show,show);});})();</script>
+<script>/* 横画面でダイナミックアイランドがある側：iPhoneを左に倒すと左、右に倒すと右。ある側だけ余白をとる
+   向きは screen.orientation（landscape-primary / 角度90 ＝ 左に倒した）、なければ window.orientation（90 / -90）で見る */
+(function(){var d=document.documentElement;function u(){var s=window.screen&&screen.orientation,o=null;
+  if(s&&typeof s.type==='string'&&/^landscape/.test(s.type))o=s.type==='landscape-primary'?'l':'r';
+  else if(s&&typeof s.type==='string')o='';
+  else if(typeof window.orientation==='number')o=window.orientation===90?'l':window.orientation===-90?'r':'';
+  d.classList.toggle('isl-l',o==='l');d.classList.toggle('isl-r',o==='r');}
+u();addEventListener('orientationchange',u);addEventListener('resize',u);try{screen.orientation.addEventListener('change',u);}catch(e){}})();</script>
+<style>
+:root{--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right);}
+html.isl-l{--sar:0px;}html.isl-r{--sal:0px;}
+@import url('../fonts/fonts.css');
+:root{
+  --bg:#f5f7fa;--s1:#ffffff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;
+  --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;--accent:#1a7fe8;--red:#e8334a;--green:#1f9d55;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{min-height:100%;}
+html{background:var(--bg);}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:14px;}
+.hdr{position:sticky;top:0;z-index:10;padding:calc(8px + env(safe-area-inset-top)) 14px 10px;background:var(--accent);color:#fff;
+  box-shadow:0 2px 8px rgba(26,35,51,.15);display:flex;align-items:center;}
+.hdr-back{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:30px;height:34px;margin:0 4px 0 -8px;color:inherit;text-decoration:none;}
+.hdr-back svg{width:22px;height:22px;}
+.hdr-back{position:relative;}.hdr-back::after{content:'';position:absolute;inset:-8px -10px -8px -8px;}   /* 押せる範囲を見た目より広く */
+.hdr-back:active{opacity:.45;}
+.hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:clamp(17px,5.6vw,22px);font-weight:800;letter-spacing:.5px;white-space:nowrap;
+  font-synthesis:none;-webkit-font-smoothing:antialiased;line-height:1.3;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.hdr-up{flex-shrink:0;display:flex;align-items:center;background:none;border:none;color:#fff;font:inherit;font-size:14px;font-weight:700;padding:4px 6px 4px 0;margin-left:-6px;cursor:pointer;}
+.hdr-up svg{width:22px;height:22px;}
+.hdr-btn{flex-shrink:0;background:none;border:1px solid rgba(255,255,255,.85);color:#fff;border-radius:8px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin-left:auto;}
+.hdr-btn:active{background:rgba(255,255,255,.15);}
+.hdr-btn+.hdr-btn{margin-left:8px;}
+[hidden]{display:none!important;}
+main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;}
+.card h2{font-size:13px;color:var(--muted);font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.card h2 .r{margin-left:auto;}
+.f{display:flex;align-items:center;gap:8px;margin-bottom:3px;}
+.f label{flex:0 0 6.5em;font-size:13px;}
+.f .in{flex:1;min-width:0;display:flex;align-items:center;gap:6px;}
+.f .u{flex-shrink:0;font-size:12px;color:var(--muted);min-width:2.2em;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;margin-bottom:3px;}
+.g2 .lb{font-size:12px;color:var(--muted);margin-bottom:1px;}
+input,select,textarea{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text);background:#fff;border:1px solid var(--border2);border-radius:8px;padding:4px 9px;outline:none;-webkit-appearance:none;appearance:none;}
+input{text-align:right;font-variant-numeric:tabular-nums;}
+input.tx{text-align:left;}
+input[type=date]{text-align:left;min-height:34px;}
+textarea{resize:vertical;min-height:52px;}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);}
+input::placeholder,textarea::placeholder{color:var(--faint);}
+.hint{font-size:11px;color:var(--muted);line-height:1.55;margin-top:6px;}
+.seg{display:flex;background:var(--s2);border-radius:9px;padding:3px;}
+.seg button{flex:1;white-space:nowrap;border:none;background:none;padding:5px 4px;border-radius:7px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;}
+.seg button.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(26,35,51,.12);}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;}
+.f label.chk{flex:0 0 auto;white-space:nowrap;}
+.chk input{width:20px;height:20px;flex:0 0 20px;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--accent);}
+.addB{display:block;width:100%;padding:10px;border:1px dashed var(--accent);border-radius:12px;background:#eef5ff;color:var(--accent);font:inherit;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:12px;}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:26px 10px;line-height:1.7;}
+/* 合計 */
+.sum{background:#1a7fe80d;border:1px solid #1a7fe833;padding:10px 12px;}
+.sum .sh{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;}
+.sum .sh .k{font-size:12px;color:var(--muted);font-weight:700;}
+.big{font-size:26px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap;}
+.big small{font-size:13px;font-weight:500;margin-left:2px;}
+.sk{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:6px;font-size:12px;}
+.sk div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;border-top:1px solid var(--border);padding:5px 0;}
+.sk span{color:var(--muted);white-space:nowrap;}
+.sk b{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--s2);margin:8px 0 4px;}
+.bar div{height:100%;}
+.lg{display:flex;flex-wrap:wrap;gap:3px 12px;color:var(--muted);font-size:11px;}
+.lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px;}
+/* 出張カード */
+.trip{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:9px 11px;margin-bottom:8px;}
+.trip:active{border-color:var(--accent);}
+.trip .top{display:flex;align-items:baseline;gap:6px;}
+.trip .nm{flex:1;min-width:0;font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.trip .amt{font-size:17px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.trip .amt small{font-size:11px;font-weight:500;margin-left:1px;}
+.trip .go{color:var(--faint);align-self:center;}
+.trip .mt{font-size:11.5px;color:var(--muted);margin-top:2px;display:flex;gap:2px 10px;flex-wrap:wrap;}
+.trip .bar{height:4px;margin:6px 0 0;}
+.ymh{font-size:12px;font-weight:700;color:var(--muted);margin:14px 2px 6px;display:flex;justify-content:space-between;}
+.ymh:first-child{margin-top:0;}
+/* 費用の行 */
+.it{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:none;border-top:1px solid var(--border);padding:7px 0;cursor:pointer;}
+.it:first-child{border-top:none;}
+.it .dt{flex:0 0 2.9em;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;}
+.it .ct{flex-shrink:0;font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 6px;color:#fff;}
+.it .ds{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.it .ds small{display:block;font-size:10.5px;color:var(--muted);}
+.it .v{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;}
+.it .v.co{color:var(--muted);font-weight:500;}
+.it.per{cursor:default;}
+.nrc{color:var(--red);font-weight:700;}
+/* 費用の入力シート */
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(26,35,51,.35);display:flex;align-items:flex-end;justify-content:center;}
+.sheet .box{background:var(--s1);width:100%;max-width:640px;border-radius:16px 16px 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;}
+.sheet h3{font-size:15px;margin-bottom:8px;display:flex;align-items:center;}
+.sheet h3 button{margin-left:auto;border:none;background:none;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;padding:0 4px;}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:4px 0 6px;}
+.cats button{font:inherit;font-size:12px;font-weight:700;border:1px solid var(--border2);background:#fff;color:var(--text);border-radius:8px;padding:6px 2px;cursor:pointer;white-space:nowrap;}
+.cats button.on{color:#fff;border-color:transparent;}
+.btns{display:flex;gap:8px;margin-top:10px;}
+.btns button{flex:1;font:inherit;font-size:14px;font-weight:700;border-radius:10px;padding:10px;cursor:pointer;border:1px solid var(--border2);background:#fff;color:var(--text);}
+.btns .pri{background:var(--accent);border-color:var(--accent);color:#fff;}
+.btns .del{flex:0 0 auto;color:var(--red);border-color:#f3c1c9;}
+.lnk{font:inherit;font-size:12px;font-weight:700;color:var(--accent);background:#fff;border:1px solid var(--border2);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap;}
+.lnk.red{color:var(--red);border-color:#f3c1c9;}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
+.hdr{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
+main{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
+@media (orientation:landscape) and (min-width:600px){main{max-width:900px;}#vTrip .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start;}}
+
+/* 上に引っぱったとき、見出しの上に白いすき間が出ないように：引っぱれないようにし、見出しの色を上へ延ばしておく */
+html,body{overscroll-behavior-y:none;}
+.hdr::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:100vh;background:inherit;pointer-events:none;}
+</style>
+<script>/* ホーム画面に別々に追加したアイコンの警告（ポータルのアイコンとはデータの保存場所が別） */
+(function(){var KEYS=["travel_cost_v1"],NAME='出張費用';
+var sa=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);if(!sa)return;
+var ls;try{ls=window.localStorage;if(ls.getItem('portal_seen'))return;if(+ls.getItem('sep_hide_until')>Date.now())return;}catch(e){return;}
+document.addEventListener('DOMContentLoaded',function(){
+  var has=KEYS.some(function(k){return ls.getItem(k)!=null;}),d=document.createElement('div');
+  d.setAttribute('role','alertdialog');
+  d.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9999;background:#fff8e1;border:1px solid #e8c25a;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:13px;line-height:1.6;color:#4a3a00;max-width:560px;margin:0 auto;';
+  d.innerHTML='<b style="display:block;font-size:14px;margin-bottom:4px">⚠ このアイコンのデータは、ポータルとは別です</b>'+
+    'ホーム画面に「'+NAME+'」を単独で追加したアイコンは、データの保存場所がポータルのアイコンと分かれています。ここで入れたデータはポータルから開いた'+NAME+'には出ず、<b>このアイコンを削除するとデータも消えます</b>。ふだんはポータルのアイコンから使うのがおすすめです。'+
+    (KEYS.length?(has?'<br>このアイコンのデータをポータルへ移すには「データを保存」→ ポータルの「ファイルから復元」を使ってください。':''):'<br>このアプリのデータは一括保存の対象外です。移す場合は、アプリ内の保存機能（ファイルに書き出し）を使ってください。')+
+    '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">'+
+    (KEYS.length&&has?'<button type="button" data-a="save" style="font:inherit;font-weight:700;border:none;border-radius:9px;padding:8px 12px;background:#1a7fe8;color:#fff">データを保存</button>':'')+
+    '<button type="button" data-a="close" style="font:inherit;font-weight:700;border:1px solid #d9c27a;border-radius:9px;padding:8px 12px;background:#fff;color:#4a3a00">あとで（2週間）</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('[data-a=close]').onclick=function(){try{ls.setItem('sep_hide_until',String(Date.now()+14*864e5));}catch(e){}d.remove();};
+  var sv=d.querySelector('[data-a=save]');if(sv)sv.onclick=function(){
+    var pw=prompt('ファイルを開くときのパスワード（8文字以上）。空にすると暗号化しません。','');if(pw==null)return;
+    if(pw&&pw.length<8){alert('パスワードは8文字以上にしてください。');return;}
+    if(pw&&prompt('確認のため、もう一度入れてください。','')!==pw){alert('パスワードが一致しません。');return;}
+    if(!pw&&!confirm('パスワードなしで保存すると、ファイルを開いた人は誰でも中身を読めます。よろしいですか？'))return;
+    var data={};KEYS.forEach(function(k){var v=ls.getItem(k);if(v!=null)data[k]=v;});
+    var t=new Date(),p2=function(n){return String(n).padStart(2,'0');},name=NAME+'_'+t.getFullYear()+p2(t.getMonth()+1)+p2(t.getDate())+'.json';
+    var out={type:'portal-backup',v:2,saved:t.toISOString()},enc=new TextEncoder();
+    var b64=function(u){var s='',a=new Uint8Array(u);for(var i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s);};
+    // gzip で圧縮してから暗号化（圧縮できないブラウザでは今までどおり）
+    var js=JSON.stringify(data),gz=window.CompressionStream?new Response(new Blob([js]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function(b){return new Uint8Array(b);},function(){return null;}):Promise.resolve(null);
+    var make=gz.then(function(z){if(z)out.v=3;var plain=z||enc.encode(js);
+      if(!pw){if(z)out.gz=b64(z);else out.data=data;return;}
+      var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),I=600000;
+      return crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:salt,iterations:I},k,{name:'AES-GCM',length:256},false,['encrypt']);})
+        .then(function(key){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,plain);})
+        .then(function(ct){out.enc={alg:'AES-256-GCM',kdf:'PBKDF2-SHA256',iter:I,salt:b64(salt),iv:b64(iv),ct:b64(ct)};if(z)out.enc.z='gzip';});});
+    make.then(function(){var f=new File([JSON.stringify(out)],name,{type:'application/json'});
+      var give=function(){if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:name});
+        var u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},1000);return Promise.resolve();};
+      give().catch(function(e){if(e&&e.name==='AbortError')return;if(confirm('ファイルの準備ができました。「OK」で保存先を選びます。'))give().catch(function(){});});
+    },function(){alert('保存できませんでした。');});};
+});})();</script>
+
+</head>
+<body>
+<div class="hdr">
+  <a class="hdr-back" href="../" aria-label="ポータルへ戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><script>/* show the back-to-portal button only when this page was reached from the portal (in this tab) */(function(){var b=document.currentScript.previousElementSibling,ok=false;try{var u=new URL(document.referrer);ok=u.origin===location.origin&&(u.pathname==='/'||u.pathname==='/index.html');}catch(e){}try{if(ok)sessionStorage.setItem('fromPortal','1');ok=ok||sessionStorage.getItem('fromPortal')==='1';}catch(e){}if(!ok)b.style.display='none';
+/* ポータルから来てページ内で移動していなければ、ブラウザの「戻る」で戻る（ポータルを読み込み直さないので一瞬で出る） */
+var back=false;try{var r=new URL(document.referrer);back=r.origin===location.origin&&/^\/(index\.html)?$/.test(r.pathname)&&history.length>1;}catch(e){}var len=history.length,url=location.href;document.addEventListener('touchstart',function(){},{passive:true});
+b.addEventListener('click',function(e){if(b.getAttribute('href')!=='../')return;if(back&&history.length===len&&location.href===url){e.preventDefault();b.style.opacity='.45';history.back();}});})();</script>
+  <button class="hdr-up" id="upBtn" type="button" aria-label="出張の一覧へ戻る" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>一覧</button>
+  <div class="hdr-title" id="hdrTitle">出張費用</div>
+  <button class="hdr-btn" id="csvBtn" type="button">CSV</button>
+  <button class="hdr-btn" id="addBtn" type="button">＋ 出張</button>
+</div>
+<main>
+  <!-- 出張の一覧 -->
+  <div id="vList">
+    <div class="card sum" id="sumCard"></div>
+    <div id="tripList"></div>
+  </div>
+  <!-- 1つの出張 -->
+  <div id="vTrip" hidden>
+    <div class="cols">
+      <div>
+        <div class="card sum" id="tSum"></div>
+        <div class="card">
+          <h2>費用<span class="r"></span></h2>
+          <button class="addB" id="addIt" type="button">＋ 費用を追加</button>
+          <div id="itList"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>出張の内容</h2>
+          <div class="f"><label>出張名</label><div class="in"><input class="tx" id="tNm" placeholder="例：〇〇社 打合せ"></div></div>
+          <div class="f"><label>行き先</label><div class="in"><input class="tx" id="tDest" placeholder="例：名古屋"></div></div>
+          <div class="g2">
+            <div><div class="lb">出発日</div><input type="date" id="tD0"></div>
+            <div><div class="lb">帰着日</div><input type="date" id="tD1"></div>
+          </div>
+          <div class="f"><label>日当</label><div class="in"><input id="tPer" inputmode="numeric" placeholder="0"><span class="u">円/日</span></div></div>
+          <div class="f"><label>宿泊手当</label><div class="in"><input id="tLod" inputmode="numeric" placeholder="0"><span class="u">円/泊</span></div></div>
+          <div class="f" style="align-items:flex-start"><label style="padding-top:5px">目的・メモ</label><div class="in"><textarea id="tMemo" placeholder="訪問先・目的など"></textarea></div></div>
+          <div class="hint">日当・宿泊手当は、日数（出発日〜帰着日）と泊数から自動で計算して合計に入れます。出張旅費規程の金額を入れてください。</div>
+          <div class="acts" style="margin-top:10px"><button class="lnk" id="tCsv" type="button">この出張をCSVで書き出す</button><button class="lnk red" id="tDel" type="button">この出張を削除</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<!-- 費用の入力 -->
+<div class="sheet" id="sheet" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <h3><span id="shT">費用を追加</span><button type="button" id="shX" aria-label="閉じる">×</button></h3>
+  <div class="cats" id="cats"></div>
+  <div class="g2">
+    <div><div class="lb">日付</div><input type="date" id="iD"></div>
+    <div><div class="lb">金額（円・税込）</div><input id="iAmt" inputmode="numeric" placeholder="0"></div>
+  </div>
+  <div class="f" style="margin-top:4px"><label>内容</label><div class="in"><input class="tx" id="iNm" list="nmList" placeholder="例：新幹線 東京→名古屋" autocomplete="off"></div></div>
+  <datalist id="nmList"></datalist>
+  <div class="f"><label>支払</label><div class="in"><div class="seg" id="iPay" style="flex:1"></div></div></div>
+  <div class="f" style="margin-top:6px"><label></label><div class="in" style="gap:16px"><label class="chk"><input type="checkbox" id="iRc">領収書あり</label><label class="chk"><input type="checkbox" id="iInv">適格請求書</label></div></div>
+  <div class="btns"><button class="del" id="iDel" type="button">削除</button><button id="iCancel" type="button">やめる</button><button class="pri" id="iOk" type="button">保存</button></div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='travel_cost_v1';
+const CATS=[['tr','交通費','#1a7fe8'],['hl','宿泊費','#8b5cf6'],['fd','食事','#f08a24'],['ent','接待交際','#e8334a'],['tx','タクシー','#14b8a6'],['pk','駐車・高速','#64748b'],['tel','通信','#0ea5e9'],['oth','その他','#94a3b8']];
+const PER_COL='#f5b942';
+const PAYS=[['cash','現金'],['card','カード'],['ic','IC'],['co','会社払い']];
+const catOf=k=>CATS.find(c=>c[0]===k)||CATS[CATS.length-1];
+let DB;try{DB=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){DB=null;}
+if(!DB||typeof DB!=='object'||!Array.isArray(DB.trips))DB={trips:[]};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){alert('保存できませんでした（容量がいっぱいの可能性があります）。');}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+// 読み込んだデータは画面に出す前に形をそろえる（復元したファイルの中身が細工されていても、HTMLとして動かないように）
+{const ok=v=>typeof v==='string'&&/^\w{1,40}$/.test(v),objs=a=>(Array.isArray(a)?a:[]).filter(o=>o&&typeof o==='object');
+  DB.trips=objs(DB.trips);DB.trips.forEach(t=>{if(!ok(t.id))t.id=uid();t.items=objs(t.items);t.items.forEach(i=>{if(!ok(i.id))i.id=uid();});});}
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const yen=v=>Math.round(v).toLocaleString('ja-JP');
+const num=v=>{const n=+String(v==null?'':v).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[^\d.\-]/g,'');return isFinite(n)?n:0;};
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
+const dOf=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null;};
+const md=s=>{const d=dOf(s);return d?`${d.getMonth()+1}/${d.getDate()}`:'';};
+const ymd=s=>{const d=dOf(s);return d?`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`:'';};
+// 日数（出発日〜帰着日）と泊数
+function days(t){const a=dOf(t.d0),b=dOf(t.d1||t.d0);if(!a||!b||b<a)return a?{d:1,n:0}:{d:0,n:0};const d=Math.round((b-a)/864e5)+1;return {d,n:d-1};}
+// 出張の合計: 費用＋日当＋宿泊手当、そのうち会社払い以外（立替）＝精算する額
+function tripSum(t){const by={};let tot=0,co=0;
+  (t.items||[]).forEach(i=>{const v=num(i.amt);by[i.cat]=(by[i.cat]||0)+v;tot+=v;if(i.pay==='co')co+=v;});
+  const dn=days(t),per=num(t.per)*dn.d,lod=num(t.lod)*dn.n;
+  return {by,exp:tot,co,per,lod,dn,tot:tot+per+lod,pay:tot-co+per+lod,noRc:(t.items||[]).filter(i=>!i.rc&&num(i.amt)>0).length};}
+function barHtml(s){const parts=CATS.map(([k,n,c])=>[n,c,s.by[k]||0]).concat([['日当・宿泊手当',PER_COL,s.per+s.lod]]).filter(p=>p[2]>0),T=parts.reduce((a,p)=>a+p[2],0);
+  if(!T)return '';return `<div class="bar">${parts.map(([,c,v])=>`<div style="width:${v/T*100}%;background:${c}"></div>`).join('')}</div>`+
+    `<div class="lg">${parts.map(([n,c,v])=>`<span><i style="background:${c}"></i>${n} ${yen(v)}円</span>`).join('')}</div>`;}
+/* ── 画面の切り替え（#t=ID で1つの出張） ── */
+let cur=null;
+function route(){const m=/^#t=([\w]+)$/.exec(location.hash),t=m&&DB.trips.find(x=>x.id===m[1]);cur=t||null;
+  $('vList').hidden=!!cur;$('vTrip').hidden=!cur;$('upBtn').hidden=!cur;$('addBtn').hidden=!!cur;$('csvBtn').hidden=!!cur||!DB.trips.length;
+  const hb=document.querySelector('.hdr-back');if(hb){hb.style.visibility=cur?'hidden':'';hb.style.width=cur?'0':'';}
+  if(cur){$('hdrTitle').textContent=cur.nm||'出張';fillTrip();renderTrip();}else{$('hdrTitle').textContent='出張費用';renderList();}
+  scrollTo(0,0);}
+addEventListener('hashchange',route);
+$('upBtn').onclick=()=>{if(history.length>1&&/^#t=/.test(location.hash))history.back();else location.hash='';};
+/* ── 一覧 ── */
+function renderList(){
+  const L=DB.trips.slice().sort((a,b)=>(b.d0||'').localeCompare(a.d0||'')||(b.at||0)-(a.at||0));
+  const now=new Date(),ym=`${now.getFullYear()}-${pad(now.getMonth()+1)}`,yy=String(now.getFullYear());
+  let mT=0,yT=0,yP=0,yN=0,noRc=0;L.forEach(t=>{const s=tripSum(t),d=t.d0||'';if(d.startsWith(ym))mT+=s.tot;if(d.startsWith(yy)){yT+=s.tot;yP+=s.per+s.lod;yN++;}noRc+=s.noRc;});
+  $('sumCard').innerHTML=`<div class="sh"><span class="k">今年（${yy}年）の出張費用</span><span class="big">${yen(yT)}<small>円</small></span></div>
+    <div class="sk"><div><span>今月</span><b>${yen(mT)} 円</b></div><div><span>今年の出張</span><b>${yN} 件</b></div>
+    <div><span>うち日当・宿泊手当</span><b>${yen(yP)} 円</b></div><div><span>領収書なし</span><b class="${noRc?'nrc':''}">${noRc} 件</b></div></div>`;
+  if(!L.length){$('tripList').innerHTML='<div class="empty">出張がまだありません。<br>右上の「＋ 出張」から追加してください。</div>';return;}
+  let html='',last='';
+  L.forEach(t=>{const ymk=(t.d0||'').slice(0,7);if(ymk!==last){last=ymk;const tot=L.filter(x=>(x.d0||'').slice(0,7)===ymk).reduce((a,x)=>a+tripSum(x).tot,0);
+      html+=`<div class="ymh"><span>${ymk?`${+ymk.slice(0,4)}年${+ymk.slice(5,7)}月`:'日付なし'}</span><span>${yen(tot)} 円</span></div>`;}
+    const s=tripSum(t),per=t.d0?(t.d1&&t.d1!==t.d0?`${md(t.d0)}〜${md(t.d1)}`:md(t.d0)):'日付なし';
+    html+=`<button class="trip" type="button" data-id="${t.id}"><div class="top"><span class="nm">${esc(t.nm||'（名前なし）')}</span><span class="amt">${yen(s.tot)}<small>円</small></span><span class="go">›</span></div>
+      <div class="mt"><span>${per}${s.dn.d>1?`（${s.dn.n}泊${s.dn.d}日）`:''}</span>${t.dest?`<span>${esc(t.dest)}</span>`:''}<span>費用 ${(t.items||[]).length}件</span>${s.co?`<span>精算 ${yen(s.pay)}円</span>`:''}${s.noRc?`<span class="nrc">領収書なし ${s.noRc}</span>`:''}</div>${barHtml(s).replace(/<div class="lg">[\s\S]*$/,'')}</button>`;});
+  $('tripList').innerHTML=html;
+  $('tripList').querySelectorAll('.trip').forEach(b=>b.onclick=()=>{location.hash='t='+b.dataset.id;});}
+$('addBtn').onclick=()=>{const t={id:uid(),nm:'',dest:'',d0:today(),d1:today(),per:'',lod:'',memo:'',items:[],at:Date.now()};
+  const last=DB.trips.slice().sort((a,b)=>(b.at||0)-(a.at||0))[0];if(last){t.per=last.per||'';t.lod=last.lod||'';} // 日当は前回と同じ
+  DB.trips.push(t);save();location.hash='t='+t.id;setTimeout(()=>$('tNm').focus(),300);};
+/* ── 1つの出張 ── */
+const grp=v=>{const s=String(v==null?'':v).replace(/[^\d]/g,'');return s?(+s).toLocaleString('ja-JP'):'';};
+function fillTrip(){const t=cur;$('tNm').value=t.nm||'';$('tDest').value=t.dest||'';$('tD0').value=t.d0||'';$('tD1').value=t.d1||'';$('tPer').value=grp(t.per);$('tLod').value=grp(t.lod);$('tMemo').value=t.memo||'';}
+[['tNm','nm'],['tDest','dest'],['tMemo','memo']].forEach(([id,k])=>$(id).addEventListener('input',()=>{cur[k]=$(id).value;save();if(k==='nm')$('hdrTitle').textContent=cur.nm||'出張';}));
+[['tD0','d0'],['tD1','d1']].forEach(([id,k])=>$(id).addEventListener('change',()=>{cur[k]=$(id).value;
+  if(k==='d0'&&cur.d1&&cur.d0&&cur.d1<cur.d0){cur.d1=cur.d0;$('tD1').value=cur.d1;}save();renderTrip();}));
+[['tPer','per'],['tLod','lod']].forEach(([id,k])=>$(id).addEventListener('input',()=>{const i=$(id);i.value=grp(i.value);cur[k]=i.value.replace(/,/g,'');save();renderTrip();}));
+function renderTrip(){const t=cur,s=tripSum(t);
+  $('tSum').innerHTML=`<div class="sh"><span class="k">合計${s.dn.d?`（${s.dn.n}泊${s.dn.d}日）`:''}</span><span class="big">${yen(s.tot)}<small>円</small></span></div>
+    <div class="sk"><div><span>費用</span><b>${yen(s.exp)} 円</b></div><div><span>日当・宿泊手当</span><b>${yen(s.per+s.lod)} 円</b></div>
+    <div><span>会社払い</span><b>${yen(s.co)} 円</b></div><div><span>精算する額（立替）</span><b style="color:var(--accent)">${yen(s.pay)} 円</b></div></div>${barHtml(s)}
+    ${s.noRc?`<div class="hint nrc">領収書のない費用が ${s.noRc} 件あります（電車・バスなどは出金伝票で代用できます）。</div>`:''}`;
+  const its=(t.items||[]).slice().sort((a,b)=>(a.d||'').localeCompare(b.d||'')||(a.at||0)-(b.at||0));
+  let h=its.map(i=>{const c=catOf(i.cat),p=PAYS.find(x=>x[0]===i.pay);
+    return `<button class="it" type="button" data-id="${i.id}"><span class="dt">${md(i.d)}</span><span class="ct" style="background:${c[2]}">${c[1]}</span>
+      <span class="ds">${esc(i.nm||c[1])}<small>${p?p[1]:''}${i.rc?'・領収書':'・<span class="nrc">領収書なし</span>'}${i.inv?'・適格':''}</small></span><span class="v${i.pay==='co'?' co':''}">${yen(num(i.amt))}</span></button>`;}).join('');
+  if(s.per)h+=`<div class="it per"><span class="dt"></span><span class="ct" style="background:${PER_COL}">日当</span><span class="ds">${yen(num(t.per))}円 × ${s.dn.d}日</span><span class="v">${yen(s.per)}</span></div>`;
+  if(s.lod)h+=`<div class="it per"><span class="dt"></span><span class="ct" style="background:${PER_COL}">宿泊手当</span><span class="ds">${yen(num(t.lod))}円 × ${s.dn.n}泊</span><span class="v">${yen(s.lod)}</span></div>`;
+  $('itList').innerHTML=h||'<div class="empty" style="padding:14px">費用はまだありません。</div>';
+  $('itList').querySelectorAll('button.it').forEach(b=>b.onclick=()=>openSheet(t.items.find(i=>i.id===b.dataset.id)));}
+$('tDel').onclick=()=>{if(!confirm(`「${cur.nm||'この出張'}」と、その費用をすべて削除しますか？`))return;DB.trips=DB.trips.filter(t=>t!==cur);save();location.hash='';};
+/* ── 費用の入力シート ── */
+let ed=null,eCat='tr',ePay='cash';
+$('cats').innerHTML=CATS.map(([k,n])=>`<button type="button" data-c="${k}">${n}</button>`).join('');
+$('iPay').innerHTML=PAYS.map(([k,n])=>`<button type="button" data-p="${k}">${n}</button>`).join('');
+function paintSheet(){$('cats').querySelectorAll('button').forEach(b=>{const on=b.dataset.c===eCat;b.classList.toggle('on',on);b.style.background=on?catOf(b.dataset.c)[2]:'';});
+  $('iPay').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.p===ePay));}
+$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;eCat=b.dataset.c;paintSheet();};
+$('iPay').onclick=e=>{const b=e.target.closest('button');if(!b)return;ePay=b.dataset.p;paintSheet();};
+$('iAmt').addEventListener('input',()=>{const i=$('iAmt');i.value=grp(i.value);});
+// 前に入れた内容を候補に（選ぶと区分・金額・支払も同じに）
+function pastItems(){const m=new Map();DB.trips.forEach(t=>(t.items||[]).forEach(i=>{if(i.nm)m.set(i.nm,i);}));return m;}
+$('iNm').addEventListener('change',()=>{if(ed&&ed.id)return;const p=pastItems().get($('iNm').value.trim());if(!p)return;
+  eCat=p.cat;ePay=p.pay;if(!$('iAmt').value)$('iAmt').value=grp(p.amt);paintSheet();});
+function openSheet(it){ed=it||null;const last=(cur.items||[]).slice(-1)[0];
+  $('shT').textContent=it?'費用を直す':'費用を追加';$('iDel').hidden=!it;
+  eCat=it?it.cat:'tr';ePay=it?it.pay:(last?last.pay:'cash');
+  $('iD').value=it?it.d:(last&&last.d)||cur.d0||today();$('iAmt').value=it?grp(it.amt):'';$('iNm').value=it?it.nm||'':'';$('iRc').checked=it?!!it.rc:true;$('iInv').checked=it?!!it.inv:false;
+  $('nmList').innerHTML=[...pastItems().keys()].slice(-80).map(n=>`<option value="${esc(n)}"></option>`).join('');
+  paintSheet();$('sheet').hidden=false;if(!it)setTimeout(()=>$('iAmt').focus(),250);}
+function closeSheet(){$('sheet').hidden=true;ed=null;}
+$('addIt').onclick=()=>openSheet(null);
+$('shX').onclick=$('iCancel').onclick=closeSheet;
+$('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))closeSheet();});
+$('iOk').onclick=()=>{const amt=$('iAmt').value.replace(/,/g,'');if(!(+amt>0)){alert('金額を入れてください。');$('iAmt').focus();return;}
+  const v={d:$('iD').value,cat:eCat,nm:$('iNm').value.trim(),amt,pay:ePay,rc:$('iRc').checked,inv:$('iInv').checked};
+  if(ed)Object.assign(ed,v);else{cur.items=cur.items||[];cur.items.push({id:uid(),at:Date.now(),...v});}
+  save();closeSheet();renderTrip();};
+$('iDel').onclick=()=>{if(!ed||!confirm('この費用を削除しますか？'))return;cur.items=cur.items.filter(i=>i!==ed);save();closeSheet();renderTrip();};
+/* ── CSV（Excel で開けるように BOM 付き） ── */
+const cq=v=>{const s=String(v==null?'':v);return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+function csvRows(t){const s=tripSum(t),rows=[];
+  (t.items||[]).slice().sort((a,b)=>(a.d||'').localeCompare(b.d||'')).forEach(i=>{const p=PAYS.find(x=>x[0]===i.pay);
+    rows.push([t.nm,t.dest,ymd(i.d),catOf(i.cat)[1],i.nm,num(i.amt),p?p[1]:'',i.rc?'あり':'なし',i.inv?'○':'']);});
+  if(s.per)rows.push([t.nm,t.dest,ymd(t.d0),'日当',`${yen(num(t.per))}円×${s.dn.d}日`,s.per,'','','']);
+  if(s.lod)rows.push([t.nm,t.dest,ymd(t.d0),'宿泊手当',`${yen(num(t.lod))}円×${s.dn.n}泊`,s.lod,'','','']);
+  return rows;}
+function giveCsv(trips,name){const head=['出張名','行き先','日付','区分','内容','金額','支払','領収書','適格請求書'];
+  const body=[head].concat(...trips.map(csvRows)).map(r=>r.map(cq).join(',')).join('\r\n');
+  const f=new File(['\ufeff'+body],name,{type:'text/csv'});
+  const give=()=>{if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:name});
+    const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);return Promise.resolve();};
+  give().catch(e=>{if(e&&e.name==='AbortError')return;if(confirm('ファイルの準備ができました。「OK」で保存先を選びます。'))give().catch(()=>{});});}
+const fnSafe=s=>String(s||'').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,40);
+$('tCsv').onclick=()=>giveCsv([cur],`出張費用_${(cur.d0||'').replace(/-/g,'')}_${fnSafe(cur.nm)||'出張'}.csv`);
+$('csvBtn').onclick=()=>{const ys=[...new Set(DB.trips.map(t=>(t.d0||'').slice(0,4)).filter(Boolean))].sort().reverse();
+  const y=prompt(`書き出す年を入れてください（空欄ですべて）\n${ys.join('・')}`,ys[0]||'');if(y==null)return;
+  const L=DB.trips.filter(t=>!y.trim()||(t.d0||'').startsWith(y.trim())).sort((a,b)=>(a.d0||'').localeCompare(b.d0||''));
+  if(!L.length){alert('その年の出張はありません。');return;}giveCsv(L,`出張費用_${y.trim()||'すべて'}.csv`);};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!cur)renderList();});
+route();
+// 入力欄をタップしたら、入っている値を全選択（そのまま打てば置き換わる）
+{let sel=null;
+  const pick=t=>{try{t.setSelectionRange(0,t.value.length);}catch(e){try{t.select();}catch(_){}}};
+  document.addEventListener('focusin',e=>{const t=e.target;if(!(t instanceof HTMLInputElement)||/^(checkbox|radio|file|range|button|submit|color|month|date)$/.test(t.type)||!t.value)return;
+    sel=t;pick(t);setTimeout(()=>{if(document.activeElement===t)pick(t);},60);});
+  document.addEventListener('mouseup',e=>{if(sel&&e.target===sel){e.preventDefault();sel=null;}},true);
+  document.addEventListener('focusout',()=>{sel=null;});}
+</script>
+</body>
+</html>

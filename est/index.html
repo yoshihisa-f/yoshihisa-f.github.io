@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1a7fe8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';">
+<link rel="apple-touch-icon" href="icon.png?v=12">
+<title>見積</title>
+<script>/* hide the page until its web fonts are in, so nothing jumps when they replace the fallback font (at most 0.7 s) */
+(function(){var h=document.documentElement;h.classList.add('fw');var st=document.createElement('style');st.textContent='html.fw body{opacity:0}';document.head.appendChild(st);
+var show=function(){requestAnimationFrame(function(){h.classList.remove('fw');});};
+document.addEventListener('DOMContentLoaded',function(){void document.body.offsetHeight;
+  if(!document.fonts||!document.fonts.ready){show();return;}
+  // also fetch the font pieces for text on tabs not shown yet, so switching tabs does not jump either
+  var all=document.fonts.load?document.fonts.load('1em "Noto Sans JP"',document.body.textContent.replace(/\s+/g,'')).catch(function(){}):null;
+  Promise.race([Promise.all([document.fonts.ready,all]),new Promise(function(r){setTimeout(r,700);})]).then(show,show);});})();</script>
+<script>/* ?t=die → 金型見積り, ?t=est → 部品見積り: one screen only, with its own name and home-screen icon */
+var SOLO=(location.search.match(/[?&]t=(die|est)\b/)||[])[1]||'';
+if(SOLO){document.documentElement.classList.add('solo');document.title=SOLO==='die'?'金型見積り':'部品見積り';
+  if(SOLO==='die')document.querySelector('link[rel=apple-touch-icon]').href='die.png?v=1';}</script>
+<script>/* 横画面でダイナミックアイランドがある側：iPhoneを左に倒すと左、右に倒すと右。ある側だけ余白をとる
+   向きは screen.orientation（landscape-primary / 角度90 ＝ 左に倒した）、なければ window.orientation（90 / -90）で見る */
+(function(){var d=document.documentElement;function u(){var s=window.screen&&screen.orientation,o=null;
+  if(s&&typeof s.type==='string'&&/^landscape/.test(s.type))o=s.type==='landscape-primary'?'l':'r';
+  else if(s&&typeof s.type==='string')o='';
+  else if(typeof window.orientation==='number')o=window.orientation===90?'l':window.orientation===-90?'r':'';
+  d.classList.toggle('isl-l',o==='l');d.classList.toggle('isl-r',o==='r');}
+u();addEventListener('orientationchange',u);addEventListener('resize',u);try{screen.orientation.addEventListener('change',u);}catch(e){}})();</script>
+<style>
+:root{--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right);}   /* 画面の欠け（左・右） */
+html.isl-l{--sar:0px;}html.isl-r{--sal:0px;}   /* アイランドのない側は欠けがないので使う */
+
+@import url('../fonts/fonts.css');
+:root{
+  --bg:#f5f7fa;--s1:#ffffff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;
+  --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;
+  --accent:#1a7fe8;--red:#e8334a;--green:#1f9d55;--orange:#f08a24;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{min-height:100%;}
+html{background:var(--bg);}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:14px;}
+.hdr{position:sticky;top:0;z-index:10;padding:calc(8px + env(safe-area-inset-top)) 14px 0;background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(26,35,51,.15);}
+.hdr-row{display:flex;align-items:center;padding-bottom:0;}
+.hdr-back{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:30px;height:34px;margin:0 4px 0 -8px;color:inherit;text-decoration:none;}
+.hdr-back svg{width:22px;height:22px;}
+.hdr-back{position:relative;}.hdr-back::after{content:'';position:absolute;inset:-8px -10px -8px -8px;}   /* 押せる範囲を見た目より広く */
+.hdr-back:active{opacity:.45;}
+.hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:22px;font-weight:800;letter-spacing:1px;font-synthesis:none;-webkit-font-smoothing:antialiased;line-height:1.3;}
+main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;}
+.card h2{font-size:13px;color:var(--muted);font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.f{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.f:last-child{margin-bottom:0;}
+#coilF,#sheetF{margin-bottom:8px;} /* their last row is followed by 製品の面積 */
+.solo .tabs{display:none;}
+.solo .hdr-row{padding-bottom:10px;}
+.tabs{display:flex;gap:4px;margin:0 -14px;padding:0 10px;}
+.tab{flex:1;padding:6px 4px 9px;border:none;background:none;color:rgba(255,255,255,.75);font:inherit;font-size:13px;font-weight:700;border-bottom:3px solid transparent;cursor:pointer;}
+.tab.on{color:#fff;border-bottom-color:#fff;}
+.pane{display:none;}.pane.on{display:block;}
+.btn{display:block;width:100%;margin-top:10px;padding:10px;border:none;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;}
+.f label{flex:0 0 8.5em;font-size:13px;}
+.f .in{flex:1;min-width:0;display:flex;align-items:center;gap:6px;}
+.f .u{flex-shrink:0;font-size:12px;color:var(--muted);min-width:3.4em;}
+input,select{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:7px 9px;outline:none;-webkit-appearance:none;appearance:none;}
+input{text-align:right;font-variant-numeric:tabular-nums;}
+select{background-image:linear-gradient(45deg,transparent 50%,#7a90a8 50%),linear-gradient(135deg,#7a90a8 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:26px;}
+input:focus,select:focus{border-color:var(--accent);background-color:#fff;}
+.hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:6px;}
+.seg{display:flex;background:var(--s2);border-radius:9px;padding:3px;margin-bottom:10px;}
+.seg button{flex:1;white-space:nowrap;border:none;background:none;padding:7px 4px;border-radius:7px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;}
+.seg button.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(26,35,51,.12);}
+.pr{border:1px solid var(--border);border-radius:10px;padding:10px 10px 2px;margin-bottom:10px;background:#fbfcfe;}
+.pr-h{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.pr-h .no{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.pr-h input{font-weight:700;text-align:left;}
+.pr-h .del{flex-shrink:0;width:34px;height:34px;border:none;border-radius:8px;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;}
+.pr-h .del:active{background:var(--s2);}
+.pr .seg{margin-bottom:6px;}.pr .seg button{font-size:12px;}
+.pr .ovn{text-align:left;}
+.ovs{margin-top:2px;margin-bottom:10px;font-size:12px;}.ovs summary{cursor:pointer;color:var(--accent);font-weight:700;padding:4px 0;}
+.ovs .ovr{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);}.ovs .ovr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.ovs .ovr b{font-variant-numeric:tabular-nums;white-space:nowrap;}
+.ovs .ovr button{border:none;background:none;color:var(--muted);font-size:18px;line-height:1;padding:2px 6px;cursor:pointer;}
+.pr-c{font-size:12px;color:var(--muted);text-align:right;margin:-2px 2px 8px;}
+.addpr{display:block;width:100%;margin-bottom:10px;padding:9px;border:1px dashed var(--accent);border-radius:9px;background:#fff;color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+.res{background:#1a7fe80d;border:1px solid #1a7fe833;}
+.big{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;font-size:30px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.2;}
+.big small{font-size:14px;font-weight:500;}
+.big .k{margin-right:auto;font-size:13px;color:var(--muted);font-weight:700;}
+.rl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.rl:last-child{border-bottom:none;}
+.rl b{font-variant-numeric:tabular-nums;white-space:nowrap;}
+.rl b i{font-style:normal;font-weight:500;color:var(--muted);font-size:11px;margin-left:6px;}
+.rl.neg b{color:var(--red);}
+.rl.sub{color:var(--muted);font-size:12px;padding-left:10px;}
+.rl.minus b{color:var(--green);}
+.rl.good b{color:var(--green);}.rl.cau b{color:#d9730d;}.rl.bad b{color:var(--red);}
+.nts{margin-top:8px;}
+.nt{margin-top:6px;border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.55;font-weight:700;}
+.nt.bad{background:#fdebee;color:var(--red);}.nt.cau{background:#fdf2e3;color:#b8620f;}
+.hint.bad{color:var(--red);font-weight:700;}
+.ckSet{margin-top:10px;font-size:12px;}
+.ckSet summary{color:var(--accent);font-weight:700;cursor:pointer;padding:4px 0 8px;}
+.ckSet .f label{flex:1 1 auto;font-size:12px;}
+.ckSet .f .in{flex:0 0 9.5em;}
+.rl.tot{font-weight:700;}
+.bars{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 6px;background:var(--s2);}
+.bars div{height:100%;}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px;}
+[hidden]{display:none!important;}
+/* the result fixed at the bottom of the screen */
+.sbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;align-items:center;gap:10px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));
+  background:rgba(255,255,255,.96);border-top:1px solid var(--border);box-shadow:0 -4px 12px rgba(26,35,51,.08);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+.sbar .sv{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;cursor:pointer;}
+.sbar .sv span{font-size:11px;color:var(--muted);font-weight:700;}
+.sbar .sv b{font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums;margin-left:4px;}
+.sbar .sv b small{font-size:12px;font-weight:500;margin-left:2px;}
+.sbar .sv .s2 b{font-size:15px;color:var(--text);}
+.sbar .go{flex-shrink:0;border:none;border-radius:10px;padding:10px 14px;background:var(--accent);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;}
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important;}
+/* a value that just changed lights up for a moment */
+@keyframes chg{0%{background:#ffe27a;}100%{background:transparent;}}
+.chg{animation:chg 1.3s ease-out;border-radius:4px;}
+/* landscape: the inputs in two columns */
+@media (orientation:landscape) and (min-width:600px){
+  main{max-width:940px;}
+}
+@media (orientation:landscape) and (max-height:560px){
+  .hdr{padding-top:calc(6px + env(safe-area-inset-top));padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
+  .hdr-row{padding-bottom:2px;}
+  .hdr-title{font-size:17px;}
+  .tab{padding:5px 4px 6px;}
+  .sbar{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom));padding-left:max(14px,var(--sal));}
+  .sbar .go{padding:7px 14px;}
+  .card:not(.res),.card:not(.res) div:has(> .f){display:grid;grid-template-columns:1fr 1fr;column-gap:18px;align-items:center;}
+  .card:not(.res)>:not(.f),.card:not(.res) div:has(> .f)>:not(.f){grid-column:1/-1;}
+  .card:not(.res) .f,.card:not(.res) .f:last-child{margin-bottom:8px;}
+  #coilF,#sheetF{margin-bottom:0;}
+}
+/* 部品見積り：数値は999.99までなので、入力欄を細くして1行に2項目（ラベルは上） */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-bottom:8px;}
+.g2:last-child{margin-bottom:0;}
+#p-est .g2 .f,#p-est .g2 .f:last-child{flex-direction:column;align-items:stretch;gap:3px;margin:0;}
+#p-est .g2 .f label{flex:none;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#p-est .g2 .f .u{min-width:2.6em;font-size:11px;}
+#p-est .g3{grid-template-columns:repeat(3,1fr);gap:8px;}
+#p-est .g3 .f .in{gap:3px;}
+#p-est .g3 .f .u{min-width:0;font-size:10px;letter-spacing:-.02em;}
+#p-est .g3 input{padding:7px 6px;}
+#p-est #matG{grid-template-columns:1.25fr 1fr 1fr;} /* 板厚は小数点以下3桁（999.999）まで入る幅 */
+#p-est .g2 #coilF,#p-est .g2 #sheetF{display:contents;}
+#p-est .g2 #coilF[hidden],#p-est .g2 #sheetF[hidden]{display:none;}
+.warn{color:var(--red);font-size:12px;font-weight:700;margin-top:6px;}
+/* 横画面：ダイナミックアイランド側・反対側の欠けを避ける（縦画面では0なので今までどおり） */
+.hdr{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
+main{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
+.sbar{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
+/* 金型見積り：賃率と工数を同じ行に */
+.hc{display:grid;grid-template-columns:7.2em minmax(0,1.25fr) minmax(0,1fr);gap:6px;align-items:center;margin-bottom:3px;}
+.hc label{font-size:13px;white-space:nowrap;}
+.hch{font-size:11px;color:var(--muted);margin-bottom:2px;}.hch span{text-align:right;padding-right:4px;}
+/* 入力欄の上下の余白を詰める */
+.f{margin-bottom:3px;}
+#coilF,#sheetF{margin-bottom:3px;}
+input,select{padding-top:4px;padding-bottom:4px;}
+#p-est .g3 input{padding-top:4px;padding-bottom:4px;}
+.g2{gap:4px 12px;margin-bottom:4px;}
+#p-est .g2 .f,#p-est .g2 .f:last-child{gap:1px;}
+#p-est .g3{gap:4px 8px;}
+.pr{padding:7px 9px 2px;margin-bottom:6px;}
+.pr-h{margin-bottom:4px;}
+.seg button{padding-top:5px;padding-bottom:5px;}
+
+/* 上に引っぱったとき、見出しの上に白いすき間が出ないように：引っぱれないようにし、見出しの色を上へ延ばしておく */
+html,body{overscroll-behavior-y:none;}
+.hdr::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:100vh;background:inherit;pointer-events:none;}
+</style>
+<script>/* ホーム画面に別々に追加したアイコンの警告（ポータルのアイコンとはデータの保存場所が別） */
+(function(){var KEYS=["est_calc_v1"],NAME='見積り';
+var sa=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);if(!sa)return;
+var ls;try{ls=window.localStorage;if(ls.getItem('portal_seen'))return;if(+ls.getItem('sep_hide_until')>Date.now())return;}catch(e){return;}
+document.addEventListener('DOMContentLoaded',function(){
+  var has=KEYS.some(function(k){return ls.getItem(k)!=null;}),d=document.createElement('div');
+  d.setAttribute('role','alertdialog');
+  d.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9999;background:#fff8e1;border:1px solid #e8c25a;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:13px;line-height:1.6;color:#4a3a00;max-width:560px;margin:0 auto;';
+  d.innerHTML='<b style="display:block;font-size:14px;margin-bottom:4px">⚠ このアイコンのデータは、ポータルとは別です</b>'+
+    'ホーム画面に「'+NAME+'」を単独で追加したアイコンは、データの保存場所がポータルのアイコンと分かれています。ここで入れたデータはポータルから開いた'+NAME+'には出ず、<b>このアイコンを削除するとデータも消えます</b>。ふだんはポータルのアイコンから使うのがおすすめです。'+
+    (KEYS.length?(has?'<br>このアイコンのデータをポータルへ移すには「データを保存」→ ポータルの「ファイルから復元」を使ってください。':''):'<br>このアプリのデータは一括保存の対象外です。移す場合は、アプリ内の保存機能（ファイルに書き出し）を使ってください。')+
+    '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">'+
+    (KEYS.length&&has?'<button type="button" data-a="save" style="font:inherit;font-weight:700;border:none;border-radius:9px;padding:8px 12px;background:#1a7fe8;color:#fff">データを保存</button>':'')+
+    '<button type="button" data-a="close" style="font:inherit;font-weight:700;border:1px solid #d9c27a;border-radius:9px;padding:8px 12px;background:#fff;color:#4a3a00">あとで（2週間）</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('[data-a=close]').onclick=function(){try{ls.setItem('sep_hide_until',String(Date.now()+14*864e5));}catch(e){}d.remove();};
+  var sv=d.querySelector('[data-a=save]');if(sv)sv.onclick=function(){
+    var pw=prompt('ファイルを開くときのパスワード（8文字以上）。空にすると暗号化しません。','');if(pw==null)return;
+    if(pw&&pw.length<8){alert('パスワードは8文字以上にしてください。');return;}
+    if(pw&&prompt('確認のため、もう一度入れてください。','')!==pw){alert('パスワードが一致しません。');return;}
+    if(!pw&&!confirm('パスワードなしで保存すると、ファイルを開いた人は誰でも中身を読めます。よろしいですか？'))return;
+    var data={};KEYS.forEach(function(k){var v=ls.getItem(k);if(v!=null)data[k]=v;});
+    var t=new Date(),p2=function(n){return String(n).padStart(2,'0');},name=NAME+'_'+t.getFullYear()+p2(t.getMonth()+1)+p2(t.getDate())+'.json';
+    var out={type:'portal-backup',v:2,saved:t.toISOString()},enc=new TextEncoder();
+    var b64=function(u){var s='',a=new Uint8Array(u);for(var i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s);};
+    // gzip で圧縮してから暗号化（圧縮できないブラウザでは今までどおり）
+    var js=JSON.stringify(data),gz=window.CompressionStream?new Response(new Blob([js]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function(b){return new Uint8Array(b);},function(){return null;}):Promise.resolve(null);
+    var make=gz.then(function(z){if(z)out.v=3;var plain=z||enc.encode(js);
+      if(!pw){if(z)out.gz=b64(z);else out.data=data;return;}
+      var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),I=600000;
+      return crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:salt,iterations:I},k,{name:'AES-GCM',length:256},false,['encrypt']);})
+        .then(function(key){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,plain);})
+        .then(function(ct){out.enc={alg:'AES-256-GCM',kdf:'PBKDF2-SHA256',iter:I,salt:b64(salt),iv:b64(iv),ct:b64(ct)};if(z)out.enc.z='gzip';});});
+    make.then(function(){var f=new File([JSON.stringify(out)],name,{type:'application/json'});
+      var give=function(){if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:name});
+        var u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},1000);return Promise.resolve();};
+      give().catch(function(e){if(e&&e.name==='AbortError')return;if(confirm('ファイルの準備ができました。「OK」で保存先を選びます。'))give().catch(function(){});});
+    },function(){alert('保存できませんでした。');});};
+});})();</script>
+</head>
+<body>
+<div class="hdr">
+  <div class="hdr-row">
+    <a class="hdr-back" href="../" aria-label="ポータルへ戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><script>/* show the back-to-portal button only when this page was reached from the portal (in this tab) */(function(){var b=document.currentScript.previousElementSibling,ok=false;try{var u=new URL(document.referrer);ok=u.origin===location.origin&&(u.pathname==='/'||u.pathname==='/index.html');}catch(e){}try{if(ok)sessionStorage.setItem('fromPortal','1');ok=ok||sessionStorage.getItem('fromPortal')==='1';}catch(e){}if(!ok)b.style.display='none';
+/* ポータルから来てページ内で移動していなければ、ブラウザの「戻る」で戻る（ポータルを読み込み直さないので一瞬で出る） */
+var back=false;try{var r=new URL(document.referrer);back=r.origin===location.origin&&/^\/(index\.html)?$/.test(r.pathname)&&history.length>1;}catch(e){}var len=history.length,url=location.href;document.addEventListener('touchstart',function(){},{passive:true});
+b.addEventListener('click',function(e){if(b.getAttribute('href')!=='../')return;if(back&&history.length===len&&location.href===url){e.preventDefault();b.style.opacity='.45';history.back();}});})();</script>
+    <div class="hdr-title">見積</div>
+  </div>
+  <div class="tabs">
+    <button class="tab" data-tab="est">部品</button>
+    <button class="tab" data-tab="die">金型</button>
+  </div>
+</div>
+
+<main>
+<!-- ═════════ 単価見積 ═════════ -->
+<section class="pane" id="p-est">
+  <div class="card">
+    <h2>材料</h2>
+    <div class="f"><label>材質</label><div class="in"><select id="mat"></select></div></div>
+    <div class="g2 g3" id="matG">
+    <div class="f"><label>板厚 t</label><div class="in"><input data-k="t" inputmode="decimal"><span class="u">mm</span></div></div>
+    <div class="f"><label>材料単価</label><div class="in"><input data-k="mp" inputmode="decimal"><span class="u">円/kg</span></div></div>
+    <div class="f"><label>スクラップ単価</label><div class="in"><input data-k="sp" inputmode="decimal"><span class="u">円/kg</span></div></div>
+    <div class="f" id="rhoRow"><label>比重</label><div class="in"><input data-k="rho" inputmode="decimal"><span class="u">g/cm³</span></div></div>
+    </div>
+    <div class="hint">スクラップ単価は売却できる場合だけ（不要なら0）。材料費から差し引きます。</div>
+  </div>
+
+  <div class="card">
+    <h2>材料取り</h2>
+    <div class="seg" id="modeSeg"><button data-m="coil">順送（コイル）</button><button data-m="sheet">単発（定尺板）</button></div>
+    <div class="g2 g3">
+    <div id="coilF">
+      <div class="f"><label>材料幅 B</label><div class="in"><input data-k="B" inputmode="decimal"><span class="u">mm</span></div></div>
+      <div class="f"><label>送りピッチ P</label><div class="in"><input data-k="P" inputmode="decimal"><span class="u">mm</span></div></div>
+      <div class="f"><label>1ピッチの取り数</label><div class="in"><input data-k="n" inputmode="numeric"><span class="u">個</span></div></div>
+    </div>
+    <div id="sheetF">
+      <div class="f"><label>板の幅</label><div class="in"><input data-k="SW" inputmode="decimal"><span class="u">mm</span></div></div>
+      <div class="f"><label>板の長さ</label><div class="in"><input data-k="SL" inputmode="decimal"><span class="u">mm</span></div></div>
+      <div class="f"><label>1枚の取り数</label><div class="in"><input data-k="cnt" inputmode="numeric"><span class="u">個</span></div></div>
+    </div>
+    <div class="f"><label>歩留（ロス）</label><div class="in"><input data-k="yc" id="ycIn" inputmode="decimal"><input data-k="ys" id="ysIn" inputmode="numeric"><span class="u" id="yU">%</span></div></div>
+    <div class="f"><label>製品の面積</label><div class="in"><input data-k="area" inputmode="decimal"><span class="u">mm²</span></div></div>
+    </div>
+    <div class="hint" id="yHint"></div>
+    <div class="hint">製品の面積は穴を除いた正味の面積（重量とスクラップの計算に使います）。</div>
+  </div>
+
+  <div class="card">
+    <h2>加工</h2>
+    <div id="prList"></div>
+    <button class="addpr" id="addPr" type="button">＋ 加工を追加</button>
+    <datalist id="ovList"></datalist>
+    <details class="ovs" id="ovBox" hidden><summary id="ovSum"></summary><div id="ovRows"></div></details>
+    <div class="f"><label>ロット数</label><div class="in"><input data-k="lot" inputmode="numeric"><span class="u">個/回</span></div></div>
+    <div class="hint" id="stHint"></div>
+    <div class="hint">加工ごとに「計算」（賃率とSPMから）・「単価」（1個あたりの金額を直接）・「外注」（外注先と単価）を選べます。外注は「実際の単価」（外注先に払う額）と「見積りの単価」（見積りに載せる額）を別に入れられます。見積りの単価を入れた外注には管理費・利益を掛けず、その単価で見積りに載せます。外注先と単価は保存され、次から外注名を選ぶと単価が入ります。計算の加工は1個あたりの時間で計算します。取り数は1回（1ショット）で取れる個数（多数個取りなど）。段取りはロットごとにかかります。</div>
+  </div>
+
+  <div class="card">
+    <h2>金型・その他</h2>
+    <div class="g2">
+    <div class="f"><label>金型代</label><div class="in"><input data-k="die" inputmode="decimal"><span class="u">円</span></div></div>
+    <div class="f"><label>償却数量</label><div class="in"><input data-k="dq" inputmode="numeric"><span class="u">個</span></div></div>
+    <div class="f"><label>その他</label><div class="in"><input data-k="oth" inputmode="decimal"><span class="u">円/個</span></div></div>
+    <div class="f"><label>管理費・利益</label><div class="in"><input data-k="mg" inputmode="decimal"><span class="u">%</span></div></div>
+    </div>
+    <div class="hint">金型代は<span class="tabw">「金型」タブ</span>で見積もって入れられます。金型代を別に請求する場合は 0 に。</div>
+  </div>
+
+  <div class="card res">
+    <h2>見積単価</h2>
+    <div class="big"><span class="k">1個あたり</span><span id="unit">–</span><small>円</small></div>
+    <div class="bars" id="bars"></div>
+    <div class="legend" id="legend"></div>
+    <div style="margin-top:8px" id="lines"></div>
+    <div class="nts" id="estWarn"></div>
+    <details class="ckSet"><summary>判定の基準を変える</summary>
+      <div class="f"><label>管理費・利益　注意</label><div class="in"><input data-g="ck" data-k="mg1" inputmode="decimal"><span class="u">%未満</span></div></div>
+      <div class="f"><label>管理費・利益　警告</label><div class="in"><input data-g="ck" data-k="mg2" inputmode="decimal"><span class="u">%以下</span></div></div>
+      <div class="f"><label>段取り費の割合　注意</label><div class="in"><input data-g="ck" data-k="su1" inputmode="decimal"><span class="u">%超</span></div></div>
+      <div class="f"><label>段取り費の割合　警告</label><div class="in"><input data-g="ck" data-k="su2" inputmode="decimal"><span class="u">%超</span></div></div>
+      <div class="f"><label>金型償却の割合　注意</label><div class="in"><input data-g="ck" data-k="di1" inputmode="decimal"><span class="u">%超</span></div></div>
+      <div class="f"><label>金型償却の割合　警告</label><div class="in"><input data-g="ck" data-k="di2" inputmode="decimal"><span class="u">%超</span></div></div>
+      <div class="hint">割合は見積単価に対する割合です。基準は仮の目安で、業種・製品・取引先によって違います。自社の実績に合わせて変えてください。</div>
+    </details>
+  </div>
+</section>
+
+<!-- ═════════ 金型見積 ═════════ -->
+<section class="pane" id="p-die">
+  <div class="card">
+    <h2>金型</h2>
+    <div class="seg" id="dtSeg"><button data-t="prog">順送型</button><button data-t="single">単発型</button></div>
+    <div class="f" id="dstF"><label>工程数（型の数）</label><div class="in"><input data-g="d" data-k="dst" inputmode="numeric"><span class="u">工程</span></div></div>
+    <div class="hint" id="dtHint"></div>
+  </div>
+  <div class="card" id="dscCard">
+    <h2>工程ごとの金型費用</h2>
+    <div id="dsc"></div>
+    <div class="hint">単発型は、工程（型）ごとの金型費用を直接入れます。金型代はその合計です。</div>
+  </div>
+  <div class="card dcalc">
+    <h2>材料・部品・熱処理</h2>
+    <div class="f"><label>型材料</label><div class="in"><input data-g="d" data-k="dmat" inputmode="numeric" placeholder="プレート・ダイセット・鋼材"><span class="u">円</span></div></div>
+    <div class="f"><label>購入部品</label><div class="in"><input data-g="d" data-k="dstd" inputmode="numeric" placeholder="パンチ・ガイド・スプリング"><span class="u">円</span></div></div>
+    <div class="f"><label>熱処理</label><div class="in"><input data-g="d" data-k="dht" inputmode="numeric"><span class="u">円</span></div></div>
+  </div>
+  <div class="card dcalc">
+    <h2>賃率と工数</h2>
+    <div class="hc hch"><span></span><span>賃率（円/時間）</span><span>工数（時間）</span></div>
+    <div class="hc"><label>設計</label><input data-g="d" data-k="dc" inputmode="numeric" aria-label="設計 賃率（円/時間）"><input data-g="d" data-k="dh" inputmode="numeric" aria-label="設計 工数（時間）"></div>
+    <div class="hc"><label>マシニング</label><input data-g="d" data-k="mcc" inputmode="numeric" aria-label="マシニング 賃率（円/時間）"><input data-g="d" data-k="mch" inputmode="numeric" aria-label="マシニング 工数（時間）"></div>
+    <div class="hc"><label>平面研磨</label><input data-g="d" data-k="pgc" inputmode="numeric" aria-label="平面研磨 賃率（円/時間）"><input data-g="d" data-k="pgh" inputmode="numeric" aria-label="平面研磨 工数（時間）"></div>
+    <div class="hc"><label>ワイヤーカット</label><input data-g="d" data-k="wcc" inputmode="numeric" aria-label="ワイヤーカット 賃率（円/時間）"><input data-g="d" data-k="wch" inputmode="numeric" aria-label="ワイヤーカット 工数（時間）"></div>
+    <div class="hc"><label>研削</label><input data-g="d" data-k="grc" inputmode="numeric" aria-label="研削 賃率（円/時間）"><input data-g="d" data-k="grh" inputmode="numeric" aria-label="研削 工数（時間）"></div>
+    <div class="hc"><label>放電加工</label><input data-g="d" data-k="edc" inputmode="numeric" aria-label="放電加工 賃率（円/時間）"><input data-g="d" data-k="edh" inputmode="numeric" aria-label="放電加工 工数（時間）"></div>
+    <div class="hc"><label>組立・調整</label><input data-g="d" data-k="asc" inputmode="numeric" aria-label="組立・調整 賃率（円/時間）"><input data-g="d" data-k="ash" inputmode="numeric" aria-label="組立・調整 工数（時間）"></div>
+    <div class="hint">賃率は1時間あたりの費用（人と機械）。社内の値に合わせて変えてください。</div>
+  </div>
+  <div class="card dcalc">
+    <h2>トライ・管理費</h2>
+    <div class="f"><label>トライ回数</label><div class="in"><input data-g="d" data-k="trn" inputmode="numeric"><span class="u">回</span></div></div>
+    <div class="f"><label>トライ1回の費用</label><div class="in"><input data-g="d" data-k="trc" inputmode="numeric"><span class="u">円/回</span></div></div>
+    <div class="f"><label>管理費・利益</label><div class="in"><input data-g="d" data-k="dmg" inputmode="numeric"><span class="u">%</span></div></div>
+  </div>
+  <div class="card res">
+    <h2>金型見積</h2>
+    <div class="big"><span class="k">金型代</span><span id="dieT">–</span><small>円</small></div>
+    <div class="bars" id="dBars"></div>
+    <div class="legend" id="dLegend"></div>
+    <div style="margin-top:8px" id="dLines"></div>
+    <div class="nts" id="dWarn"></div>
+    <details class="ckSet"><summary>判定の基準を変える</summary>
+      <div class="f"><label>管理費・利益　注意</label><div class="in"><input data-g="ck" data-k="dm1" inputmode="decimal"><span class="u">%未満</span></div></div>
+      <div class="f"><label>管理費・利益　警告</label><div class="in"><input data-g="ck" data-k="dm2" inputmode="decimal"><span class="u">%以下</span></div></div>
+      <div class="hint">基準は仮の目安です。自社の実績に合わせて変えてください。</div>
+    </details>
+    <button class="btn" id="toPart" type="button">部品の見積の「金型代」に入れる</button>
+  </div>
+</section>
+
+</main>
+<div class="sbar" id="sbar"><div class="sv" id="sbV"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='est_calc_v1';
+if(SOLO){document.querySelector('.hdr-title').textContent=document.title;document.querySelectorAll('.tabw').forEach(e=>e.textContent='「金型見積り」');}
+
+// density g/cm³ (typical values)
+const MATS=[
+  {id:'SPCC',n:'SPCC 冷延鋼板',r:7.85},{id:'SECC',n:'SECC 電気亜鉛めっき鋼板',r:7.85},{id:'SPHC',n:'SPHC 熱延鋼板',r:7.85},{id:'HT590',n:'高張力鋼 590MPa級',r:7.85},
+  {id:'SUS304',n:'SUS304',r:7.93},{id:'SUS430',n:'SUS430',r:7.70},{id:'C2600',n:'C2600 黄銅',r:8.53},{id:'C5191',n:'C5191 りん青銅',r:8.80},
+  {id:'C1020',n:'C1020 無酸素銅',r:8.94},{id:'A1050',n:'A1050 純アルミ',r:2.71},{id:'A5052',n:'A5052',r:2.68},{id:'A6061',n:'A6061',r:2.70},
+  {id:'custom',n:'その他（比重を入力）',r:null}];
+const DEF={tab:'est',
+  d:{dt:'prog',dst:4,dmat:300000,dstd:150000,dht:50000,dh:40,mch:40,pgh:0,wch:30,grh:20,edh:0,ash:40,dc:6000,mcc:8000,pgc:7000,wcc:6000,grc:7000,edc:7000,asc:5000,trn:2,trc:30000,dmg:15},
+  ck:{mg1:10,mg2:0,su1:10,su2:20,di1:20,di2:40,dm1:10,dm2:0},
+  e:{mat:'SPCC',rho:7.85,t:1,mp:150,sp:30,m:'coil',B:45,P:42,n:1,SW:1219,SL:2438,cnt:1000,yc:0,ys:0,area:1200,ch:6000,spm:40,eff:85,st:1,su:30,lot:10000,die:0,dq:100000,oth:0,mg:15}};
+const PR0=()=>({nm:'プレス',rt:100,spm:40,eff:85,su:30,pc:1});
+const num=v=>{const n=parseFloat(String(v).replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[,，\s]/g,''));return isFinite(n)?n:NaN;};
+let S;try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}
+if(!S||typeof S!=='object')S={};
+S={...S,tab:S.tab==='die'?'die':'est',e:{...DEF.e,...(S.e||{})},d:{...DEF.d,...(S.d||{})},ck:{...DEF.ck,...(S.ck&&typeof S.ck==='object'?S.ck:{})}};
+// 加工 used to be one press (charge, SPM, 稼働率, 段取り; 単発 ×工程数) → a list of processes
+if(!Array.isArray(S.e.pr)||!S.e.pr.length){const e=S.e,coil=e.m==='coil',st=coil?1:Math.max(1,Math.floor(num(e.st)||1));
+  S.e.pr=Array.from({length:st},(_,i)=>({nm:st>1?`プレス 工程${i+1}`:'プレス',ch:e.ch,spm:e.spm,eff:e.eff,su:e.su,pc:coil?Math.max(1,Math.floor(num(e.n)||1)):1}));}
+// 賃率 (円/分) replaces the hourly charge (円/時間)
+if(!Array.isArray(S.ov))S.ov=[];
+S.e.pr.forEach(p=>{if(p.rt==null){const c=num(p.ch);p.rt=isFinite(c)?String(Math.round(c/60*100)/100):'';}delete p.ch;});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const f=(v,d=0)=>isFinite(v)?v.toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+// yen per piece: more decimals for small amounts
+const yen=v=>!isFinite(v)?'–':Math.abs(v)>=100?f(v,1):Math.abs(v)>=1?f(v,2):f(v,3);
+
+
+/* ── inputs ── */
+const G=i=>i.dataset.pi!=null?S.e.pr[+i.dataset.pi]:S[i.dataset.g||'e'];
+// typed figures get thousands separators as you go (the caret stays after the same digit)
+const clean=v=>String(v==null?'':v).replace(/[０-９．－]/g,c=>c==='－'?'-':String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[^\d.\-]/g,'').replace(/(?!^)-/g,'').replace(/(\..*)\./g,'$1');
+const grp=v=>{const c=clean(v);if(c===''||c==='-')return c;const [a,b]=c.split('.');return a.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(b!=null?'.'+b:'');};
+function fillInputs(){document.querySelectorAll('input[data-k]').forEach(i=>{const v=G(i)[i.dataset.k];i.value=v===''||v==null?'':grp(v);});}
+function bindNum(i){i.addEventListener('input',()=>{
+  const pos=i.selectionStart==null?i.value.length:i.selectionStart,keep=i.value.slice(0,pos).replace(/[^\d.\-]/g,'').length,out=grp(i.value);
+  if(out!==i.value){i.value=out;let n=0,at=0;while(at<out.length&&n<keep){if(/[\d.\-]/.test(out[at]))n++;at++;}try{i.setSelectionRange(at,at);}catch(e){}}
+  G(i)[i.dataset.k]=clean(out);save();calc();});}
+document.querySelectorAll('input[data-k]').forEach(bindNum);
+/* ── 加工 (any number of processes) ── */
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function renderPr(){const L=S.e.pr;
+  $('prList').innerHTML=L.map((p,i)=>{const md=p.md||'calc';return `<div class="pr"><div class="pr-h"><span class="no">${i+1}</span><input data-nm="${i}" value="${esc(p.nm)}" placeholder="加工の名前（プレス・タップ・溶接など）">${L.length>1?`<button class="del" type="button" data-del="${i}" aria-label="この加工を削除">×</button>`:''}</div>
+    <div class="seg">${[['calc','計算'],['unit','単価'],['out','外注']].map(([k,t])=>`<button type="button" data-md="${k}" data-mi="${i}" class="${md===k?'on':''}">${t}</button>`).join('')}</div>
+    ${md==='out'?`<div class="f"><label>外注名</label><div class="in"><input class="ovn" data-ov="${i}" list="ovList" value="${esc(p.ov)}" placeholder="外注先の名前" autocomplete="off"></div></div>`:''}
+    ${md!=='calc'?`<div class="f"><label>${md==='out'?'実際の単価':'単価'}</label><div class="in"><input data-pi="${i}" data-k="up" inputmode="decimal"${md==='out'?' placeholder="外注先に払う額"':''}><span class="u">円/個</span></div></div>${md==='out'?`<div class="f"><label>見積りの単価</label><div class="in"><input data-pi="${i}" data-k="qp" inputmode="decimal" placeholder="空欄＝実際＋管理費・利益"><span class="u">円/個</span></div></div>`:''}`:`<div class="g2 g3"><div class="f"><label>賃率</label><div class="in"><input data-pi="${i}" data-k="rt" inputmode="decimal"><span class="u">円/分</span></div></div>
+    <div class="f"><label>SPM</label><div class="in"><input data-pi="${i}" data-k="spm" inputmode="decimal"><span class="u">回/分</span></div></div>
+    <div class="f"><label>稼働率</label><div class="in"><input data-pi="${i}" data-k="eff" inputmode="decimal"><span class="u">%</span></div></div>
+    <div class="f"><label>取り数</label><div class="in"><input data-pi="${i}" data-k="pc" inputmode="numeric"><span class="u">個/回</span></div></div>
+    <div class="f"><label>段取り時間</label><div class="in"><input data-pi="${i}" data-k="su" inputmode="decimal"><span class="u">分/回</span></div></div></div>`}
+    <div class="pr-c" id="prC${i}"></div></div>`;}).join('');
+  $('prList').querySelectorAll('input[data-pi]').forEach(i=>{const v=G(i)[i.dataset.k];i.value=v===''||v==null?'':grp(v);bindNum(i);});
+  $('prList').querySelectorAll('input[data-nm]').forEach(i=>i.addEventListener('input',()=>{S.e.pr[+i.dataset.nm].nm=i.value;save();calc();}));
+  $('prList').querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{S.e.pr[+b.dataset.mi].md=b.dataset.md;save();renderPr();calc();});
+  $('prList').querySelectorAll('input[data-ov]').forEach(i=>{const p=S.e.pr[+i.dataset.ov];
+    i.addEventListener('input',()=>{p.ov=i.value;const m=S.ov.find(o=>o.nm===i.value.trim());
+      if(m){const box=i.closest('.pr');p.up=m.up;p.qp=m.qp||'';[['up',m.up],['qp',m.qp||'']].forEach(([k,v])=>{const u=box.querySelector(`input[data-k="${k}"]`);if(u)u.value=grp(v);});}save();calc();});
+    i.addEventListener('change',()=>{ovKeep(p);});});
+  $('prList').querySelectorAll('input[data-k="up"],input[data-k="qp"]').forEach(i=>i.addEventListener('change',()=>{const p=S.e.pr[+i.dataset.pi];if((p.md||'calc')==='out')ovKeep(p);}));
+  renderOv();
+  $('prList').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const k=+b.dataset.del,p=S.e.pr[k];
+    if(!confirm(`「${p.nm||'加工'+(k+1)}」を削除しますか？`))return;S.e.pr.splice(k,1);save();renderPr();calc();});}
+// 外注先と単価を保存（同じ名前は上書き）
+function ovKeep(p){const nm=String(p.ov||'').trim(),up=num(p.up);if(!nm||!(up>0))return;
+  const o=S.ov.find(o=>o.nm===nm);if(o){o.up=p.up;o.qp=p.qp||'';}else S.ov.push({nm,up:p.up,qp:p.qp||''});save();renderOv();}
+function renderOv(){const L=S.ov;$('ovList').innerHTML=L.map(o=>`<option value="${esc(o.nm)}">実際 ${esc(grp(o.up))}${num(o.qp)>0?` ／ 見積り ${esc(grp(o.qp))}`:''} 円/個</option>`).join('');
+  $('ovBox').hidden=!L.length;$('ovSum').textContent=`保存した外注先（${L.length}件）`;
+  $('ovRows').innerHTML=L.map((o,k)=>`<div class="ovr"><span>${esc(o.nm)}</span><b>${esc(grp(o.up))}${num(o.qp)>0?` → ${esc(grp(o.qp))}`:''} 円/個</b><button type="button" data-ovd="${k}" aria-label="削除">×</button></div>`).join('');
+  $('ovRows').querySelectorAll('[data-ovd]').forEach(b=>b.onclick=()=>{const o=S.ov[+b.dataset.ovd];if(!confirm(`保存した外注先「${o.nm}」を削除しますか？（入力済みの加工はそのままです）`))return;S.ov.splice(+b.dataset.ovd,1);save();renderOv();});}
+$('addPr').onclick=()=>{const L=S.e.pr,last=L[L.length-1]||PR0();L.push({...last,nm:'',pc:1,md:'calc',ov:'',up:''});save();renderPr();calc();
+  const el=$('prList').lastElementChild;el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>el.querySelector('input[data-nm]').focus(),350);};
+/* ── tabs ── */
+function showTab(t){if(!['est','die'].includes(t))t='est';S.tab=t;save();
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));forget('#sbV b');sbar();}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);scrollTo(0,0);});
+$('dtSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.d.dt=b.dataset.t;save();calc();});
+$('mat').innerHTML=MATS.map(m=>`<option value="${m.id}">${m.id==='custom'?'その他（比重を入力）':`${m.id}（比重 ${m.r.toFixed(2)}）`}</option>`).join('');
+$('mat').onchange=()=>{const m=MATS.find(x=>x.id===$('mat').value);S.e.mat=m.id;if(m.r){S.e.rho=m.r;}save();fillInputs();calc();};
+$('modeSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.e.m=b.dataset.m;save();calc();});
+
+
+/* ── 単価見積 ── */
+const COLS={mat:'#1a7fe8',proc:'#f08a24',setup:'#f5b942',die:'#8b5cf6',oth:'#14b8a6',mg:'#94a3b8'};
+function calcEst(){
+  const e=S.e,coil=e.m==='coil';
+  $('modeSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===e.m));
+  $('coilF').hidden=!coil;$('sheetF').hidden=coil;
+  $('ycIn').hidden=!coil;$('ysIn').hidden=coil;$('yU').textContent=coil?'%':'個';
+  $('mat').value=e.mat;$('rhoRow').style.display=e.mat==='custom'?'':'none';
+  const rho=num(e.rho),t=num(e.t),mp=num(e.mp),sp=num(e.sp)||0,area=num(e.area);
+  // 歩留（ロス）: 順送 → the material per part plus this %, 単発 → this many parts per sheet are lost (sheet ÷ (取り数 − ロス))
+  const yc=Math.max(0,num(e.yc)||0),cnt=Math.floor(num(e.cnt)||0),ys=Math.max(0,Math.floor(num(e.ys)||0)),good=cnt-ys;
+  const base=coil?num(e.B)*num(e.P)/Math.max(1,Math.floor(num(e.n)||1)):NaN;
+  const matArea=coil?base*(1+yc/100):(good>0?num(e.SW)*num(e.SL)/good:NaN);
+  const wMat=matArea*t*rho/1000,wProd=area>0?area*t*rho/1000:NaN;  // g
+  const cMat=wMat/1000*mp,cScrap=isFinite(wProd)&&wMat>wProd?(wMat-wProd)/1000*sp:0;
+  $('yHint').textContent=coil?`順送：材料の使用重量（材料幅×送りピッチ÷取り数）に歩留の%を足します。${yc>0&&isFinite(base)?`1個 ${f(base*t*rho/1000,2)} g → ${f(wMat,2)} g`:''}`:
+    `単発：定尺1枚の重さを（取り数 − 歩留の個数）で割って1個の重さにします。${cnt>0?`${f(cnt,0)}個 − ${f(ys,0)}個 ＝ ${f(good,0)}個で割ります。`:''}`;
+  // 加工: each process costs charge ÷ (parts per hour); setups per lot
+  const lot=Math.floor(num(e.lot));
+  const PR=e.pr.map((p,i)=>{const md=p.md||'calc';
+    if(md!=='calc'){const u=num(p.up);const q=num(p.qp);return {nm:(p.nm||`加工${i+1}`)+(md==='out'&&p.ov?`（外注：${p.ov}）`:md==='out'?'（外注）':''),md,ph:NaN,c:isFinite(u)&&u>=0?u:0,q:md==='out'&&isFinite(q)&&q>0?q:NaN,su:0};}
+    const ph=num(p.spm)*60*(num(p.eff)/100)*Math.max(1,Math.floor(num(p.pc)||1));
+    return {nm:p.nm||`加工${i+1}`,md,ph,c:num(p.rt)*60/ph,su:lot>0?(num(p.su)||0)*(num(p.rt)||0)/lot:0};});
+  PR.forEach((p,i)=>{const el=$('prC'+i);if(el)el.textContent=p.md!=='calc'?'':isFinite(p.c)&&p.ph>0?`1時間に約${f(p.ph,0)}個 → ${yen(p.c)} 円/個`:'';});
+  const cProc=PR.reduce((a,p)=>a+p.c,0),cSetup=PR.reduce((a,p)=>a+p.su,0);
+  const cDie=num(e.dq)>0?(num(e.die)||0)/num(e.dq):0,cOth=num(e.oth)||0;
+  const nP=Math.max(1,Math.floor(num(e.n)||1)),pc0=e.pr[0]&&(e.pr[0].md||'calc')!=='calc'?nP:Math.max(1,Math.floor(num(e.pr[0]&&e.pr[0].pc)||1));
+  $('stHint').classList.toggle('bad',coil&&nP!==pc0);
+  $('stHint').textContent=(coil&&nP!==pc0?`⚠ 材料取りの「1ピッチの取り数」は${nP}個、加工1の取り数は${pc0}個です。同じ型で打つなら揃えてください。`:'')+(PR.length>1?`${PR.length}つの加工の合計：加工費 ${isFinite(cProc)?yen(cProc):'–'} 円/個、段取り費 ${yen(cSetup)} 円/個（ロット ${f(lot,0)}個）。`:'');
+  // 外注で「見積りの単価」があるものは、管理費・利益を掛けずにその単価で載せる（差額＝外注の上乗せ）
+  const QO=PR.filter(p=>isFinite(p.q)),qReal=QO.reduce((a,p)=>a+p.c,0),cOut=QO.reduce((a,p)=>a+p.q-p.c,0);
+  const cost=cMat-cScrap+cProc+cSetup+cDie+cOth,mgR=(num(e.mg)||0)/100,cMg=(cost-qReal)*mgR,unit=cost+cMg+cOut;
+  const ok=[cMat,cProc].every(v=>isFinite(v)&&v>=0)&&isFinite(unit)&&matArea>0;
+  $('unit').textContent=ok?yen(unit):'–';
+  // 入力ミスの疑い（赤）と、見積りとして注意したいこと（オレンジ・赤）
+  const CK=k=>{const v=num(S.ck[k]);return isFinite(v)?v:DEF.ck[k];},NT=[],nt=(c,t)=>NT.push([c,t]);
+  if(!ok)nt('bad','数値が足りないか、0になっている項目があります。');
+  else if(isFinite(wProd)&&wProd>wMat)nt('bad','製品の面積が材料の使用面積より大きくなっています。数値を確認してください。');
+  if(coil&&nP!==pc0)nt('bad',`材料取りの「1ピッチの取り数」（${nP}個）と加工1の取り数（${pc0}個）が違います。同じ型で打つなら揃えてください。`);
+  e.pr.forEach((p,i)=>{if(p.md==='out'&&num(p.qp)>0&&num(p.up)>0&&num(p.qp)<num(p.up))nt('bad',`加工${i+1}「${esc(p.nm||'加工'+(i+1))}」の見積りの単価（${yen(num(p.qp))}円）が実際の単価（${yen(num(p.up))}円）より安くなっています。`);if((p.md||'calc')!=='calc'&&!(num(p.up)>0))nt('bad',`加工${i+1}「${esc(p.nm||'加工'+(i+1))}」の${p.md==='out'?'外注の':''}単価が入っていません。`);if((p.md||'calc')==='calc'&&num(p.eff)>100)nt('bad',`加工${i+1}「${esc(p.nm||'加工'+(i+1))}」の稼働率が100%を超えています（${f(num(p.eff),0)}%）。`);});
+  if(sp>0&&isFinite(mp)&&sp>mp)nt('bad',`スクラップ単価（${f(sp,0)}円/kg）が材料単価（${f(mp,0)}円/kg）より高くなっています。入れ間違いがないか確認してください。`);
+  const mgP=mgR*100,suP=cSetup/unit*100,diP=cDie/unit*100;
+  const lv=(v,c,w,hi)=>!isFinite(v)?'':hi?(v<w?'bad':v<c?'cau':'good'):(v>w?'bad':v>c?'cau':'good');
+  const mgC=mgP<=CK('mg2')?'bad':mgP<CK('mg1')?'cau':'good',suC=lv(suP,CK('su1'),CK('su2'),false),diC=cDie>0?lv(diP,CK('di1'),CK('di2'),false):'';
+  if(ok){
+    if(mgC!=='good')nt(mgC,mgP<=0?'管理費・利益が0%です。利益が乗っていない見積りです。':`管理費・利益が ${f(mgP,1)}% で、目安の${f(CK('mg1'),0)}%を下回っています。`);
+    if(suC==='bad'||suC==='cau')nt(suC,`段取り費が見積単価の ${f(suP,0)}% です。ロット（${f(lot,0)}個）が小さいと割高になります。ロットを大きくできないか相談しましょう。`);
+    if(diC==='bad'||diC==='cau')nt(diC,`金型償却が見積単価の ${f(diP,0)}% です。償却数量（${f(num(e.dq),0)}個）が少ないと割高になります。金型代を別に請求するか、償却数量を見直しましょう。`);}
+  $('estWarn').innerHTML=NT.map(([c,t])=>`<div class="nt ${c}">${t}</div>`).join('');
+  if(!ok){$('bars').innerHTML='';$('legend').innerHTML='';$('lines').innerHTML='';return;}
+  const parts=[['mat','材料費（スクラップ差引後）',cMat-cScrap],['proc','加工費',cProc],['setup','段取り費',cSetup],['die','金型償却',cDie],['oth','その他',cOth],['mg','管理費・利益',cMg+Math.max(0,cOut)]].filter(p=>p[2]>1e-9);
+  $('bars').innerHTML=parts.map(([k,,v])=>`<div style="width:${v/unit*100}%;background:${COLS[k]}"></div>`).join('');
+  $('legend').innerHTML=parts.map(([k,n,v])=>`<span><i style="background:${COLS[k]}"></i>${n.replace('（スクラップ差引後）','')} ${f(v/unit*100,0)}%</span>`).join('');
+  $('lines').innerHTML=[
+    ['材料費',yen(cMat)+' 円',''],
+    ...(cScrap>0?[['スクラップ売却',`−${yen(cScrap)} 円`,'sub minus']]:[]),
+    ['加工費',yen(cProc)+' 円',''],
+    ...(PR.length>1||PR.some(p=>p.md!=='calc')?PR.map(p=>[esc(p.nm),yen(p.c)+' 円'+(isFinite(p.q)?`<i>見積り ${yen(p.q)}</i>`:''),'sub']):[]),
+    ['段取り費',yen(cSetup)+' 円',suC==='good'?'':suC],
+    ...(cDie>0?[['金型償却',yen(cDie)+' 円',diC==='good'?'':diC]]:[]),
+    ...(cOth>0?[['その他',yen(cOth)+' 円','']]:[]),
+    ['原価',yen(cost)+' 円','tot'],
+    [`管理費・利益（${f(mgR*100,1)}%${QO.length?'・外注を除く':''}）`,yen(cMg)+' 円',mgC],
+    ...(QO.length?[['外注の上乗せ（見積り − 実際）',(cOut<0?'−':'')+yen(Math.abs(cOut))+' 円',cOut<0?'neg':'']]:[]),
+    ['見積単価',yen(unit)+' 円','tot'],
+    [`ロット金額（${f(lot,0)}個）`,lot>0?f(unit*lot,0)+' 円':'–',''],
+    ['材料の使用量',`${f(wMat,2)} g/個`,'sub'],
+    ['製品の重さ',isFinite(wProd)?`${f(wProd,2)} g/個`:'–','sub'],
+  ].map(([k,v,c])=>`<div class="rl ${c}"><span>${k}</span><b>${v}</b></div>`).join('');
+}
+
+
+/* ── 金型見積 ── */
+const DCOL={design:'#8b5cf6',mat:'#1a7fe8',std:'#4a9af0',mach:'#f08a24',ht:'#f5b942',asm:'#14b8a6',try:'#e8334a',mg:'#94a3b8'};
+let DIE=NaN;
+function calcDie(){const d=S.d,n=k=>{const v=num(d[k]);return isFinite(v)&&v>0?v:0;};
+  $('dtSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===d.dt));
+  $('dstF').hidden=d.dt==='prog';
+  $('dtHint').textContent=d.dt==='prog'?'順送型：1つの型に工程を並べます。':'単発型：工程ごとに型を作ります（工程数＝型の数）。';
+  const single=d.dt==='single';$('dscCard').hidden=!single;document.querySelectorAll('#p-die .dcalc,#p-die .ckSet,#dBars,#dLegend').forEach(c=>c.hidden=single);
+  if(single)return calcDieSingle(d);
+  const mach=[['マシニング','mch','mcc'],['平面研磨','pgh','pgc'],['ワイヤーカット','wch','wcc'],['研削','grh','grc'],['放電加工','edh','edc']].map(([t,h,c])=>[t,n(h),n(h)*n(c)]);
+  const parts=[['design','設計',n('dh')*n('dc')],['mat','型材料',n('dmat')],['std','購入部品',n('dstd')],['mach','機械加工',mach.reduce((a,x)=>a+x[2],0)],
+    ['ht','熱処理',n('dht')],['asm','組立・調整',n('ash')*n('asc')],['try','トライ',n('trn')*n('trc')]];
+  const cost=parts.reduce((a,x)=>a+x[2],0),mgR=n('dmg')/100,cMg=cost*mgR,tot=cost+cMg;DIE=tot;
+  const ok=tot>0;$('dieT').textContent=ok?f(tot,0):'–';$('toPart').disabled=!ok;
+  // 入力ミスの疑い（赤）と、見積りとして注意したいこと（オレンジ・赤）
+  const NM={dst:'工程数',dmat:'型材料',dstd:'購入部品',dht:'熱処理',dh:'設計の時間',mch:'マシニングの時間',pgh:'平面研磨の時間',wch:'ワイヤーカットの時間',grh:'研削の時間',edh:'放電加工の時間',ash:'組立・調整の時間',
+    dc:'設計の賃率',mcc:'マシニングの賃率',pgc:'平面研磨の賃率',wcc:'ワイヤーカットの賃率',grc:'研削の賃率',edc:'放電加工の賃率',asc:'組立・調整の賃率',trn:'トライ回数',trc:'トライ1回の費用',dmg:'管理費・利益'};
+  const NT=[],nt=(c,t)=>NT.push([c,t]),CK=k=>{const v=num(S.ck[k]);return isFinite(v)?v:DEF.ck[k];};
+  const negs=Object.keys(NM).filter(k=>num(d[k])<0&&!(k==='dst'&&d.dt==='prog'));
+  if(negs.length)nt('bad',`マイナスの値は0として計算しています：${negs.map(k=>NM[k]).join('、')}。入れ間違いがないか確認してください。`);
+  const noRate=[['dh','dc','設計'],['mch','mcc','マシニング'],['pgh','pgc','平面研磨'],['wch','wcc','ワイヤーカット'],['grh','grc','研削'],['edh','edc','放電加工'],['ash','asc','組立・調整'],['trn','trc','トライ']].filter(([h,c])=>n(h)>0&&!(n(c)>0));
+  if(noRate.length)nt('bad',`${noRate.map(([h,,t])=>`${t}は${h==='trn'?'回数':'時間'}が入っているのに${h==='trn'?'1回の費用':'賃率'}が空欄か0`).join('、')}です。その分の費用が0円で計算されています。`);
+  const mgP=mgR*100,mgC=mgP<=CK('dm2')?'bad':mgP<CK('dm1')?'cau':'good',trC=n('trn')>0?'':'cau',mcC=parts[3][2]>0?'':'cau';
+  if(ok){
+    if(mgC!=='good')nt(mgC,mgP<=0?'管理費・利益が0%です。利益が乗っていない見積りです。':`管理費・利益が ${f(mgP,1)}% で、目安の${f(CK('dm1'),0)}%を下回っています。`);
+    if(trC)nt('cau','トライが0回です。トライの費用が入っていない見積りです。');
+    if(mcC)nt('cau','機械加工（マシニング・平面研磨・ワイヤーカット・研削・放電加工）が0円です。入れ忘れがないか確認してください。');
+    const ed=num(S.e.die),rd=Math.ceil(tot/1000)*1000;
+    if(ed>0&&Math.abs(ed-rd)>=1000)nt('cau',`部品見積りの金型代（${f(ed,0)}円）が、この見積り（${f(rd,0)}円）と違います。合わせるときは下の「部品の見積の『金型代』に入れる」を押してください。`);}
+  $('dWarn').innerHTML=NT.map(([c,t])=>`<div class="nt ${c}">${t}</div>`).join('');
+  if(!ok){$('dBars').innerHTML=$('dLegend').innerHTML=$('dLines').innerHTML='';return;}
+  const ps=parts.concat([['mg','管理費・利益',cMg]]).filter(p=>p[2]>0);
+  $('dBars').innerHTML=ps.map(([k,,v])=>`<div style="width:${v/tot*100}%;background:${DCOL[k]}"></div>`).join('');
+  $('dLegend').innerHTML=ps.map(([k,t,v])=>`<span><i style="background:${DCOL[k]}"></i>${t} ${f(v/tot*100,0)}%</span>`).join('');
+  const hrs=n('dh')+mach.reduce((a,x)=>a+x[1],0)+n('ash');
+  $('dLines').innerHTML=[
+    ['設計',`${f(parts[0][2],0)} 円`,''],['型材料',`${f(n('dmat'),0)} 円`,''],['購入部品',`${f(n('dstd'),0)} 円`,''],
+    ['機械加工',`${f(parts[3][2],0)} 円`,mcC],...mach.filter(x=>x[2]>0).map(([t,h,v])=>[`${t}（${f(h,1)}時間）`,`${f(v,0)} 円`,'sub']),
+    ['熱処理',`${f(n('dht'),0)} 円`,''],['組立・調整',`${f(parts[5][2],0)} 円`,''],[`トライ（${f(n('trn'),0)}回）`,`${f(parts[6][2],0)} 円`,trC],
+    ['原価',`${f(cost,0)} 円`,'tot'],[`管理費・利益（${f(mgR*100,1)}%）`,`${f(cMg,0)} 円`,mgC],['金型代',`${f(tot,0)} 円`,'tot'],
+    ['工数の合計',`${f(hrs,1)} 時間`,'sub'],
+  ].map(([k,v,c])=>`<div class="rl ${c}"><span>${k}</span><b>${v}</b></div>`).join('');
+}
+// 単発型：工程ごとの金型費用を直接入れて合計する（S.d.sc1, sc2, …）
+function calcDieSingle(d){const N=Math.min(30,Math.max(1,Math.floor(num(d.dst))||1)),box=$('dsc');
+  if(box.childElementCount!==N){box.innerHTML=[...Array(N)].map((_,i)=>`<div class="f"><label>工程${i+1}</label><div class="in"><input data-g="d" data-k="sc${i+1}" inputmode="numeric" aria-label="工程${i+1}の金型費用"><span class="u">円</span></div></div>`).join('');
+    box.querySelectorAll('input').forEach(i=>{const v=d[i.dataset.k];i.value=v===''||v==null?'':grp(String(v));bindNum(i);});}
+  const vs=[...Array(N)].map((_,i)=>num(d['sc'+(i+1)])),tot=vs.reduce((a,v)=>a+(isFinite(v)&&v>0?v:0),0);DIE=tot;
+  const ok=tot>0;$('dieT').textContent=ok?f(tot,0):'–';$('toPart').disabled=!ok;
+  const NT=[],nt=(c,t)=>NT.push([c,t]),blank=vs.map((v,i)=>isFinite(v)&&v>0?0:i+1).filter(Boolean),neg=vs.map((v,i)=>v<0?i+1:0).filter(Boolean);
+  if(num(d.dst)>30)nt('bad','工程数は30までです。');
+  if(neg.length)nt('bad',`マイナスの値は0として計算しています：${neg.map(i=>'工程'+i).join('、')}。`);
+  if(ok&&blank.length)nt('cau',`${blank.map(i=>'工程'+i).join('、')}の金型費用が空欄か0です。`);
+  if(ok){const ed=num(S.e.die),rd=Math.ceil(tot/1000)*1000;
+    if(ed>0&&Math.abs(ed-rd)>=1000)nt('cau',`部品見積りの金型代（${f(ed,0)}円）が、この見積り（${f(rd,0)}円）と違います。合わせるときは下の「部品の見積の『金型代』に入れる」を押してください。`);}
+  $('dWarn').innerHTML=NT.map(([c,t])=>`<div class="nt ${c}">${t}</div>`).join('');
+  $('dBars').innerHTML=$('dLegend').innerHTML='';
+  $('dLines').innerHTML=ok?vs.map((v,i)=>[`工程${i+1}`,`${f(isFinite(v)&&v>0?v:0,0)} 円`,isFinite(v)&&v>0?'':'cau']).concat([['金型代',`${f(tot,0)} 円`,'tot']])
+    .map(([k,v,c])=>`<div class="rl ${c}"><span>${k}</span><b>${v}</b></div>`).join(''):'';}
+$('toPart').onclick=()=>{if(!(DIE>0))return;S.e.die=Math.ceil(DIE/1000)*1000;save();
+  if(SOLO==='die'){location.href='./?t=est#die';return;}fillInputs();calc();showTab('est');flashDie();};
+function flashDie(){const el=document.querySelector('input[data-k="die"]');el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('chg');void el.offsetWidth;el.classList.add('chg');}
+// a value that changed since the last calculation lights up (not on the first showing)
+const PREV={};
+const forget=sel=>Object.keys(PREV).forEach(k=>{if(k.startsWith(sel+'#'))delete PREV[k];});
+function flash(sel){document.querySelectorAll(sel).forEach((el,i)=>{const k=sel+'#'+i,t=el.textContent;
+  if(PREV[k]!==undefined&&PREV[k]!==t&&t!=='–'){el.classList.remove('chg');void el.offsetWidth;el.classList.add('chg');}PREV[k]=t;});}
+function sbar(){
+  if(S.tab==='die'){$('sbV').innerHTML=`<div><span>金型代</span><b>${$('dieT').textContent}<small>円</small></b></div>`;return;}
+  const u=$('unit').textContent,lot=Math.floor(num(S.e.lot)),un=num(u.replace(/,/g,''));
+  $('sbV').innerHTML=`<div><span>見積単価</span><b>${u}<small>円/個</small></b></div>`+(isFinite(un)&&lot>0?`<div class="s2"><span>ロット ${f(lot,0)}個</span><b>${f(un*lot,0)}<small>円</small></b></div>`:'');}
+$('sbV').onclick=()=>document.querySelector('.pane.on .res').scrollIntoView({behavior:'smooth',block:'center'});
+function calc(){calcEst();calcDie();sbar();flash('#unit');flash('#lines b');flash('#sbV b');flash('#dieT');flash('#dLines b');}
+
+renderPr();fillInputs();calc();showTab(SOLO||S.tab);
+if(SOLO==='est'&&location.hash==='#die'){history.replaceState(null,'','./?t=est');setTimeout(flashDie,300);}
+// 入力欄をタップしたら、入っている値を全選択（そのまま打てば置き換わる）。iPhoneはフォーカス直後のタップでカーソルを置き直すので、少し遅らせて選択する
+{let sel=null;
+  const pick=t=>{try{t.setSelectionRange(0,t.value.length);}catch(e){try{t.select();}catch(_){}}};
+  document.addEventListener('focusin',e=>{const t=e.target;if(!(t instanceof HTMLInputElement)||/^(checkbox|radio|file|range|button|submit|color|month|date)$/.test(t.type)||!t.value)return;
+    sel=t;pick(t);setTimeout(()=>{if(document.activeElement===t)pick(t);},60);});
+  // フォーカスした最初のタップ（mouseup）で選択が外れないようにする
+  document.addEventListener('mouseup',e=>{if(sel&&e.target===sel){e.preventDefault();sel=null;}},true);
+  document.addEventListener('focusout',()=>{sel=null;});}
+</script>
+</body>
+</html>

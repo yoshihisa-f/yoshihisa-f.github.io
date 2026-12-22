@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1a7fe8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';">
+<link rel="apple-touch-icon" href="icon.png?v=12">
+<title>融資一覧</title>
+<script>/* hide the page until its web fonts are in, so nothing jumps when they replace the fallback font (at most 0.7 s) */
+(function(){var h=document.documentElement;h.classList.add('fw');var st=document.createElement('style');st.textContent='html.fw body{opacity:0}';document.head.appendChild(st);
+var show=function(){requestAnimationFrame(function(){h.classList.remove('fw');});};
+document.addEventListener('DOMContentLoaded',function(){void document.body.offsetHeight;
+  if(!document.fonts||!document.fonts.ready){show();return;}
+  // also fetch the font pieces for text on tabs not shown yet, so switching tabs does not jump either
+  var all=document.fonts.load?document.fonts.load('1em "Noto Sans JP"',document.body.textContent.replace(/\s+/g,'')).catch(function(){}):null;
+  Promise.race([Promise.all([document.fonts.ready,all]),new Promise(function(r){setTimeout(r,700);})]).then(show,show);});})();</script>
+<script>/* 横画面でダイナミックアイランドがある側：iPhoneを左に倒すと左、右に倒すと右。ある側だけ余白をとる
+   向きは screen.orientation（landscape-primary / 角度90 ＝ 左に倒した）、なければ window.orientation（90 / -90）で見る */
+(function(){var d=document.documentElement;function u(){var s=window.screen&&screen.orientation,o=null;
+  if(s&&typeof s.type==='string'&&/^landscape/.test(s.type))o=s.type==='landscape-primary'?'l':'r';
+  else if(s&&typeof s.type==='string')o='';
+  else if(typeof window.orientation==='number')o=window.orientation===90?'l':window.orientation===-90?'r':'';
+  d.classList.toggle('isl-l',o==='l');d.classList.toggle('isl-r',o==='r');}
+u();addEventListener('orientationchange',u);addEventListener('resize',u);try{screen.orientation.addEventListener('change',u);}catch(e){}})();</script>
+<style>
+:root{--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right);}   /* 画面の欠け（左・右） */
+html.isl-l{--sar:0px;}html.isl-r{--sal:0px;}   /* アイランドのない側は欠けがないので使う */
+
+@import url('../fonts/fonts.css');
+:root{
+  --bg:#f5f7fa;--s1:#ffffff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;
+  --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;
+  --accent:#1a7fe8;--prin:#1a7fe8;--int:#f08a24;--red:#e8334a;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{min-height:100%;}
+html{background:var(--bg);}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:14px;}
+.hdr{position:sticky;top:0;z-index:10;padding:calc(8px + env(safe-area-inset-top)) 14px 10px;background:var(--accent);color:#fff;
+  box-shadow:0 2px 8px rgba(26,35,51,.15);display:flex;align-items:center;}
+.hdr-back{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:30px;height:34px;margin:0 4px 0 -8px;color:inherit;text-decoration:none;}
+.hdr-back svg{width:22px;height:22px;}
+.hdr-back{position:relative;}.hdr-back::after{content:'';position:absolute;inset:-8px -10px -8px -8px;}   /* 押せる範囲を見た目より広く */
+.hdr-back:active{opacity:.45;}
+.hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:clamp(17px,5.6vw,22px);font-weight:800;letter-spacing:.5px;white-space:nowrap;
+  font-synthesis:none;-webkit-font-smoothing:antialiased;line-height:1.3;}
+main{padding:14px 14px calc(40px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;}
+.card h2{font-size:13px;color:var(--muted);font-weight:700;margin-bottom:8px;}
+.f{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.f:last-child{margin-bottom:0;}
+.f2{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-bottom:10px;}
+.f2 .lb{font-size:13px;margin-bottom:4px;}
+.f2 .in{display:flex;align-items:center;gap:5px;}
+.f2 .u{flex-shrink:0;font-size:12px;color:var(--muted);}
+.f label{flex:0 0 7.5em;font-size:13px;}
+.f .in{flex:1;min-width:0;display:flex;align-items:center;gap:6px;}
+.f .u{flex-shrink:0;font-size:12px;color:var(--muted);min-width:2.2em;}
+input{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--bg);text-align:right;
+  border:1px solid var(--border2);border-radius:8px;padding:7px 9px;outline:none;-webkit-appearance:none;appearance:none;font-variant-numeric:tabular-nums;}
+input:focus{border-color:var(--accent);background:#fff;}
+.hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:4px;}
+.seg{display:flex;background:var(--s2);border-radius:9px;padding:3px;}
+.seg button{flex:1;white-space:nowrap;border:none;background:none;padding:7px 4px;border-radius:7px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;}
+.seg button.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(26,35,51,.12);}
+.res{background:#1a7fe80d;border:1px solid #1a7fe833;}
+.big{text-align:right;font-size:28px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.2;}
+.big small{font-size:14px;font-weight:500;margin-left:2px;}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+.kpi{background:#fff;border-radius:10px;padding:8px 10px;border:1px solid var(--border);}
+.kpi .k{font-size:11px;color:var(--muted);}
+.kpi .v{text-align:right;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:1px;}
+.kpi.int .v{color:var(--int);}
+.kpi.prin .v{color:var(--prin);}
+.ratio{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:12px;background:var(--s2);}
+.ratio div{height:100%;}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:6px;flex-wrap:wrap;}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;}
+th,td{padding:6px 4px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;}
+th{color:var(--muted);font-weight:500;position:sticky;top:0;background:var(--s1);}
+th:first-child,td:first-child{text-align:left;}
+table.var{font-size:11px;}
+table.var th,table.var td{padding:6px 3px;}
+td small.dt{display:block;font-size:10px;color:var(--muted);}
+td.p{color:var(--prin);}
+td.i{color:var(--int);}
+.tbl{max-height:420px;overflow:auto;margin-top:8px;-webkit-overflow-scrolling:touch;}
+.tbl-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.tbl-head .seg{flex:0 0 auto;}
+.tbl-head .seg button{padding:5px 12px;font-size:12px;}
+.warn{color:var(--red);}
+.chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;cursor:pointer;}
+select{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:7px 9px;outline:none;}
+input[type=date]{text-align:left;min-height:38px;}
+.chk input{width:20px;height:20px;flex:0 0 20px;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--accent);}
+/* 融資一覧 */
+.view[hidden]{display:none!important;}
+.hdr-btn{flex-shrink:0;background:none;border:1px solid rgba(255,255,255,.85);color:#fff;border-radius:8px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin-left:auto;}
+.hdr-ic{display:flex;align-items:center;justify-content:center;padding:3px 8px;}
+.hdr-ic svg{width:20px;height:20px;}
+.hdr-ic+.hdr-btn{margin-left:8px;}
+.hdr-btn:active{background:rgba(255,255,255,.15);}
+.hdr-up{flex-shrink:0;display:flex;align-items:center;gap:0;background:none;border:none;color:#fff;font:inherit;font-size:14px;font-weight:700;padding:4px 6px 4px 0;margin-left:-6px;cursor:pointer;}
+.hdr-up svg{width:22px;height:22px;}
+.hdr-up[hidden],.hdr-btn[hidden]{display:none;}
+.hdr-title{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.sum .big{font-size:24px;}
+/* 合計カード：見出しと合計を1行に、4つの数字は枠なしの2列で詰める */
+.sum{padding:10px 12px;}
+.sum .sh{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;}
+.sum .sh .k{font-size:12px;color:var(--muted);font-weight:700;}
+.sum .sh .asof{margin:1px 0 0;text-align:left;font-size:10.5px;}
+.sum .sk{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:6px;font-size:12px;}
+.sum .sk div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;border-top:1px solid var(--border);padding:5px 0;}
+.sum .sk span{color:var(--muted);white-space:nowrap;}
+.sum .sk b{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.sum .sk b.p{color:var(--prin);}.sum .sk b.i{color:var(--int);}
+.sum .rchk{margin-top:6px;padding:6px 9px;line-height:1.5;}
+.sum .rchk.good{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;}
+.sum .rchk.good b.t{display:inline;font-size:12px;}
+.sum .mix{margin-top:4px;}
+.asof{font-size:11px;color:var(--muted);text-align:right;margin-top:-4px;margin-bottom:6px;}
+.loan{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;}
+.loan:active{border-color:var(--accent);}
+/* コンパクト表示 */
+.loan.cmp{padding:9px 11px;margin-bottom:8px;}
+.loan.sub{width:calc(100% - 18px);margin-left:18px;}
+.loan.cmp .top{gap:6px;align-items:baseline;}
+.loan.cmp .nm{font-size:14px;}
+.loan .nm .am{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.2px;}
+.loan .nm small{font-size:11px;font-weight:500;color:var(--muted);margin-left:1px;}
+.loan .nm small.lb{margin:0 5px 0 0;}
+.loan.cmp .bll{font-size:11px;color:var(--muted);flex-shrink:0;}
+.loan.done .nm .am{font-size:15px;}
+.loan.cmp .bl{font-size:17px;color:var(--prin);font-variant-numeric:tabular-nums;white-space:nowrap;flex-shrink:0;}
+.loan.cmp .bl small{font-size:11px;font-weight:500;margin-left:1px;}
+.loan.cmp .go{align-self:center;}
+.loan.cmp .mt{display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px;margin-top:2px;}
+.loan.cmp .mt .meta{margin:0 2px 0 0;}
+.loan.cmp .mt .tags{display:contents;}
+.loan.cmp .tag{font-size:10px;padding:1px 6px;border-radius:5px;}
+.loan.cmp .prog{height:4px;margin:6px 0 5px;background:#e3e8f0;}
+.loan .prog div{opacity:1;}
+.loan.cmp .ln3{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);}
+.loan.cmp .ln3 b{color:var(--text);font-variant-numeric:tabular-nums;}.loan.cmp .ln3 b.i{color:var(--int);}
+.loan.cmp .ln3 .pre{color:#d9730d;font-weight:700;}
+.loan.cmp .nextpay{margin-top:6px;padding:5px 8px;}
+.loan.cmp .lw{margin-top:6px;}
+.loan.cmp .memo{margin-top:4px;}
+/* 返済が終わった融資 */
+.loan.done{background:#f1f3f6;border-color:#e2e6ec;padding:7px 11px;}
+.loan.done .nm,.loan.done .ln3,.loan.done .ln3 b{color:#9aa6b5;}
+.loan.done .nm{font-size:13px;}
+.loan.done .dn{flex-shrink:0;font-size:10.5px;font-weight:700;color:#9aa6b5;border:1px solid #cfd6df;border-radius:5px;padding:0 6px;}
+.loan.done .ldel{flex-shrink:0;font:inherit;font-size:12px;font-weight:700;color:var(--red);background:#fff;border:1px solid #f3c1c9;border-radius:7px;padding:3px 10px;cursor:pointer;}
+.loan.done .ln3{margin-top:2px;}
+.loan .top{display:flex;align-items:center;gap:8px;}
+.loan .nm{font-size:15px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.loan .go{color:var(--faint);flex-shrink:0;}
+.loan .meta{font-size:11px;color:var(--muted);margin-top:2px;}
+.loan .bal{display:flex;align-items:baseline;justify-content:space-between;margin-top:8px;}
+.loan .bal span{font-size:12px;color:var(--muted);font-weight:700;}
+.loan .bal b{font-size:22px;color:var(--prin);font-variant-numeric:tabular-nums;}
+.loan .bal b small{font-size:12px;font-weight:500;margin-left:2px;}
+.prog{height:8px;border-radius:4px;background:var(--s2);overflow:hidden;margin:6px 0 8px;}
+.prog div{height:100%;background:var(--prin);opacity:.55;}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:12px;}
+.grid4 div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid var(--border);padding:4px 0;}
+.grid4 span{color:var(--muted);}
+.grid4 b{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;}
+.grid4 b.p{color:var(--prin);}.grid4 b.i{color:var(--int);}
+.nextpay{margin-top:8px;font-size:12px;background:var(--s2);border-radius:8px;padding:7px 9px;display:flex;justify-content:space-between;gap:8px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;}
+.nextpay b{font-variant-numeric:tabular-nums;}.nextpay>span{flex:0 0 auto;}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:30px 10px;}
+.addB{display:block;width:100%;padding:11px;border:1px dashed var(--accent);border-radius:12px;background:#eef5ff;color:var(--accent);font:inherit;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:12px;}
+input.name{text-align:left;}
+textarea{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:7px 9px;outline:none;resize:vertical;min-height:64px;}
+textarea:focus{border-color:var(--accent);background:#fff;}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--s2);color:var(--muted);}
+.tag.hi{background:#fdf0e3;color:#d9730d;}
+.rchk{margin-top:10px;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.6;background:var(--s2);}
+.rchk b.t{display:block;font-size:13px;}
+.rchk.good b.t{color:var(--green,#1f9d55);}.rchk.cau{background:#fdf2e3;}.rchk.cau b.t{color:#d9730d;}.rchk.bad{background:#fdebee;}.rchk.bad b.t{color:var(--red);}
+.lw{margin-top:8px;font-size:12px;font-weight:700;color:var(--red);background:#fdebee;border-radius:8px;padding:6px 9px;line-height:1.5;}
+.nextpay.soon{background:#fdf2e3;}
+.tag.k-pro{background:#e8f1fd;color:#1a7fe8;}.tag.k-gua{background:#fdf0e3;color:#c0661a;}.tag.k-sei{background:#e8f6ee;color:#1f8a4c;}.tag.k-jfc{background:#f0ecfc;color:#6b4fd0;}
+.mix{margin-top:10px;font-size:12px;}
+.mix summary{cursor:pointer;color:var(--accent);font-weight:700;padding:4px 0;list-style:none;}
+.mix summary::-webkit-details-marker{display:none;}
+.mix summary::before{content:'▸';display:inline-block;width:1em;transition:transform .15s;}
+.mix details[open] summary::before{transform:rotate(90deg);}
+.mix .bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--s2);margin:4px 0;}
+.mix .bar div{height:100%;}
+.mix .lg{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:11px;}
+.mix .lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px;}
+.memo{margin-top:6px;font-size:11px;color:var(--muted);white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.bk-row{display:flex;gap:6px;align-items:center;margin-bottom:8px;}
+.bk-row input{flex:1;min-width:0;text-align:left;font-size:16px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:7px 9px;outline:none;}
+.bk-row input.br{flex:.8;}
+.bk-row input:focus{border-color:var(--accent);background:#fff;}
+.bk-row .x{flex-shrink:0;width:32px;height:32px;border:1px solid var(--border2);border-radius:8px;background:#fff;color:var(--muted);font:inherit;font-size:16px;cursor:pointer;}
+.bk-row .up{font-size:14px;}
+.bk-row .x:disabled{opacity:.35;}
+.bk-head{display:flex;gap:6px;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:4px;}
+.bk-head span{flex:1}.bk-head span.br{flex:.8}.bk-head i{width:70px;flex-shrink:0}
+/* 横画面：融資ごとの期間のバー（借入日〜完済予定、今日の線） */
+#gantt{display:none;}
+.ana-h{font-size:12px;font-weight:700;color:var(--text);margin:10px 0 4px;}
+.ana-b:first-child .ana-h{margin-top:0;}
+@media (orientation:landscape){.ana-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;}.ana-w{grid-column:1/-1;}.ana-grid .ana-b:nth-child(2) .ana-h{margin-top:0;}}
+.ana-svg{display:block;width:100%;height:auto;}
+.ana-lg{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11px;color:var(--muted);margin-top:2px;}
+.ana-lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px;}
+.ana-rt .r{display:grid;grid-template-columns:6.5em 1fr 3.8em;gap:6px;align-items:center;font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border);}
+.ana-rt .n{line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}.ana-rt .n small{display:block;color:var(--muted);font-size:10px;}
+.ana-rt .b{position:relative;height:10px;background:var(--s2);border-radius:5px;}
+.ana-rt .rb{height:100%;border-radius:5px;background:#7ab4f5;}.ana-rt .rb.hi{background:#f5a35a;}
+.ana-rt .avg{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#1a2333;}
+.ana-rt b{text-align:right;font-variant-numeric:tabular-nums;}.ana-rt b.hi{color:#d9730d;}
+.ana-rt .v{display:block;margin-top:3px;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;}
+@media (orientation:landscape){#gantt:not(:empty){display:block;}main{max-width:900px;}}
+.gt-axis,.gt-row{display:flex;align-items:center;gap:10px;}
+.gt-lb{flex:0 0 210px;min-width:0;}
+.gt-axis .gt-lb{font-size:11px;color:var(--muted);}
+.gt-tr{flex:1;position:relative;margin-right:46px;} /* room for the 完済 label after the bar */
+.gt-axis .gt-tr{height:18px;}
+.gt-axis .gt-tr span{position:absolute;top:2px;transform:translateX(-50%);font-size:10px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.gt-row{width:100%;border:none;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:6px 0;border-top:1px solid var(--border);}
+.gt-row:active{background:var(--s2);}
+.gt-row .gt-tr{height:22px;}
+.gt-nm{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.gt-sub{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gt-sub b{color:var(--prin);}
+.gt-bar{position:absolute;top:3px;height:16px;border-radius:4px;overflow:hidden;display:flex;background:#d5dce6;}
+.gt-bar i{display:block;height:100%;}
+.gt-end{position:absolute;top:3px;font-size:10px;color:var(--muted);white-space:nowrap;line-height:16px;font-variant-numeric:tabular-nums;}
+.gt-grid{position:absolute;top:0;bottom:0;width:1px;background:var(--border);}
+.gt-ori{position:absolute;top:-1px;width:0;height:0;margin-left:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid #d4a017;z-index:3;}
+.gt-ori-lg{display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid #d4a017;margin-right:3px;vertical-align:0;}
+.bkh{margin:4px 0 8px;padding:10px 12px;border-radius:12px;background:#eef3fa;border:1px solid var(--border);}
+.bkh-t{display:flex;align-items:baseline;gap:8px;}
+.bkh-nm{font-size:15px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.bkh-n{font-size:11px;color:var(--muted);flex-shrink:0;}
+.bkh-s{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums;}
+.bkh-s b{color:var(--prin);}
+.bkh .prog{margin:5px 0 0;background:#dde5f0;}
+.bkh.cmp{padding:8px 11px;margin:2px 0 6px;}
+.bkh.cmp .bkh-nm{font-size:14px;}
+.bkh-b{flex-shrink:0;font-size:11px;color:var(--muted);white-space:nowrap;}
+.bkh-b b{font-size:16px;color:var(--prin);font-variant-numeric:tabular-nums;margin-left:2px;}.bkh-b small{font-size:11px;margin-left:1px;}
+.bkh.cmp .prog{height:4px;margin:5px 0 4px;}
+.bkh.cmp .bkh-s{margin-top:0;font-size:11.5px;align-items:center;flex-wrap:wrap;gap:2px 8px;}
+.bko{font-size:11px;font-weight:700;color:#8a6a00;background:#fdf6e1;border-radius:6px;padding:1px 7px;white-space:nowrap;}
+.bko.now{background:#d4a017;color:#fff;}
+/* 金融機関のまとめ：青地に白文字で目立たせ、グループの区切りとして上に余白をとる */
+.bkh.cmp{background:linear-gradient(135deg,#1560c4,#1a7fe8);border-color:#1560c4;color:#fff;margin-top:14px;padding:10px 12px;box-shadow:0 2px 6px rgba(21,96,196,.25);}
+#loans>.bkh.cmp:first-child{margin-top:2px;}
+.bkh.cmp .bkh-nm{font-size:16px;font-weight:800;color:#fff;}
+.bkh.cmp .bkh-b{color:rgba(255,255,255,.8);}
+.bkh.cmp .bkh-b b{color:#fff;font-size:19px;}
+.bkh.cmp .bkh-b small{color:rgba(255,255,255,.85);}
+.bkh.cmp .bkh-s{color:rgba(255,255,255,.85);}
+.bkh.cmp .prog{background:rgba(255,255,255,.28);}
+.bkh.cmp .prog>div{background:#fff;opacity:.9;}
+.bkh.cmp .bko{background:rgba(255,255,255,.18);color:#fff;}
+.bkh.cmp .bko.now{background:#f5c542;color:#3a2a00;}
+.gt-pay{cursor:default;align-items:flex-end;border-top:2px solid var(--border2);}
+.gt-pay:active{background:none;}
+.gt-pay .gt-tr{height:auto;display:flex;flex-direction:column;}
+.gt-plbs{position:relative;}
+.gt-plb{position:absolute;z-index:2;background:var(--s1);padding-right:4px;border-left:2px solid var(--muted);padding-left:4px;font-size:10px;line-height:13px;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums;}
+.gt-plb b{display:block;color:var(--text);font-size:11px;}
+.gt-svg{display:block;width:100%;height:90px;}
+.gt-pay .gt-sub+.gt-sub{margin-top:1px;}
+.gt-bank{cursor:default;background:#f3f6fb;}
+.gt-bank:active{background:#f3f6fb;}
+.gt-bbar{background:#9fb0c6;opacity:.45;height:6px;top:8px;}
+.gt-row:not(.gt-bank) .gt-lb{padding-left:12px;}
+.gt-orit{position:absolute;top:13px;font-size:10px;font-weight:700;color:#a07800;white-space:nowrap;line-height:12px;z-index:3;}
+.gt-orit.now{color:#fff;background:#d4a017;border-radius:4px;padding:0 4px;}
+.gt-today{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);z-index:2;}
+.gt-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--muted);margin-top:8px;}
+.gt-lg i{display:inline-block;width:12px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px;}
+.danger{display:block;width:100%;margin:4px 0 14px;padding:10px;border:1px solid #f3c2ca;border-radius:10px;background:#fff;color:var(--red);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+/* 横画面：ダイナミックアイランド側・反対側の欠けを避ける（縦画面では0なので今までどおり） */
+.hdr{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
+main{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
+/* 入力欄の上下の余白を詰める（融資の設定・金融機関の登録） */
+#vDetail .f,#vBanks .f{margin-bottom:3px;}
+#vDetail .f2{margin-bottom:5px;gap:8px;}#vDetail .f2 .lb{margin-bottom:2px;}
+#vDetail input,#vDetail select,#vBanks input,#vBanks select,.bk-row input{padding-top:4px;padding-bottom:4px;}
+#vDetail textarea{padding-top:4px;padding-bottom:4px;min-height:52px;}
+#vDetail .seg button{padding-top:5px;padding-bottom:5px;}
+.bk-row{margin-bottom:4px;}
+
+/* 上に引っぱったとき、見出しの上に白いすき間が出ないように：引っぱれないようにし、見出しの色を上へ延ばしておく */
+html,body{overscroll-behavior-y:none;}
+.hdr::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:100vh;background:inherit;pointer-events:none;}
+</style>
+<script>/* ホーム画面に別々に追加したアイコンの警告（ポータルのアイコンとはデータの保存場所が別） */
+(function(){var KEYS=["loan_list_v1", "loan_sim_v1"],NAME='融資一覧';
+var sa=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);if(!sa)return;
+var ls;try{ls=window.localStorage;if(ls.getItem('portal_seen'))return;if(+ls.getItem('sep_hide_until')>Date.now())return;}catch(e){return;}
+document.addEventListener('DOMContentLoaded',function(){
+  var has=KEYS.some(function(k){return ls.getItem(k)!=null;}),d=document.createElement('div');
+  d.setAttribute('role','alertdialog');
+  d.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9999;background:#fff8e1;border:1px solid #e8c25a;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:13px;line-height:1.6;color:#4a3a00;max-width:560px;margin:0 auto;';
+  d.innerHTML='<b style="display:block;font-size:14px;margin-bottom:4px">⚠ このアイコンのデータは、ポータルとは別です</b>'+
+    'ホーム画面に「'+NAME+'」を単独で追加したアイコンは、データの保存場所がポータルのアイコンと分かれています。ここで入れたデータはポータルから開いた'+NAME+'には出ず、<b>このアイコンを削除するとデータも消えます</b>。ふだんはポータルのアイコンから使うのがおすすめです。'+
+    (KEYS.length?(has?'<br>このアイコンのデータをポータルへ移すには「データを保存」→ ポータルの「ファイルから復元」を使ってください。':''):'<br>このアプリのデータは一括保存の対象外です。移す場合は、アプリ内の保存機能（ファイルに書き出し）を使ってください。')+
+    '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">'+
+    (KEYS.length&&has?'<button type="button" data-a="save" style="font:inherit;font-weight:700;border:none;border-radius:9px;padding:8px 12px;background:#1a7fe8;color:#fff">データを保存</button>':'')+
+    '<button type="button" data-a="close" style="font:inherit;font-weight:700;border:1px solid #d9c27a;border-radius:9px;padding:8px 12px;background:#fff;color:#4a3a00">あとで（2週間）</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('[data-a=close]').onclick=function(){try{ls.setItem('sep_hide_until',String(Date.now()+14*864e5));}catch(e){}d.remove();};
+  var sv=d.querySelector('[data-a=save]');if(sv)sv.onclick=function(){
+    var pw=prompt('ファイルを開くときのパスワード（8文字以上）。空にすると暗号化しません。','');if(pw==null)return;
+    if(pw&&pw.length<8){alert('パスワードは8文字以上にしてください。');return;}
+    if(pw&&prompt('確認のため、もう一度入れてください。','')!==pw){alert('パスワードが一致しません。');return;}
+    if(!pw&&!confirm('パスワードなしで保存すると、ファイルを開いた人は誰でも中身を読めます。よろしいですか？'))return;
+    var data={};KEYS.forEach(function(k){var v=ls.getItem(k);if(v!=null)data[k]=v;});
+    var t=new Date(),p2=function(n){return String(n).padStart(2,'0');},name=NAME+'_'+t.getFullYear()+p2(t.getMonth()+1)+p2(t.getDate())+'.json';
+    var out={type:'portal-backup',v:2,saved:t.toISOString()},enc=new TextEncoder();
+    var b64=function(u){var s='',a=new Uint8Array(u);for(var i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s);};
+    // gzip で圧縮してから暗号化（圧縮できないブラウザでは今までどおり）
+    var js=JSON.stringify(data),gz=window.CompressionStream?new Response(new Blob([js]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function(b){return new Uint8Array(b);},function(){return null;}):Promise.resolve(null);
+    var make=gz.then(function(z){if(z)out.v=3;var plain=z||enc.encode(js);
+      if(!pw){if(z)out.gz=b64(z);else out.data=data;return;}
+      var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),I=600000;
+      return crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:salt,iterations:I},k,{name:'AES-GCM',length:256},false,['encrypt']);})
+        .then(function(key){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,plain);})
+        .then(function(ct){out.enc={alg:'AES-256-GCM',kdf:'PBKDF2-SHA256',iter:I,salt:b64(salt),iv:b64(iv),ct:b64(ct)};if(z)out.enc.z='gzip';});});
+    make.then(function(){var f=new File([JSON.stringify(out)],name,{type:'application/json'});
+      var give=function(){if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:name});
+        var u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},1000);return Promise.resolve();};
+      give().catch(function(e){if(e&&e.name==='AbortError')return;if(confirm('ファイルの準備ができました。「OK」で保存先を選びます。'))give().catch(function(){});});
+    },function(){alert('保存できませんでした。');});};
+});})();</script>
+</head>
+<body>
+<div class="hdr">
+  <a class="hdr-back" href="../" aria-label="ポータルへ戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><script>/* show the back-to-portal button only when this page was reached from the portal (in this tab) */(function(){var b=document.currentScript.previousElementSibling,ok=false;try{var u=new URL(document.referrer);ok=u.origin===location.origin&&(u.pathname==='/'||u.pathname==='/index.html');}catch(e){}try{if(ok)sessionStorage.setItem('fromPortal','1');ok=ok||sessionStorage.getItem('fromPortal')==='1';}catch(e){}if(!ok)b.style.display='none';
+/* ポータルから来てページ内で移動していなければ、ブラウザの「戻る」で戻る（ポータルを読み込み直さないので一瞬で出る） */
+var back=false;try{var r=new URL(document.referrer);back=r.origin===location.origin&&/^\/(index\.html)?$/.test(r.pathname)&&history.length>1;}catch(e){}var len=history.length,url=location.href;document.addEventListener('touchstart',function(){},{passive:true});
+b.addEventListener('click',function(e){if(b.getAttribute('href')!=='../')return;if(back&&history.length===len&&location.href===url){e.preventDefault();b.style.opacity='.45';history.back();}});})();</script>
+  <button class="hdr-up" id="upBtn" type="button" aria-label="融資一覧へ戻る" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>一覧</button>
+  <div class="hdr-title" id="hdrTitle">融資一覧</div>
+  <button class="hdr-btn hdr-ic" id="bankBtn" type="button" aria-label="金融機関の登録・編集" title="金融機関の登録・編集"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 4l9 5.5"/><path d="M4 10h16"/><path d="M6 10v7M10 10v7M14 10v7M18 10v7"/><path d="M3 20h18"/></svg></button>
+  <button class="hdr-btn" id="addBtn" type="button">＋ 追加</button>
+</div>
+<main>
+<!-- ═════════ 融資一覧 ═════════ -->
+<section class="view" id="vList">
+  <div class="card" id="gantt"></div>
+  <div class="card" id="anaCard" hidden>
+    <h2>融資の分析</h2>
+    <div class="ana-grid">
+      <div class="ana-b"><div class="ana-h">残高の推移（金融機関ごと）</div><div id="anaBal"></div></div>
+      <div class="ana-b"><div class="ana-h">年ごとの返済額</div><div id="anaYear"></div></div>
+      <div class="ana-b ana-w"><div class="ana-h">金利と残高（金利の高い順）</div><div id="anaRate"></div></div>
+    </div>
+  </div>
+  <div class="card res sum" id="sumCard">
+    <div class="sh"><div><div class="k">借入残高の合計</div><div class="asof" id="asof"></div></div><div class="big" id="sBal">–</div></div>
+    <div class="sk">
+      <div><span>今月の元本返済</span><b class="p" id="sMp">–</b></div>
+      <div><span>今月の利息</span><b class="i" id="sMi">–</b></div>
+      <div><span>これから払う利息</span><b class="i" id="sFi">–</b></div>
+      <div><span>すべて完済</span><b id="sEnd">–</b></div>
+    </div>
+    <div id="sChk"></div>
+    <div class="mix" id="sMix"></div>
+  </div>
+  <div id="loans"></div>
+  <div class="card" id="planCard">
+    <div class="tbl-head"><h2 style="margin:0">今後の返済計画（全融資の合計）</h2><div class="seg" id="pview"><button data-v="m">月ごと</button><button data-v="y">年ごと</button></div></div>
+    <div class="tbl"><table id="plan"></table></div>
+  </div>
+  <div class="hint">「現在」は今日の日付です。今日までの返済日の分を返済済みとして、残高と今後の予定を計算しています。各融資の返済日は、その融資の「借入日・初回返済日・2回目以降」の設定から決まります。</div>
+</section>
+
+<!-- ═════════ 金融機関 ═════════ -->
+<section class="view" id="vBanks" hidden>
+  <div class="card" id="bankCard">
+        <div id="banks"></div>
+    <button class="addB" id="addBank" type="button" style="margin:4px 0 0">＋ 金融機関を登録</button>
+    <div class="hint" id="bankHint" style="margin-bottom:0"></div>
+  </div>
+  <div class="hint">融資一覧は、ここに並んでいる金融機関の順（↑で並べ替え）、同じ金融機関の中は借入日の古い順に並びます。</div>
+  <div class="card" id="oriCard" style="margin-top:12px">
+    <div class="f"><label>折り返しの目安</label><div class="in"><select id="oriSel"><option value="33">元本の1/3を返済したころ</option><option value="50">元本の半分を返済したころ</option><option value="67">元本の2/3を返済したころ</option><option value="0">表示しない</option></select></div></div>
+    <div class="hint" style="margin-bottom:0">折り返し融資は、返済が進んで減った分を同じ金融機関で借り直すこと。金融機関ごとに、完済していない融資の借入額の合計に対して残高の合計がどれだけ減ったかで見ています。一般に元本の1/3〜半分ほど返済が進むと相談しやすいと言われますが、金融機関・決算の内容・保証協会の枠などで変わるので、あくまで目安です。</div>
+  </div>
+</section>
+
+<!-- ═════════ 融資の設定 ═════════ -->
+<section class="view" id="vDetail" hidden>
+  <div class="card">
+    <h2>融資の情報</h2>
+    <div class="f"><label>金融機関</label><div class="in"><select id="ibank"></select></div></div>
+    <div class="f"><label>融資の種類</label><div class="in"><select id="ikind"></select></div></div>
+    <div class="f" id="gfeeRow"><label>信用保証料</label><div class="in"><input id="igfee" type="text" inputmode="numeric" placeholder="未入力"></div><span class="u">円</span></div>
+    <div class="f"><label>資金使途</label><div class="in"><select id="iuse"></select></div></div>
+    <div class="f"><label>担保</label><div class="in"><div class="seg" id="icol" style="flex:1"><button data-c="">未設定</button><button data-c="n">なし</button><button data-c="y">あり</button></div></div></div>
+    <div class="f"><label>代表者保証</label><div class="in"><div class="seg" id="ipg" style="flex:1"><button data-c="">未設定</button><button data-c="n">なし</button><button data-c="y">あり</button></div></div></div>
+    <div class="f" style="align-items:flex-start"><label style="padding-top:8px">メモ</label><div class="in"><textarea id="imemo" placeholder="契約番号・担当者・条件など"></textarea></div></div>
+    <div class="hint" id="kindHint"></div>
+  </div>
+  <div class="card">
+    <div class="seg" id="rt"><button data-t="fixed">固定金利</button><button data-t="var">変動金利（想定）</button></div>
+    <div id="varBox" style="margin-top:10px">
+      <div class="seg" id="vk" style="margin-bottom:10px"><button data-k="once">ある時点で変わる</button><button data-k="step">少しずつ上がる</button></div>
+      <div id="vOnce">
+        <div class="f2" style="grid-template-columns:1fr 1fr;margin-bottom:0">
+          <div><div class="lb">変動時期</div><div class="in"><input id="vY" type="number" inputmode="decimal" step="any" min="0"><span class="u">年後</span></div></div>
+          <div><div class="lb">変動後の金利</div><div class="in"><input id="vR" type="number" inputmode="decimal" step="any"><span class="u">%</span></div></div>
+        </div>
+      </div>
+      <div id="vStep">
+        <div class="f"><label>上がる間隔</label><div class="in"><input id="sK" type="number" inputmode="numeric" step="1" min="1"></div><span class="u">年ごと</span></div>
+        <div class="f"><label>上がる幅</label><div class="in"><input id="sD" type="number" inputmode="decimal" step="any"></div><span class="u">%</span></div>
+        <div class="f"><label>上限</label><div class="in"><input id="sMax" type="number" inputmode="decimal" step="any" placeholder="なし"></div><span class="u">%</span></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="rules"><span>5年ルール・125%ルールを使う</span></label>
+      <div class="hint">5年ルール：金利が変わっても返済額は5年間そのまま（中の元本と利息の割合だけ変わる）。125%ルール：見直しのとき返済額は前の1.25倍まで。どちらも元利均等の一般的なルールですが、ない商品もあります。</div>
+      <div class="hint warn" id="rulesHint"></div>
+      <div class="hint">変動金利の将来は誰にも分からないので、ここで入れるのは「もしこうなったら」の想定です。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="f2">
+      <div><div class="lb">借入額</div><div class="in"><input id="amt" type="text" inputmode="numeric"><span class="u">万円</span></div></div>
+      <div><div class="lb" id="rateLb">金利（年）</div><div class="in"><input id="rate" type="number" inputmode="decimal" step="any"><span class="u">%</span></div></div>
+    </div>
+    <div class="seg" id="by" style="margin-bottom:10px"><button data-b="term">返済期間を指定</button><button data-b="fix">返済額を指定</button></div>
+    <div class="f" id="termRow"><label>返済期間</label><div class="in"><input id="yrs" type="number" inputmode="numeric" step="1" min="0"><span style="font-size:12px;color:var(--muted)">年</span><input id="mos" type="number" inputmode="numeric" step="1" min="0" max="11"></div><span class="u">か月</span></div>
+    <div class="f" id="fixRow"><label id="fixLb">毎月の返済額</label><div class="in"><input id="fix" type="text" inputmode="numeric"></div><span class="u">円</span></div>
+    <div class="hint" id="byHint"></div>
+  </div>
+  <div class="card">
+    <div class="seg" id="method"><button data-m="pr">元金均等</button><button data-m="eq">元利均等</button></div>
+    <div class="hint" id="mhint"></div>
+  </div>
+  <div class="card">
+    <h2>利息の計算・返済日</h2>
+    <div class="f"><label>利息の支払い</label><div class="in"><div class="seg" id="ipay" style="flex:1"><button data-p="pre">前払い</button><button data-p="post">後払い</button></div></div></div>
+    <div class="f"><label>利息の計算</label><div class="in"><div class="seg" id="iday" style="flex:1"><button data-d="day">日割り</button><button data-d="month">月割り</button></div></div></div>
+    <div id="dateBox">
+      <div class="f"><label>借入日</label><div class="in"><input id="d0" type="date"></div></div>
+      <div class="f"><label>初回返済日</label><div class="in"><input id="d1" type="date"></div></div>
+      <div class="f"><label>2回目以降</label><div class="in"><select id="dday"></select></div></div>
+      <label class="chk"><input type="checkbox" id="wknd"><span>土日は翌営業日にずらす</span></label>
+    </div>
+    <label class="chk" id="r1000Row"><input type="checkbox" id="r1000"><span>元金は千円未満を切り捨て（端数は最終回）</span></label>
+    <div class="hint" id="ihint"></div>
+  </div>
+  <div class="card res">
+    <div class="hint" style="margin:0 0 2px" id="payLabel">毎月の返済額</div>
+    <div class="big" id="pay">–</div>
+    <div class="kpis">
+      <div class="kpi prin"><div class="k">元本（借入額）</div><div class="v" id="kPrin">–</div></div>
+      <div class="kpi int"><div class="k">利息の合計</div><div class="v" id="kInt">–</div></div>
+      <div class="kpi"><div class="k">総返済額</div><div class="v" id="kTotal">–</div></div>
+      <div class="kpi"><div class="k">返済回数</div><div class="v" id="kN">–</div></div>
+    </div>
+    <div class="ratio"><div id="rP" style="background:var(--prin)"></div><div id="rI" style="background:var(--int)"></div></div>
+    <div class="legend"><span><i style="background:var(--prin)"></i>元本 <b id="pP"></b></span><span><i style="background:var(--int)"></i>利息 <b id="pI"></b></span></div>
+    <div class="hint" id="note"></div>
+  </div>
+
+  <div class="card">
+    <div class="tbl-head"><h2 style="margin:0">返済予定表</h2><div class="seg" id="tview"><button data-v="m">月ごと</button><button data-v="y">年ごと</button></div></div>
+    <div class="tbl"><table id="tbl"></table></div>
+  </div>
+  <div class="hint" style="margin-bottom:14px">利息は「利息の計算・返済日」の設定で計算し、円未満は切り捨てています。元利均等の毎月返済額は円未満を四捨五入し、最終回で端数を調整します。実際の端数処理や日割り計算は金融機関によって異なるので、目安としてお使いください。</div>
+  <button class="danger" id="delBtn" type="button">この融資を削除</button>
+</section>
+</main>
+
+<script>
+const KEY='loan_list_v1',OLD_KEY='loan_sim_v1';
+const $=id=>document.getElementById(id);
+const DEF={bid:'',kind:'',use:'',gfee:'',col:'',pg:'',memo:'',amt:1000,rate:1.5,yrs:10,mos:0,grace:0,m:'pr',v:'m',by:'term',fixEq:100000,fixPr:100000,rt:'fixed',vk:'once',vY:5,vR:2.5,sK:5,sD:0.25,sMax:'',rules:false,ip:'pre',id:'day',d0:'',d1:'',dday:'end',wknd:true,r1000:false};
+// every loan keeps its own settings (lid: the loan's id; 'id' is the interest setting); the one shown in the settings screen is S
+let DB;try{DB=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){DB=null;}
+if(!DB||!Array.isArray(DB.loans)){DB={loans:[],pv:'m'};
+  // the single loan of the former 融資シミュレーション becomes the first loan of the list
+  try{const o=JSON.parse(localStorage.getItem(OLD_KEY)||'null');if(o&&typeof o==='object')DB.loans.push({...DEF,...o,lid:'l'+Date.now().toString(36),name:'融資1'});}catch(e){}}
+const newId=()=>'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+// 読み込んだデータは画面に出す前に形をそろえる（一括保存のファイルから復元した中身が細工されていても、HTMLとして動かないように）
+const ID_OK=v=>typeof v==='string'&&/^[a-z0-9]{1,40}$/i.test(v),OF=(v,ok,d)=>ok.includes(v)?v:d,STR=v=>v==null?'':String(v);
+DB.loans=(Array.isArray(DB.loans)?DB.loans:[]).filter(l=>l&&typeof l==='object').map(l=>{const o={...DEF,...l};
+  o.lid=ID_OK(o.lid)?o.lid:newId();o.bid=ID_OK(o.bid)?o.bid:'';
+  o.kind=OF(o.kind,['','pro','gua','sei','jfc','oth'],'');o.use=OF(o.use,['','run','eqp','ref','oth'],'');
+  o.col=OF(o.col,['','n','y'],'');o.pg=OF(o.pg,['','n','y'],'');o.m=OF(o.m,['pr','eq'],'pr');o.rt=OF(o.rt,['fixed','var'],'fixed');
+  o.vk=OF(o.vk,['once','step'],'once');o.by=OF(o.by,['term','fix'],'term');o.ip=OF(o.ip,['pre','post'],'pre');o.id=OF(o.id,['day','month'],'day');
+  o.v=OF(o.v,['m','y'],'m');o.d0=/^\d{4}-\d{2}-\d{2}$/.test(STR(o.d0))?o.d0:'';o.d1=/^\d{4}-\d{2}-\d{2}$/.test(STR(o.d1))?o.d1:'';
+  o.memo=STR(o.memo);o.gfee=STR(o.gfee).replace(/[^\d]/g,'');return o;});
+if(!/^[my]$/.test(STR(DB.pv)))DB.pv='m';
+// 金融機関は先に登録して、融資ではそこから選ぶ（bid）。以前の自由入力（bank）は「〇〇銀行 △△支店」を名前と支店に分けて登録し直す
+if(!Array.isArray(DB.banks))DB.banks=[];
+DB.banks=DB.banks.filter(b=>b&&typeof b==='object'&&ID_OK(b.bid)).map(b=>({bid:b.bid,name:STR(b.name),branch:STR(b.branch)}));
+const newBid=()=>'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+DB.loans.forEach(l=>{
+  if(l.bank!=null){const t=String(l.bank).trim();
+    if(t&&!l.bid){const m=t.match(/^(\S+)[\s　]+(.+)$/),nm=m?m[1]:t,br=m?m[2].trim():'';
+      let b=DB.banks.find(x=>x.name===nm&&x.branch===br);if(!b){b={bid:newBid(),name:nm,branch:br};DB.banks.push(b);}l.bid=b.bid;}
+    delete l.bank;}
+  // 融資の名前はなくなった：自動の「融資1」以外はメモの先頭に残す
+  if(l.name!=null){const n=String(l.name).trim();if(n&&!/^融資\d+$/.test(n))l.memo=n+(l.memo?'\n'+l.memo:'');delete l.name;}
+});
+const bankOf=L=>DB.banks.find(b=>b.bid===L.bid);
+const bankName=b=>b?[b.name,b.branch].filter(Boolean).join(' '):'';
+// 融資の呼び名：金融機関・支店・金額
+const loanTitle=L=>{const b=bankOf(L),a=num(L.amt);return (bankName(b)||'金融機関未選択')+'　'+(isFinite(a)?fmtAmt(a)+'万円':'');};
+let S={...DEF};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}};
+const yen=v=>isFinite(v)?Math.round(v).toLocaleString('ja-JP')+'円':'–';
+const man=v=>{ // 1,234,567円 → 123.5万円
+  if(!isFinite(v))return '–';
+  const m=v/10000;
+  return (m>=1000?Math.round(m).toLocaleString('ja-JP'):m.toLocaleString('ja-JP',{maximumFractionDigits:1}))+'万円';
+};
+const num=v=>{const n=parseFloat(String(v).replace(/[,，\s]/g,''));return isFinite(n)?n:NaN;};
+
+/* ── inputs ── */
+const amtEl=$('amt');
+const fmtAmt=v=>isFinite(v)?v.toLocaleString('ja-JP',{maximumFractionDigits:2}):'';
+const FILL=[];  // functions that put S into the inputs
+FILL.push(()=>{amtEl.value=fmtAmt(S.amt);});
+/* 融資の情報: プロパー・保証協会付き など (shown in the list; no effect on the calculation) */
+const KINDS=[['','未設定'],['pro','プロパー融資'],['gua','保証協会付き（信用保証）'],['sei','制度融資（自治体）'],['jfc','日本政策金融公庫'],['oth','その他']];
+const KSHORT={pro:'プロパー',gua:'保証協会付き',sei:'制度融資',jfc:'公庫',oth:'その他'};
+const KCOL={pro:'#1a7fe8',gua:'#f08a24',sei:'#1f9d55',jfc:'#8b5cf6',oth:'#94a3b8','':'#c8d0de'};
+const USES=[['','未設定'],['run','運転資金'],['eqp','設備資金'],['ref','借換資金'],['oth','その他']];
+const USHORT={run:'運転資金',eqp:'設備資金',ref:'借換資金',oth:'その他'};
+$('ikind').innerHTML=KINDS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+$('iuse').innerHTML=USES.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+const KHINT={pro:'プロパー融資：金融機関が保証協会を通さずに直接貸す融資。保証料はかかりませんが、審査は厳しめです。',
+  gua:'保証協会付き：信用保証協会が保証する融資。返せなくなると協会が代わりに返します（代位弁済）。保証料がかかります。',
+  sei:'制度融資：自治体・金融機関・保証協会が連携した融資。金利や保証料の補助があることがあります。',
+  jfc:'日本政策金融公庫：政府系の金融機関の融資。',oth:''};
+function updInfo(){const g=S.kind==='gua'||S.kind==='sei';$('gfeeRow').style.display=g?'':'none';$('kindHint').textContent=KHINT[S.kind]||'';
+  document.querySelectorAll('#icol button').forEach(b=>b.classList.toggle('on',b.dataset.c===(S.col||'')));
+  document.querySelectorAll('#ipg button').forEach(b=>b.classList.toggle('on',b.dataset.c===(S.pg||'')));}
+const gfeeEl=$('igfee'),showGfee=()=>{const v=num(S.gfee);gfeeEl.value=isFinite(v)?v.toLocaleString('ja-JP'):'';};
+function fillBankSel(){$('ibank').innerHTML='<option value="">未選択</option>'+DB.banks.map(b=>`<option value="${b.bid}">${esc(bankName(b)||'（名前なし）')}</option>`).join('')+'<option value="+">＋ 新しく登録…</option>';$('ibank').value=bankOf(S)?S.bid:'';}
+FILL.push(()=>{fillBankSel();$('ikind').value=S.kind||'';$('iuse').value=S.use||'';$('imemo').value=S.memo||'';showGfee();updInfo();});
+$('ibank').addEventListener('change',e=>{let v=e.target.value;
+  if(v==='+'){const nm=(prompt('金融機関名（例：〇〇銀行）')||'').trim();
+    if(nm){const br=(prompt('支店名（例：△△支店）','')||'').trim();const b={bid:newBid(),name:nm,branch:br};DB.banks.push(b);v=b.bid;}else v=bankOf(S)?S.bid:'';}
+  S.bid=v;save();fillBankSel();setTitle();});
+$('imemo').addEventListener('input',e=>{S.memo=e.target.value;save();});
+$('ikind').addEventListener('change',e=>{S.kind=e.target.value;save();updInfo();});
+$('iuse').addEventListener('change',e=>{S.use=e.target.value;save();});
+gfeeEl.addEventListener('focus',()=>{const v=num(S.gfee);gfeeEl.value=isFinite(v)?String(v):'';});
+gfeeEl.addEventListener('blur',showGfee);
+gfeeEl.addEventListener('input',()=>{S.gfee=gfeeEl.value.replace(/[^\d]/g,'');save();});
+[['icol','col'],['ipg','pg']].forEach(([id,k])=>document.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener('click',()=>{S[k]=b.dataset.c;save();updInfo();})));
+amtEl.addEventListener('focus',()=>{amtEl.value=isFinite(S.amt)?String(S.amt):'';setTimeout(()=>amtEl.select(),0);});
+amtEl.addEventListener('blur',()=>{amtEl.value=fmtAmt(S.amt);});
+amtEl.addEventListener('input',()=>{S.amt=num(amtEl.value);save();calc();});
+[['rate','rate'],['yrs','yrs'],['mos','mos'],['vY','vY'],['vR','vR'],['sK','sK'],['sD','sD'],['sMax','sMax']].forEach(([id,k])=>{
+  const el=$(id);FILL.push(()=>{el.value=S[k];});
+  el.addEventListener('focus',()=>setTimeout(()=>el.select(),0));
+  el.addEventListener('input',()=>{S[k]=el.value===''?'':num(el.value);save();calc();});
+});
+function seg(id,key,attr){
+  const btns=document.querySelectorAll(`#${id} button`);
+  const upd=()=>btns.forEach(b=>b.classList.toggle('on',b.dataset[attr]===S[key]));
+  btns.forEach(b=>b.addEventListener('click',()=>{S[key]=b.dataset[attr];save();upd();calc();}));
+  FILL.push(upd);
+}
+seg('method','m','m');seg('tview','v','v');seg('by','by','b');seg('rt','rt','t');seg('vk','vk','k');
+seg('ipay','ip','p');seg('iday','id','d');
+// payment dates
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const initDates=L=>{if(!L.d0||!L.d1){const t=new Date();L.d0=iso(t);L.d1=iso(new Date(t.getFullYear(),t.getMonth()+2,0));}};
+$('dday').innerHTML='<option value="end">毎月 末日</option>'+Array.from({length:31},(_,i)=>`<option value="${i+1}">毎月 ${i+1}日</option>`).join('');
+FILL.push(()=>{$('dday').value=S.dday;$('d0').value=S.d0;$('d1').value=S.d1;});
+$('dday').addEventListener('change',e=>{S.dday=e.target.value;save();calc();});
+['d0','d1'].forEach(id=>$(id).addEventListener('change',e=>{S[id]=e.target.value;save();calc();}));
+[['wknd','wknd'],['r1000','r1000']].forEach(([id,k])=>{FILL.push(()=>{$(id).checked=!!S[k];});$(id).addEventListener('change',e=>{S[k]=e.target.checked;save();calc();});});
+FILL.push(()=>{$('rules').checked=!!S.rules;});$('rules').addEventListener('change',e=>{S.rules=e.target.checked;save();calc();});
+// fixed monthly amount (separate value for each method), shown with thousands separators
+const fixEl=$('fix');
+const fixKey=()=>S.m==='eq'?'fixEq':'fixPr';
+const showFix=()=>{const v=S[fixKey()];fixEl.value=isFinite(v)&&v!==''?Number(v).toLocaleString('ja-JP'):'';};
+fixEl.addEventListener('focus',()=>{const v=S[fixKey()];fixEl.value=isFinite(v)&&v!==''?String(v):'';setTimeout(()=>fixEl.select(),0);});
+fixEl.addEventListener('blur',showFix);
+fixEl.addEventListener('input',()=>{S[fixKey()]=num(fixEl.value);save();calc();});
+FILL.push(showFix);
+
+/* ── interest rate over time ── */
+// month i (1-based) → annual rate %
+function rateFn(base){
+  if(S.rt!=='var')return ()=>base;
+  if(S.vk==='once'){
+    const after=Math.round((num(S.vY)||0)*12), r1=num(S.vR);
+    if(!isFinite(r1))return ()=>base;
+    return i=>i>after?r1:base;
+  }
+  const k=Math.max(1,Math.round(num(S.sK)||1)), d=num(S.sD)||0, cap=num(S.sMax);
+  return i=>{
+    const steps=Math.floor(Math.floor((i-1)/12)/k);
+    let r=base+steps*d;
+    if(isFinite(cap)&&S.sMax!=='')r=d>=0?Math.min(r,cap):Math.max(r,cap);
+    return Math.max(0,r);
+  };
+}
+
+/* ── schedule ── */
+const MAX_N=1200;
+const annuity=(bal,r,k)=>k<=0?bal:r===0?bal/k:bal*r/(1-Math.pow(1+r,-k));
+// n: number of payments (term mode) / fixed: monthly amount (amount mode; 元利均等=元本＋利息, 元金均等=元本)
+// rules: 5年ルール（返済額は5年ごとに見直し）＋125%ルール（見直し時の増加は1.25倍まで）— 元利均等の期間指定のみ
+/* payment dates: k=0 借入日, k=1 初回返済日, k>=2 every month on the chosen day (土日→翌営業日) */
+const pdate=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null;};
+function dateFn(){
+  const d0=pdate(S.d0),d1=pdate(S.d1);
+  if(!d0||!d1||d1<=d0)return null;
+  const cache=[d0,d1];
+  return k=>{
+    if(cache[k])return cache[k];
+    const y=d1.getFullYear(),m=d1.getMonth()+(k-1);
+    const last=new Date(y,m+1,0).getDate();
+    const day=S.dday==='end'?last:Math.min(+S.dday,last);
+    const d=new Date(y,m,day);
+    if(S.wknd){while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);}
+    return cache[k]=d;
+  };
+}
+const DAY=864e5;
+const daysBetween=(a,b)=>Math.round((Date.UTC(b.getFullYear(),b.getMonth(),b.getDate())-Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()))/DAY);
+// opt: {pre: 利息前払い, daily: 日割り(÷365), dates: k→Date, r1000: 元金の千円未満切り捨て}
+// interest factor for the period that payment k pays for
+function factor(opt,k,ra){
+  if(!opt.daily)return ra/100/12;
+  const a=opt.pre?k:k-1, b=opt.pre?k+1:k;
+  return ra/100*daysBetween(opt.dates(a),opt.dates(b))/365;
+}
+// n: number of payments (term mode) / fixed: monthly amount (amount mode; 元利均等=元本＋利息, 元金均等=元本)
+// rules: 5年ルール（返済額は5年ごとに見直し）＋125%ルール（見直し時の増加は1.25倍まで）— 元利均等の期間指定のみ
+function simulate({P,n,fixed,method,rateAt,rules,opt={}}){
+  const rows=[];let bal=P,unpaid=0,pay=0,prevR=null;
+  const byFix=fixed!=null;
+  const dt=k=>opt.dates?opt.dates(k):null;
+  if(opt.pre){ // 借入時に初回までの利息を払う
+    const it=Math.floor(P*factor(opt,0,rateAt(1)));
+    rows.push({i:0,pr:0,it,pay:it,bal:P,rate:rateAt(1),unpaid:0,date:dt(0)});
+  }
+  const prEach=opt.r1000?Math.floor(P/n/1000)*1000:Math.round(P/n);
+  for(let i=1;bal>0||unpaid>0;i++){
+    if(i>MAX_N||(n&&i>n))return null;
+    const ra=rateAt(i), r=ra/100/12;
+    const lastTerm=!!n&&i===n; // 最終回は残りをすべて返す
+    const f=lastTerm&&opt.pre?0:factor(opt,i,ra);
+    let it=0, pr=0, u=0, paid;
+    if(method==='eq'){
+      if(byFix)pay=Math.round(fixed);
+      else if(i===1)pay=Math.round(annuity(bal,r,n));
+      else if(rules){ if((i-1)%60===0)pay=Math.min(Math.round(annuity(bal+unpaid,r,n-i+1)),Math.floor(pay*1.25)); }
+      else if(ra!==prevR)pay=Math.round(annuity(bal,r,n-i+1));
+      if(opt.pre){
+        // 返済額 = 元金 + (返済後の残高 × 次の期間の利率)
+        if(lastTerm){pr=bal;it=0;}
+        else{
+          pr=Math.max(0,Math.min(bal,Math.round((pay-bal*f)/(1-f))));
+          const rest=bal-pr;
+          if(byFix&&rest>0&&rest+rest*f<pay)pr=bal; // 端数は今回にまとめる
+          it=Math.floor((bal-pr)*f);
+        }
+        paid=pr+it;
+        if(byFix&&!n&&i>24&&pr===0)return null;
+      }else{
+        it=Math.floor(bal*f);
+        let avail=pay-it;
+        if(avail<0){unpaid+=-avail;avail=0;}
+        u=Math.min(unpaid,avail);unpaid-=u;avail-=u;
+        pr=Math.min(avail,bal);
+        paid=pay-(avail-pr); // less than pay only when the loan is cleared this month
+        // 返済額指定: 残りが1回分に満たなくなったら、その端数を今回にまとめて完済
+        const rest=bal-pr;
+        if(lastTerm||byFix&&rest>0&&rest+Math.floor(rest*f)<pay&&u===0&&unpaid===0){paid+=rest+unpaid;u+=unpaid;unpaid=0;pr=bal;}
+        if(byFix&&!n&&i>24&&pr===0&&u===0)return null; // interest is above the payment: never ends
+      }
+    }else{
+      pr=lastTerm?bal:Math.min(bal,byFix?Math.round(fixed):prEach);
+      if(byFix&&bal-pr>0&&bal-pr<fixed)pr=bal; // 端数は今回にまとめる
+      it=opt.pre?Math.floor((bal-pr)*f):Math.floor(bal*f);
+      paid=pr+it;
+    }
+    bal-=pr;prevR=ra;
+    rows.push({i,pr,it,pay:paid,bal,rate:ra,unpaid,date:dt(i)});
+  }
+  return rows;
+}
+
+function calc(){
+  const P=num(S.amt)*10000, rate=num(S.rate);
+  const byFix=S.by==='fix', isVar=S.rt==='var';
+  let n=Math.round((num(S.yrs)||0)*12+(num(S.mos)||0));
+  const fixed=num(S[fixKey()]);
+  // interest options
+  const daily=S.id==='day';
+  $('dateBox').style.display=daily?'':'none';
+  $('r1000Row').style.display=S.m==='pr'&&!byFix?'':'none';
+  const dates=daily?dateFn():null;
+  const opt={pre:S.ip==='pre',daily:daily&&!!dates,dates,r1000:S.r1000&&S.m==='pr'};
+  $('ihint').textContent=(opt.pre
+      ?'前払い：返済のたびに「返した後の残高」に次の返済日までの利息を払います。借入時に初回までの利息を払い、最終回は元金だけです。事業性の融資（証書貸付）に多い方式です。'
+      :'後払い：前回の返済日から今回までの利息を、今回の返済で払います。住宅ローンなどの一般的な方式です。')+
+    (daily?' 日割りは「残高 × 年利 × 日数 ÷ 365」（うるう年も365日）。祝日・年末年始はずらしません。':' 月割りは「残高 × 年利 ÷ 12」。');
+  $('fixRow').style.display=byFix?'':'none';
+  $('fixLb').textContent=S.m==='eq'?'毎月の返済額':'毎月の元金返済';
+  if(document.activeElement!==fixEl)showFix();
+  $('byHint').textContent=byFix
+    ?(S.m==='eq'?'毎月この額（元本＋利息）を払い、返済期間の最終回に残りをまとめて払います。':'毎月この額の元本を返し、返済期間の最終回に残りの元本をまとめて返します（利息は別に上乗せ）。')+' 期間より前に返し終わる場合は、そこで完済します。'
+    :'';
+  $('mhint').textContent=S.m==='eq'
+    ?'毎月の返済額（元本＋利息）が一定。最初は利息の割合が大きく、元本の減りがゆっくりです。'
+    :'毎月の元本返済が一定。最初の返済額が大きく、だんだん減ります。利息の合計は元利均等より少なくなります。';
+  // variable-rate panel
+  $('varBox').style.display=isVar?'':'none';
+  $('vOnce').style.display=S.vk==='once'?'':'none';
+  $('vStep').style.display=S.vk==='step'?'':'none';
+  const rulesOn=isVar&&S.rules&&S.m==='eq'&&!byFix;
+  $('rulesHint').textContent=S.m!=='eq'?'元金均等には 5年ルール・125%ルールはありません（使いません）。'
+    :byFix?'返済額を指定しているときは使いません。':'';
+  $('rateLb').textContent=isVar?'当初金利':'金利（年）';
+  const B=build();let {rows,why}=B;n=B.n;
+  if(!rows||daily&&!dates){
+    ['pay','kPrin','kInt','kTotal','kN'].forEach(id=>$(id).textContent='–');
+    $('note').innerHTML=why?`<span class="warn">${why}</span>`:'';
+    $('tbl').innerHTML='';$('rP').style.width=$('rI').style.width='0';$('pP').textContent=$('pI').textContent='';
+    return;
+  }
+  show(rows,n,byFix,isVar,B.rulesOn);
+}
+// the schedule of loan S: {rows, why, n, rulesOn}
+function build(){
+  const P=num(S.amt)*10000, rate=num(S.rate);
+  const byFix=S.by==='fix', isVar=S.rt==='var';
+  let n=Math.round((num(S.yrs)||0)*12+(num(S.mos)||0));
+  const fixed=num(S[fixKey()]);
+  const daily=S.id==='day',dates=daily?dateFn():null;
+  const opt={pre:S.ip==='pre',daily:daily&&!!dates,dates,r1000:S.r1000&&S.m==='pr'};
+  const rulesOn=isVar&&S.rules&&S.m==='eq'&&!byFix;
+  const rateAt=rateFn(rate);
+  let rows=null,why='';
+  if(P>0&&rate>=0){
+    if(byFix){
+      if(fixed>0&&n>0){rows=simulate({opt,P,n,fixed,method:S.m,rateAt});
+        if(!rows){const first=Math.floor(P*rate/100/12);
+          why=S.m==='eq'&&fixed<=first?`返済額が初回の利息（${yen(first)}）以下なので、元本が減りません。`
+            :S.m==='eq'&&isVar?'金利が上がった後、返済額が利息を下回って返し終わりません。返済額を増やしてください。'
+            :'返済が100年を超えるため計算できません。返済額を増やしてください。';}}
+    }else if(n>0)rows=simulate({opt,P,n,method:S.m,rateAt,rules:rulesOn});
+  }
+  if(daily&&!dates)why='借入日と初回返済日を確認してください（初回返済日は借入日より後）。';
+  return {rows:daily&&!dates?null:rows,why,n,rulesOn};
+}
+function show(rows,n,byFix,isVar,rulesOn){
+  const pays=rows.filter(r=>r.i>0);
+  n=pays.length;
+  const totI=rows.reduce((a,r)=>a+r.it,0), totP=rows.reduce((a,r)=>a+r.pr,0);
+  const first=pays[0], last=pays[pays.length-1];
+  const c=v=>Math.round(v).toLocaleString('ja-JP');
+  const maxPay=Math.max(...pays.slice(0,-1).map(r=>r.pay),first.pay);
+  if(isVar){
+    $('payLabel').textContent='毎月の返済額（当初 → いちばん高い月）';
+    $('pay').innerHTML=`${c(first.pay)}<small>円</small> <small style="color:var(--muted)">→ ${c(maxPay)}円</small>`;
+  }else if(S.m==='eq'){
+    $('payLabel').textContent='毎月の返済額';
+    $('pay').innerHTML=`${c(first.pay)}<small>円</small>`+
+      (byFix&&n>1&&Math.abs(last.pay-first.pay)>1?` <small style="color:var(--muted)">（最終回 ${c(last.pay)}円）</small>`:'');
+  }else{
+    $('payLabel').textContent='毎月の返済額（初回 → 最終回）';
+    $('pay').innerHTML=`${c(first.pay)}<small>円</small> <small style="color:var(--muted)">→ ${c(last.pay)}円</small>`;
+  }
+  $('kPrin').textContent=yen(totP);
+  $('kInt').textContent=yen(totI);
+  $('kTotal').textContent=yen(totP+totI);
+  $('kN').textContent=`${n}回（${Math.floor(n/12)}年${n%12?n%12+'か月':''}）`;
+  const tot=totP+totI;
+  $('rP').style.width=(totP/tot*100)+'%';$('rI').style.width=(totI/tot*100)+'%';
+  $('pP').textContent=(totP/tot*100).toFixed(1)+'%';$('pI').textContent=(totI/tot*100).toFixed(1)+'%';
+  // only warnings are shown under the result
+  const warns=[];
+  if(rulesOn){
+    if(rows.some(r=>r.unpaid>0))warns.push('125%ルールで返済額が追いつかず、利息を払いきれない月（未払利息）があります。');
+    if(n>1&&last.pay>pays[n-2].pay*1.5)warns.push(`最終回に ${yen(last.pay)} をまとめて払う必要があります（返済額の上限で返しきれなかった分）。`);
+  }
+  $('note').innerHTML=warns.length?`<span class="warn">${warns.join(' ')}</span>`:'';
+
+  // yearly aggregation
+  const years=[];
+  rows.forEach(r=>{const y=Math.max(1,Math.ceil(r.i/12));(years[y-1]=years[y-1]||{y,pr:0,it:0,bal:0,pay:0,rate:0});const Y=years[y-1];Y.pr+=r.pr;Y.it+=r.it;Y.pay+=r.pay;Y.bal=r.bal;Y.rate=r.rate;});
+  drawTable(rows,years,isVar);
+}
+
+function drawTable(rows,years,isVar){
+  const c=v=>Math.round(v).toLocaleString('ja-JP');
+  const rc=v=>isVar?`<td>${(+v.toFixed(3))}%</td>`:'';
+  const rh=isVar?'<th>金利</th>':'';
+  $('tbl').classList.toggle('var',!!isVar);
+  if(S.v==='y'){
+    $('tbl').innerHTML=`<tr><th>年</th>${rh}<th>元本</th><th>利息</th><th>返済計</th><th>残高</th></tr>`+
+      years.map(y=>`<tr><td>${y.y}年目</td>${rc(y.rate)}<td class="p">${c(y.pr)}</td><td class="i">${c(y.it)}</td><td>${c(y.pay)}</td><td>${c(y.bal)}</td></tr>`).join('');
+  }else{
+    $('tbl').innerHTML=`<tr><th>回</th>${rh}<th>元本</th><th>利息</th><th>返済額</th><th>残高</th></tr>`+
+      rows.map(r=>`<tr><td>${r.i===0?'借入時':r.i}${r.date?`<small class="dt">${ymd(r.date)}</small>`:''}</td>${rc(r.rate)}<td class="p">${c(r.pr)}</td><td class="i">${c(r.it)}</td><td>${c(r.pay)}</td><td>${c(r.bal)}</td></tr>`).join('');
+  }
+}
+/* ═════════ 融資一覧 ═════════ */
+const c0=v=>Math.round(v).toLocaleString('ja-JP');
+const dayOf=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const p2=n=>String(n).padStart(2,'0'),ymd=d=>`${p2(d.getFullYear()%100)}/${p2(d.getMonth()+1)}/${p2(d.getDate())}`;   // yy/mm/dd（2行にならないよう短く）
+const ym=d=>`${d.getFullYear()}/${d.getMonth()+1}`;
+const esc=t=>String(t).replace(/[&<>"]/g,ch=>'&#'+ch.charCodeAt(0)+';');
+// the schedule of a loan with a date on every row (dates follow its 借入日・初回返済日・返済日 even with 月割り)
+function sched(L){const o=S;S=L;try{const B=build();if(!B.rows)return null;const dt=dateFn();if(!dt)return null;
+  const d0=dt(0),d1=dt(1),mk=d=>d.getFullYear()*12+d.getMonth();
+  return {rows:B.rows.map(r=>({...r,date:r.date||dt(r.i),nm:r.i===0?mk(d0):mk(d1)+r.i-1})),P:num(L.amt)*10000,d0};}finally{S=o;}}
+// where a loan stands today
+function status(L,today){const sc=sched(L);if(!sc)return null;const {rows,P,d0}=sc;
+  const done=rows.filter(r=>dayOf(r.date)<=today),rest=rows.filter(r=>dayOf(r.date)>today);
+  const paidP=done.reduce((a,r)=>a+r.pr,0),paidI=done.reduce((a,r)=>a+r.it,0),restI=rest.reduce((a,r)=>a+r.it,0);
+  const started=dayOf(d0)<=today,bal=started?P-paidP:0;
+  return {rows,P,d0,started,bal,paidP,paidI,restI,restP:P-paidP,next:rest.find(r=>r.i>0)||rest[0]||null,last:rows[rows.length-1],nPaid:done.filter(r=>r.i>0).length,n:rows.filter(r=>r.i>0).length};}
+// 折り返し融資の目安：元本の◯%を返し終えた回（その返済日）
+const oriTxt=pc=>pc===33?'元本の1/3返済':pc===50?'元本の半分返済':'元本の2/3返済';
+const oriPct=()=>{const v=+(DB.ori==null?50:DB.ori);return [0,33,50,67].includes(v)?v:50;};
+// 金融機関ごと：完済していない融資の借入額の合計に対して、残高の合計が◯%減る返済日
+function bankGroups(st,today){const G=[];
+  st.forEach(({L,s})=>{if(!s)return;const b=bankOf(L);if(!b)return;let g=G.find(x=>x.b===b);if(!g){g={b,all:[]};G.push(g);}g.all.push({L,s});});
+  G.forEach(g=>{g.items=g.all.filter(({s})=>dayOf(s.last.date)>today);
+    g.P=g.items.reduce((a,{s})=>a+s.P,0);g.bal=g.items.reduce((a,{s})=>a+(s.started?s.bal:s.P),0);g.rep=g.P>0?1-g.bal/g.P:0;
+    g.d0=Math.min(...g.all.map(({s})=>s.d0.getTime()));g.d1=Math.max(...g.all.map(({s})=>s.last.date.getTime()));g.ori=bankOri(g.items,today);});
+  return G;}
+function bankOri(items,today){const pc=oriPct();if(!pc||!items.length)return null;const P=items.reduce((a,{s})=>a+s.P,0),lim=P*(1-pc/100)+0.5;
+  const ds=[...new Set(items.flatMap(({s})=>s.rows.filter(r=>r.i>0).map(r=>dayOf(r.date).getTime())))].sort((a,b)=>a-b);
+  const balAt=t=>items.reduce((a,{s})=>{let b=s.P;for(const r of s.rows){if(r.i>0&&dayOf(r.date).getTime()<=t)b=r.bal;else if(r.i>0)break;}return a+b;},0);
+  const t=ds.find(t=>balAt(t)<=lim);if(t==null)return null;const d=new Date(t);return {date:d,past:d<=today};}
+const tags=(L,hi,dl)=>{const t=[];if(dl)t.push(`<span class="tag hi">${dl}</span>`);if(hi)t.push(`<span class="tag hi">金利が一番高い${hi===true?'':'（今 '+hi+'%）'}</span>`);
+  // 融資の種類・資金使途・担保・代表者保証・保証料のタグは一覧には出さない（融資の設定画面で確認できる）
+  return t.length?`<div class="tags">${t.join('')}</div>`:'';};
+function renderList(){
+  const today=dayOf(new Date());let loans=DB.loans;
+  $('asof').textContent=`${ymd(today)} 現在`;
+  // 並び順：金融機関（登録画面の順）→ 借入日の古い順
+  const bi=L=>{const k=DB.banks.findIndex(b=>b.bid===L.bid);return k<0?1e9:k;};
+  loans=loans.map((L,k)=>({L,k})).sort((a,b)=>bi(a.L)-bi(b.L)||String(a.L.d0||'').localeCompare(String(b.L.d0||''))||a.k-b.k).map(x=>x.L);
+  const st=loans.map(L=>({L,s:status(L,today)})),BG=bankGroups(st,today);let lastB=null;
+  const bankHead=L=>{const b=bankOf(L);if(!b||b===lastB)return '';lastB=b;const g=BG.find(x=>x.b===b);if(!g)return '';
+    // コンパクト表示：1行目 金融機関名と残高／細いバー／借入額・返済率・件数と折り返しの目安を1行
+    const o=g.ori,oc=!o?'':o.past?`<span class="bko now">折り返し相談 ${ym(o.date)}〜</span>`:`<span class="bko">折り返し ${ym(o.date)}ごろ</span>`;
+    return `<div class="bkh cmp"><div class="bkh-t"><span class="bkh-nm">${esc(bankName(b))}</span>${g.items.length?`<span class="bkh-b">残高 <b>${man(g.bal).replace('万円','')}</b><small>万円</small></span>`:''}</div>
+      ${g.items.length?`<div class="prog"><div style="width:${((1-g.rep)*100).toFixed(1)}%"></div></div>
+      <div class="bkh-s"><span>借入 ${man(g.P)}・返済 ${(g.rep*100).toFixed(0)}%・${g.all.length}件</span>${oc}</div>`:`<div class="bkh-s"><span>すべて完済・${g.all.length}件</span></div>`}</div>`;};
+  // 完済していない融資のうち、金利が一番高いもの（2件以上で金利に差があるとき）
+  const curR=x=>x.s.next&&isFinite(x.s.next.rate)?x.s.next.rate:num(x.L.rate);   // 変動金利は今の金利
+  const act=st.filter(x=>x.s&&dayOf(x.s.last.date)>today),rts=act.map(curR).filter(isFinite);
+  const hiR=act.length>=2&&rts.length&&Math.max(...rts)>Math.min(...rts)?Math.max(...rts):NaN;
+  // 金融機関の見出しの下に並ぶので、各融資のカードは金融機関名を出さず借入額を大きく出す（金融機関が未選択のときだけ名前の代わりに表示）
+  const amtT=L=>{const a=num(L.amt);return (bankOf(L)?'':'金融機関未選択　')+(isFinite(a)?`<span class="am">${fmtAmt(a)}</span><small>万円</small>`:'借入額未入力');};
+  $('loans').innerHTML=loans.length?st.map(({L,s})=>bankHead(L)+(()=>{
+    const meta=`${L.rt==='var'?'変動 ':''}${num(L.rate)}% ・ ${L.m==='eq'?'元利均等':'元金均等'}`;
+    const sb=bankOf(L)?' sub':'';   // 金融機関の見出しの下：右にずらして、どの金融機関の融資か分かるようにする
+    if(!s)return `<button class="loan${sb}" type="button" data-id="${L.lid}"><div class="top"><div class="nm">${amtT(L)}</div><span class="go">›</span></div><div class="meta">${meta}</div><div class="hint warn" style="margin-top:8px">設定を確認してください（返済額や日付が計算できません）。</div></button>`;
+    const pct=s.P>0?((s.started?s.bal:s.P)/s.P*100):0,nx=s.next,end=s.last.date,live=dayOf(end)>today;
+    const pr=s.rows.filter(r=>r.i>0),lw=[];
+    if(live&&s.rows.some(r=>r.unpaid>0))lw.push('125%ルールで返済額が追いつかず、利息を払いきれない月（未払利息）があります。');
+    if(live&&pr.length>1&&s.last.pay>pr[pr.length-2].pay*1.5)lw.push(`最終回（${ym(end)}）に ${c0(s.last.pay)}円 をまとめて払う必要があります。`);
+    const dl=nx&&live?Math.round((dayOf(nx.date)-today)/864e5):NaN,soon=dl>=0&&dl<=7;
+    // 返済が終わった融資：グレーで小さく表示し、削除ボタンを付ける（タップで設定画面も開ける）
+    if(!live)return `<div class="loan cmp done${sb}" role="button" tabindex="0" data-id="${L.lid}">
+      <div class="top"><div class="nm">${amtT(L)}</div><span class="dn">完済</span><button class="ldel" type="button" data-del="${L.lid}">削除</button></div>
+      <div class="ln3"><span>${meta}</span><span>完済 <b>${ym(end)}</b></span><span><b>${s.n}</b>回</span></div>
+    </div>`;
+    // コンパクト表示：1行目 名前と残高／2行目 金利・返済方法・タグ／細いバー／利息・回数・完済予定を1行
+    return `<button class="loan cmp${sb}" type="button" data-id="${L.lid}">
+      <div class="top"><div class="nm"><small class="lb">借入</small>${amtT(L)}</div><span class="bll">${s.started?'残高':'借入前'}</span><b class="bl">${man(s.started?s.bal:s.P).replace('万円','')}<small>万円</small></b><span class="go">›</span></div>
+      <div class="mt"><span class="meta">${meta}</span>${tags(L,live&&curR({L,s})===hiR?(L.rt==='var'&&curR({L,s})!==num(L.rate)?curR({L,s}):true):false,soon?(dl?'返済まであと'+dl+'日':'今日が返済日'):'')}</div>
+      <div class="prog"><div style="width:${pct.toFixed(1)}%"></div></div>
+      <div class="ln3">${s.started?'':`<span class="pre">借入前（${ymd(s.d0)}）</span>`}<span>利息残 <b class="i">${c0(s.restI)}</b></span><span><b>${s.nPaid}/${s.n}</b>回</span><span>完済 <b>${ym(end)}</b></span></div>
+      ${lw.map(w=>`<div class="lw">${w}</div>`).join('')}
+      ${nx?`<div class="nextpay${soon?' soon':''}"><span>次回 ${ymd(nx.date)}</span><span>元本<b style="color:var(--prin)">${c0(nx.pr)}</b>＋利息<b style="color:var(--int)">${c0(nx.it)}</b>＝<b>${c0(nx.pay)}円</b></span></div>`:'<div class="nextpay"><span>完済しました</span></div>'}
+      ${L.memo?`<div class="memo">${esc(L.memo)}</div>`:''}
+    </button>`;})()).join(''):'<div class="empty">融資がまだありません。<br>'+(DB.banks.length?'右上の「＋ 追加」から登録してください。':'先に右上の金融機関のアイコン（＋ 追加の左）で金融機関を登録してから、右上の「＋ 追加」で融資を登録してください。')+'</div>';
+  document.querySelectorAll('#loans .loan').forEach(b=>b.onclick=()=>openLoan(b.dataset.id));
+  document.querySelectorAll('#loans .ldel').forEach(b=>b.onclick=e=>{e.stopPropagation();const L=DB.loans.find(l=>l.lid===b.dataset.del);if(!L)return;
+    if(!confirm(`返済が終わった「${loanTitle(L)}」を削除しますか？\n（元に戻せません）`))return;DB.loans=DB.loans.filter(l=>l!==L);save();renderList();});
+  fitNext();
+  renderGantt(st,today,BG);
+  renderAna(st,today,BG);
+  // totals and the plan from this month on
+  const ok=st.filter(x=>x.s);
+  const mKey=d=>d.getFullYear()*12+d.getMonth(),thisM=mKey(today);
+  const all=ok.flatMap(({s})=>s.rows.map(r=>({...r,m:r.nm,fut:dayOf(r.date)>today})));
+  const inM=all.filter(r=>r.m===thisM);
+  $('sBal').innerHTML=ok.length?`${man(ok.reduce((a,{s})=>a+s.bal,0)).replace('万円','')}<small>万円</small>`:'–';
+  $('sMp').textContent=ok.length?man(inM.reduce((a,r)=>a+r.pr,0)):'–';
+  $('sMi').textContent=ok.length?man(inM.reduce((a,r)=>a+r.it,0)):'–';
+  $('sFi').textContent=ok.length?man(ok.reduce((a,{s})=>a+s.restI,0)):'–';
+  const lastAll=ok.length?Math.max(...ok.map(({s})=>s.last.date.getTime())):NaN;
+  $('sEnd').textContent=isFinite(lastAll)?ym(new Date(lastAll)):'–';
+  // 返済のチェック：利益でまかなえるか（経営分析の数字）・近いうちに返済が増えるか
+  {const chk=[],mY=k=>`${Math.floor(k/12)}年${k%12+1}月`;
+    let fa=null;try{fa=JSON.parse(localStorage.getItem('fin_alert_v1')||'null');}catch(e){}
+    const cfy=fa&&typeof fa==='object'&&fa.cfy!=null&&isFinite(+fa.cfy)?+fa.cfy:NaN;
+    const prin12=all.filter(r=>r.m>=thisM&&r.m<thisM+12).reduce((a,r)=>a+r.pr,0);
+    if(isFinite(cfy)&&prin12>0){const cl=cfy<prin12?'bad':prin12>cfy*0.8?'cau':'good';
+      chk.push(cl==='good'?`<div class="rchk good"><b class="t">✓ 返済は利益でまかなえています</b><span>1年の元本 ${man(prin12)}／元手 ${man(cfy)}（${Math.round(prin12/cfy*100)}%）</span></div>`:`<div class="rchk ${cl}"><b class="t">${cl==='bad'?'返済が利益でまかなえていません':'返済の余裕が少なめです'}</b>今後1年の元本返済 <b>${man(prin12)}</b> ／ 返済の元手（経営分析の純利益＋減価償却費・年）<b>${man(cfy)}</b>${cfy>0?`（返済はその ${Math.round(prin12/cfy*100)}%）`:''}</div>`);}
+    const tot=new Map();all.forEach(r=>tot.set(r.m,(tot.get(r.m)||0)+r.pr+r.it));
+    const base=tot.get(thisM)||0,T=k=>tot.get(k)||0;
+    for(let k=thisM+1;k<=thisM+12;k++){const v=T(k);if(v>=base*1.2&&v-base>=10000){const keep=T(k+1)>=base*1.2;
+      chk.push(`<div class="rchk cau"><b class="t">${mY(k)}${keep?'から毎月の':'の'}返済が約${man(v-base)}増えます</b>今月 ${man(base)} → ${mY(k)} ${man(v)}（元本＋利息）。${keep?'新しい融資の返済開始や金利の見直しなどで増えます。':'その月だけ多くなります（最終回のまとめ払いなど）。'}資金繰りに入れておきましょう。</div>`);break;}}
+    $('sChk').innerHTML=chk.join('');}
+  // 残高の内訳（プロパー・保証協会付き…）
+  const tot=ok.reduce((a,{s})=>a+s.bal,0),byK=new Map();ok.forEach(({L,s})=>byK.set(L.kind||'',(byK.get(L.kind||'')||0)+s.bal));
+  const ks=['pro','gua','sei','jfc','oth',''].filter(k=>byK.get(k)>0);
+  const mixOpen=!!$('sMix').querySelector('details[open]');   // 開いていたら、描き直しても開いたまま
+  $('sMix').innerHTML=tot>0&&ks.some(k=>k)?`<details${mixOpen?' open':''}><summary>残高の内訳</summary><div class="bar">${ks.map(k=>`<div style="width:${byK.get(k)/tot*100}%;background:${KCOL[k]}"></div>`).join('')}</div>
+    <div class="lg">${ks.map(k=>`<span><i style="background:${KCOL[k]}"></i>${k?KSHORT[k]:'未設定'} ${c0(byK.get(k))}円（${(byK.get(k)/tot*100).toFixed(0)}%）</span>`).join('')}</div></details>`:'';
+  // 経営分析の資金アラート用に、今後の返済（月ごとの元本・利息）と残高をまとめて保存
+  try{const mm=new Map();all.filter(r=>r.fut).forEach(r=>{const g=mm.get(r.m)||[0,0];g[0]+=r.pr;g[1]+=r.it;mm.set(r.m,g);});
+    const ori=BG.filter(g=>g.ori&&g.ori.past).map(g=>bankName(g.b));
+    localStorage.setItem('loan_sum_v1',JSON.stringify({at:`${today.getFullYear()}-${today.getMonth()+1}-${today.getDate()}`,n:ok.length,
+      bal:Math.round(ok.reduce((a,{s})=>a+s.bal,0)),months:[...mm.entries()].sort((a,b)=>a[0]-b[0]).map(([m,g])=>[m,Math.round(g[0]),Math.round(g[1])]),ori,oriPct:oriPct(),bals:balsOf(ok)}));}catch(e){}
+  $('planCard').hidden=!ok.length;
+  if(!ok.length)return;
+  const fut=all.filter(r=>r.fut);
+  // total balance after the payments of month key k
+  const balAt=k=>ok.reduce((a,{s})=>{if(mKey(s.d0)>k)return a;let b=s.P;for(const r of s.rows){if(r.nm<=k)b=r.bal;else break;}return a+b;},0);
+  const byY=DB.pv==='y',groups=new Map();
+  fut.forEach(r=>{const k=byY?Math.floor(r.m/12):r.m;const g=groups.get(k)||{k,pr:0,it:0,pay:0,n:0};g.pr+=r.pr;g.it+=r.it;g.pay+=r.pay;g.n++;groups.set(k,g);});
+  const rowsP=[...groups.values()].sort((a,b)=>a.k-b.k).map(g=>{const endT=byY?g.k*12+11:g.k;
+    const lb=byY?`${g.k}年`:`${Math.floor(g.k/12)}/${g.k%12+1}`;
+    return `<tr><td>${lb}</td><td class="p">${c0(g.pr)}</td><td class="i">${c0(g.it)}</td><td>${c0(g.pay)}</td><td>${c0(balAt(endT))}</td></tr>`;});
+  $('plan').innerHTML=`<tr><th>${byY?'年':'月'}</th><th>元本</th><th>利息</th><th>返済計</th><th>残高</th></tr>`+(rowsP.join('')||'<tr><td colspan="5" style="text-align:center;color:var(--muted)">今後の返済はありません</td></tr>');
+}
+document.querySelectorAll('#pview button').forEach(b=>b.onclick=()=>{DB.pv=b.dataset.v;save();updPv();renderList();});
+$('oriSel').value=String(oriPct());$('oriSel').onchange=e=>{DB.ori=+e.target.value;save();renderList();};
+const updPv=()=>document.querySelectorAll('#pview button').forEach(b=>b.classList.toggle('on',b.dataset.v===(DB.pv||'m')));updPv();
+
+/* ── screens: list ⇄ one loan (#id, so the back gesture returns to the list) ── */
+/* ── 横画面：期間のバー ── */
+/* 月ごとの残高合計（その月の返済後）：経営分析でBSの時点の残高と比べる。実行前の融資は入らない */
+function balsOf(ok){if(!ok.length)return [];const mk=d=>d.getFullYear()*12+d.getMonth();
+  const k0=Math.min(...ok.map(({s})=>mk(s.d0))),k1=Math.max(...ok.map(({s})=>s.rows[s.rows.length-1].nm)),out=[];
+  for(let k=Math.max(k0,k1-599);k<=k1;k++)out.push([k,Math.round(ok.reduce((a,{s})=>{if(mk(s.d0)>k)return a;let b=s.P;for(const r of s.rows){if(r.nm<=k)b=r.bal;else break;}return a+b;},0))]);
+  return out;}
+/* ── 融資の分析：残高の推移（金融機関ごとの積み上げ）・金利と残高・年ごとの返済額 ── */
+const BCOL=['#1a7fe8','#f08a24','#1f9d55','#8b5cf6','#e8334a','#0e9e8a','#d6338a','#94a3b8','#b45309','#475569'];
+function renderAna(st,today,BG){
+  const ok=st.filter(x=>x.s&&dayOf(x.s.last.date)>today),card=$('anaCard');
+  if(!ok.length){card.hidden=true;return;}card.hidden=false;
+  const mk=d=>d.getFullYear()*12+d.getMonth(),k0=mk(today),k1=Math.max(...ok.map(({s})=>s.rows[s.rows.length-1].nm));
+  const yl=k=>`${Math.floor(k/12)}/${k%12+1}`;
+  // その月の返済後の残高（借入前は借入額、完済後は0）
+  const balAt=(s,k)=>{let b=s.P;for(const r of s.rows){if(r.nm<=k)b=r.bal;else break;}return k>=s.rows[s.rows.length-1].nm?0:b;};
+  // ① 残高の推移：金融機関ごとに積み上げ
+  const gs=BG.filter(g=>g.items.length).map((g,i)=>({g,c:BCOL[i%BCOL.length]}));
+  const ks=[];for(let k=k0;k<=k1+1;k++)ks.push(k);
+  const ser=gs.map(({g})=>ks.map(k=>g.items.reduce((a,{s})=>a+balAt(s,k),0)));
+  const tot=ks.map((_,i)=>ser.reduce((a,v)=>a+v[i],0)),mx=Math.max(...tot,1);
+  {const W=320,H=170,L=40,Rm=8,T=8,B=20,X=i=>L+i/(ks.length-1||1)*(W-L-Rm),Y=v=>T+(1-v/mx)*(H-T-B);
+    let acc=ks.map(()=>0);const areas=ser.map((v,j)=>{const lo=acc.slice(),hi=acc.map((a,i)=>a+v[i]);acc=hi;
+      const top=hi.map((y,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(y).toFixed(1)}`).join(''),bot=lo.map((y,i)=>`L${X(i).toFixed(1)} ${Y(y).toFixed(1)}`).reverse().join('');
+      return `<path d="${top}${bot}Z" fill="${gs[j].c}" opacity=".8"/>`;}).join('');
+    const yrs=Math.max(1,Math.ceil(ks.length/12/6)),xt=[];for(let i=0;i<ks.length;i++){const k=ks[i];if(i===0||(k%12===0&&(Math.floor(k/12)-Math.floor(k0/12))%yrs===0&&i>8))xt.push(i);}
+    const hf=tot.findIndex(v=>v<=tot[0]/2);
+    const ay=[0,mx/2,mx].map(v=>`<path d="M${L} ${Y(v).toFixed(1)}H${W-Rm}" stroke="#eef1f6"/><text x="${L-4}" y="${(Y(v)+3).toFixed(1)}" font-size="9" fill="#7a90a8" text-anchor="end">${v?man(v).replace('万円','万'):'0'}</text>`).join('');
+    $('anaBal').innerHTML=`<svg class="ana-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="残高の推移">${ay}${areas}
+      ${hf>0?`<path d="M${X(hf).toFixed(1)} ${T}V${H-B}" stroke="#1a2333" stroke-dasharray="3 3"/><text x="${(X(hf)+3).toFixed(1)}" y="${T+9}" font-size="9" fill="#1a2333">半分 ${yl(ks[hf])}</text>`:''}
+      ${xt.map(i=>`<text x="${X(i).toFixed(1)}" y="${H-6}" font-size="9" fill="#7a90a8" text-anchor="${i===0?'start':X(i)>W-24?'end':'middle'}">${i===0?'今':Math.floor(ks[i]/12)}</text>`).join('')}</svg>
+      <div class="ana-lg">${gs.map(({g,c})=>`<span><i style="background:${c}"></i>${esc(bankName(g.b))} ${man(g.bal)}</span>`).join('')}</div>
+      <div class="hint" style="margin:2px 0 0">今の残高 ${man(tot[0])}${hf>0?`。${yl(ks[hf])}ごろに半分（${man(tot[0]/2)}）まで減ります`:''}。新しい借入は入っていません。</div>`;}
+  // ② 金利と残高：金利の高い順に並べ、残高で加重した平均金利と比べる
+  {const rt=({L,s})=>s.next&&isFinite(s.next.rate)?s.next.rate:num(L.rate);
+    const it=ok.map(x=>({...x,r:rt(x),b:x.s.started?x.s.bal:x.s.P})).filter(x=>isFinite(x.r)).sort((a,b)=>b.r-a.r);
+    const sb=it.reduce((a,x)=>a+x.b,0),avg=sb>0?it.reduce((a,x)=>a+x.b*x.r,0)/sb:NaN,rmx=Math.max(...it.map(x=>x.r),0.01),bmx=Math.max(...it.map(x=>x.b),1);
+    $('anaRate').innerHTML=`<div class="ana-rt">${it.map(x=>`<div class="r"><span class="n">${esc(bankName(bankOf(x.L))||'未選択')}<small>${fmtAmt(num(x.L.amt))}万円</small></span>
+        <div><div class="b"><div class="rb${x.r>avg+1e-9?' hi':''}" style="width:${(x.r/rmx*100).toFixed(1)}%"></div><div class="avg" style="left:${(avg/rmx*100).toFixed(1)}%"></div></div>
+        <span class="v">残高 ${man(x.b)}・年利息 約${man(x.b*x.r/100)}</span></div>
+        <b class="${x.r>avg+1e-9?'hi':''}">${x.r}%</b></div>`).join('')}</div>
+      <div class="hint" style="margin:4px 0 0">平均金利（残高で加重）<b>${isFinite(avg)?avg.toFixed(3)+'%':'–'}</b>（縦線）。オレンジは平均より高い融資です。年利息は今の残高×金利の目安で、残高が減ると少なくなります。借り換えや繰上返済を考えるときは、金利が高く残高の大きい融資から検討します。</div>`;}
+  // ④ 年ごとの返済額：元本と利息の積み上げ
+  {const Y=new Map();ok.forEach(({s})=>s.rows.forEach(r=>{if(dayOf(r.date)<=today)return;const y=Math.floor(r.nm/12),g=Y.get(y)||{p:0,i:0};g.p+=r.pr;g.i+=r.it;Y.set(y,g);}));
+    const ys=[...Y.keys()].sort((a,b)=>a-b);if(!ys.length){$('anaYear').innerHTML='';return;}
+    const W=320,H=170,L=40,Rm=6,T=14,B=20,n=ys.length,bw=(W-L-Rm)/n,ymx=Math.max(...ys.map(y=>Y.get(y).p+Y.get(y).i),1),Yv=v=>T+(1-v/ymx)*(H-T-B);
+    const step=Math.ceil(n/8);
+    const bars=ys.map((y,i)=>{const g=Y.get(y),x=L+i*bw+bw*0.15,w=bw*0.7,hp=(H-T-B)*g.p/ymx,hi=(H-T-B)*g.i/ymx;
+      return `<rect x="${x.toFixed(1)}" y="${(H-B-hp).toFixed(1)}" width="${w.toFixed(1)}" height="${hp.toFixed(1)}" fill="var(--prin)" opacity=".8"/>`+
+        `<rect x="${x.toFixed(1)}" y="${(H-B-hp-hi).toFixed(1)}" width="${w.toFixed(1)}" height="${hi.toFixed(1)}" fill="var(--int)"/>`+
+        (i%step===0?`<text x="${(x+w/2).toFixed(1)}" y="${H-6}" font-size="9" fill="#7a90a8" text-anchor="middle">${String(y).slice(2)}年</text>`:'')+
+        (n<=8?`<text x="${(x+w/2).toFixed(1)}" y="${(H-B-hp-hi-3).toFixed(1)}" font-size="8.5" fill="#1a2333" text-anchor="middle">${Math.round((g.p+g.i)/1e4).toLocaleString('ja-JP')}</text>`:'');}).join('');
+    const ay=[0,ymx/2,ymx].map(v=>`<path d="M${L} ${Yv(v).toFixed(1)}H${W-Rm}" stroke="#eef1f6"/><text x="${L-4}" y="${(Yv(v)+3).toFixed(1)}" font-size="9" fill="#7a90a8" text-anchor="end">${v?man(v).replace('万円','万'):'0'}</text>`).join('');
+    const y0=ys[0],g0=Y.get(y0),totI=ys.reduce((a,y)=>a+Y.get(y).i,0),big=ys.reduce((a,y)=>Y.get(y).p+Y.get(y).i>Y.get(a).p+Y.get(a).i?y:a,ys[0]);
+    $('anaYear').innerHTML=`<svg class="ana-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="年ごとの返済額">${ay}${bars}</svg>
+      <div class="ana-lg"><span><i style="background:var(--prin)"></i>元本</span><span><i style="background:var(--int)"></i>利息</span>${n<=8?'<span>棒の上は合計（万円）</span>':''}</div>
+      <div class="hint" style="margin:2px 0 0">返済が一番多いのは ${big}年（${man(Y.get(big).p+Y.get(big).i)}、うち利息 ${man(Y.get(big).i)}）。${y0}年は今日より後の分だけです。これから払う利息の合計は ${man(totI)}。</div>`;}
+}
+function renderGantt(st,today,BG){const G=$('gantt'),ok=st.filter(x=>x.s&&dayOf(x.s.last.date)>today);   // 完済した融資は出さない
+  if(!ok.length){G.innerHTML='';return;}
+  // 過去は出さず、今年から完済予定まで
+  const T=today.getTime(),t0=T,t1=Math.max(...ok.map(({s})=>s.last.date.getTime()),today.getTime());
+  const y0=today.getMonth()?today.getFullYear()+1:today.getFullYear(),y1=new Date(t1).getFullYear()+1,a=new Date(today.getFullYear(),today.getMonth(),1).getTime(),z=new Date(y1,0,1).getTime();
+  const X=t=>((t-a)/(z-a)*100).toFixed(3)+'%',step=Math.max(1,Math.ceil((y1-y0)/10));
+  const yrs=[];for(let y=y0;y<=y1;y+=step)yrs.push(y);
+  const grid=yrs.map(y=>`<div class="gt-grid" style="left:${X(new Date(y,0,1).getTime())}"></div>`).join(''),tX=X(today.getTime());
+  let lastB=null;
+  const bankRow=L=>{const b=bankOf(L);if(!b||b===lastB)return '';lastB=b;const g=BG.find(x=>x.b===b);if(!g)return '';const o=g.ori;
+    return `<div class="gt-row gt-bank"><div class="gt-lb"><div class="gt-nm">${esc(bankName(b))}</div><div class="gt-sub">${g.items.length?`返済 ${(g.rep*100).toFixed(0)}% ・ 残高 <b>${man(g.bal)}</b>`:'すべて完済'}</div></div>
+      <div class="gt-tr">${grid}<div class="gt-bar gt-bbar" style="left:${X(Math.max(T,g.d0))};width:calc(${X(g.d1)} - ${X(Math.max(T,g.d0))})"></div>
+      ${o?`<div class="gt-ori" style="left:${X(Math.max(T,o.date.getTime()))}" title="折り返しの目安 ${ym(o.date)}"></div><span class="gt-orit${o.past?' now':''}" style="left:calc(${X(Math.max(T,o.date.getTime()))} + 8px)">${o.past?'折り返し相談時期':'折り返し '+ym(o.date)+'ごろ'}</span>`:''}<div class="gt-today" style="left:${tX}"></div></div></div>`;};
+  const rows=ok.map(({L,s})=>bankRow(L)+(()=>{const d0=Math.max(T,s.d0.getTime()),d1=s.last.date.getTime(),col=KCOL[L.kind||''];
+    const bal=s.started?s.bal:s.P;
+    return `<button class="gt-row" type="button" data-id="${L.lid}"><div class="gt-lb"><div class="gt-nm">${bankOf(L)?'借入 '+fmtAmt(num(L.amt))+'万円':esc(loanTitle(L))}</div><div class="gt-sub">残高 <b>${man(bal)}</b> ・ ${L.kind?KSHORT[L.kind]+' ・ ':''}${num(L.rate)}%</div></div>
+      <div class="gt-tr">${grid}<div class="gt-bar" style="left:${X(d0)};width:calc(${X(d1)} - ${X(d0)});background:${col}"></div>
+<span class="gt-end" style="left:calc(${X(d1)} + 4px)">${ym(s.last.date)}</span><div class="gt-today" style="left:${tX}"></div></div></button>`;})()).join('');
+  // 毎月の返済額（元本＋利息）：融資が終わるたびに下がる
+  const mk=d=>d.getFullYear()*12+d.getMonth(),M=new Map();
+  // 月は「何月分の返済か」で数える（土日で翌月にずれた返済日でも、その月の分に入れる）
+  ok.forEach(({s})=>s.rows.forEach(r=>{if(dayOf(r.date)<=today)return;const k=r.nm,g=M.get(k)||{pr:0,it:0};g.pr+=r.pr;g.it+=r.it;M.set(k,g);}));
+  let payRow='';
+  if(M.size){const ks=[...M.keys()].sort((a,b)=>a-b),m0=ks[0],m1=ks[ks.length-1],mS=k=>new Date(Math.floor(k/12),k%12,1).getTime();
+    const tot=k=>{const g=M.get(k);return g?g.pr+g.it:0;},mx=Math.max(...ks.map(tot))||1,px=k=>((mS(k)-a)/(z-a)*1000);
+    const bars=ks.map(k=>{const g=M.get(k),x=px(k),w=Math.max(0.5,px(k+1)-x-0.4),hp=g.pr/mx*100,hi=g.it/mx*100;
+      return `<rect x="${x.toFixed(2)}" y="${(100-hp).toFixed(2)}" width="${w.toFixed(2)}" height="${hp.toFixed(2)}" fill="var(--prin)" opacity=".75"/><rect x="${x.toFixed(2)}" y="${(100-hp-hi).toFixed(2)}" width="${w.toFixed(2)}" height="${hi.toFixed(2)}" fill="var(--int)" opacity=".85"/>`;}).join('');
+    // 金額を出す月：最初の月と、融資が終わった次の月
+    const ends=[...new Set(ok.map(({s})=>s.rows[s.rows.length-1].nm+1))].filter(k=>k>m0&&k<=m1).sort((a,b)=>a-b);
+    const pts=[m0,...ends];
+    const sum12=k=>{let p=0,i=0;for(let j=k;j<k+12;j++){const g=M.get(j);if(g){p+=g.pr;i+=g.it;}}return {p,i};};
+    const lane=[];let nl=1;
+    const lab=pts.map((k,n)=>{const kk=ks.find(x=>x>=k&&tot(x)>0);if(kk==null)return '';const g=M.get(kk),d=new Date(Math.floor(kk/12),kk%12,1);
+      const fx=(mS(kk)-a)/(z-a);let li=lane.findIndex(v=>fx-v>0.2);if(li<0){li=lane.length;}lane[li]=fx;nl=Math.max(nl,li+1);
+      return `<div class="gt-plb" style="left:${X(mS(kk))};top:${li*30}px"><b>${n?ym(d)+'〜':'今'} 月${man(g.pr+g.it)}</b><span>うち利息 ${man(g.it)}</span></div>`;}).join('');
+    const totP=ks.reduce((a,k)=>a+M.get(k).pr,0),totI=ks.reduce((a,k)=>a+M.get(k).it,0);
+    payRow=`<div class="gt-row gt-pay"><div class="gt-lb"><div class="gt-nm">毎月の返済額</div><div class="gt-sub">今後の合計 <b>${man(totP+totI)}</b></div><div class="gt-sub">うち利息 ${man(totI)}</div><div class="gt-sub">最大 月${man(mx)}</div></div>
+      <div class="gt-tr"><div class="gt-plbs" style="height:${nl*30}px">${lab}</div><svg class="gt-svg" viewBox="0 0 1000 100" preserveAspectRatio="none">${bars}</svg>${grid}<div class="gt-today" style="left:${tX}"></div></div></div>`;}
+  const kinds=[...new Set(ok.map(({L})=>L.kind||''))];
+  G.innerHTML=`<h2>これからの返済期間（今日〜完済予定）</h2>
+    <div class="gt-axis"><div class="gt-lb">金融機関・借入額</div><div class="gt-tr">${yrs.map(y=>`<span style="left:${X(new Date(y,0,1).getTime())}">${y}</span>`).join('')}</div></div>${rows}${payRow}
+    <div class="gt-lg">${kinds.map(k=>`<span><i style="background:${KCOL[k]}"></i>${k?KSHORT[k]:'種類未設定'}</span>`).join('')}<span><i style="background:var(--red);width:2px"></i>今日（${ymd(today)}）</span>${payRow?'<span><i style="background:var(--prin);opacity:.75"></i>毎月の元本</span><span><i style="background:var(--int)"></i>毎月の利息</span>':''}${oriPct()?`<span><span class="gt-ori-lg"></span>折り返しの目安（金融機関ごとの${oriTxt(oriPct())}）</span>`:''}</div>`;
+  G.querySelectorAll('.gt-row').forEach(b=>b.onclick=()=>openLoan(b.dataset.id));}
+
+/* ── 金融機関の登録（一覧画面） ── */
+function renderBanks(){const used=bid=>DB.loans.filter(l=>l.bid===bid).length;
+  $('banks').innerHTML=DB.banks.length?'<div class="bk-head"><span>金融機関名</span><span class="br">支店</span><i></i></div>'+DB.banks.map(b=>`<div class="bk-row" data-b="${b.bid}"><input data-f="name" type="text" value="${esc(b.name)}" placeholder="〇〇銀行"><input class="br" data-f="branch" type="text" value="${esc(b.branch)}" placeholder="△△支店"><button class="x up" type="button" aria-label="上へ" ${DB.banks[0]===b?'disabled':''}>↑</button><button class="x del" type="button" aria-label="削除" ${used(b.bid)?'disabled':''}>×</button></div>`).join(''):'';
+  $('bankHint').textContent=DB.banks.length?'融資で使っている金融機関は削除できません。名前を直すと、その金融機関の融資すべてに反映されます。':'まず融資を借りている金融機関（銀行・信用金庫・公庫など）と支店を登録してください。融資の追加・編集では、ここから選びます。';
+  document.querySelectorAll('#banks .bk-row').forEach(r=>{const b=DB.banks.find(x=>x.bid===r.dataset.b);
+    r.querySelectorAll('input').forEach(i=>{i.addEventListener('input',()=>{b[i.dataset.f]=i.value.trim();save();});});
+    r.querySelector('.up').onclick=()=>{const k=DB.banks.indexOf(b);if(k>0){DB.banks.splice(k,1);DB.banks.splice(k-1,0,b);save();renderBanks();}};
+    r.querySelector('.del').onclick=()=>{if(used(b.bid))return;if(!confirm(`「${bankName(b)||'この金融機関'}」を削除しますか？`))return;DB.banks=DB.banks.filter(x=>x!==b);save();renderBanks();};});}
+$('addBank').onclick=()=>{DB.banks.push({bid:newBid(),name:'',branch:''});save();renderBanks();const r=[...document.querySelectorAll('#banks .bk-row')].pop();if(r)r.querySelector('input').focus();};
+const setTitle=()=>{$('hdrTitle').textContent=bankName(bankOf(S))||'金融機関未選択';};
+function openLoan(id){location.hash=id;}
+function route(){const id=location.hash.slice(1),L=DB.loans.find(l=>l.lid===id),bk=id==='banks';
+  const det=!!L,sub=det||bk;$('vList').hidden=sub;$('vDetail').hidden=!det;$('vBanks').hidden=!bk;$('upBtn').hidden=!sub;$('addBtn').hidden=sub;$('bankBtn').hidden=sub;
+  const hb=document.querySelector('.hdr-back');if(hb)hb.style.visibility=sub?'hidden':'';if(hb)hb.style.width=sub?'0':'';
+  if(det){S=L;initDates(S);S.v=S.v||'m';FILL.forEach(fn=>fn());setTitle();calc();}
+  else if(bk){S={...DEF};$('hdrTitle').textContent='金融機関';renderBanks();}
+  else{S={...DEF};$('hdrTitle').textContent='融資一覧';renderList();}
+  scrollTo(0,0);}
+$('upBtn').onclick=()=>{if(history.length>1&&/^#./.test(location.hash))history.back();else location.hash='';};
+const addLoan=()=>{
+  if(!DB.banks.some(b=>b.name)){alert('先に「金融機関」を登録してください。');location.hash='banks';if(!DB.banks.length)setTimeout(()=>$('addBank').click(),0);return;}
+  const named=DB.banks.filter(b=>b.name),L={...DEF,lid:newId(),bid:named.length===1?named[0].bid:''};initDates(L);DB.loans.push(L);save();openLoan(L.lid);};
+$('addBtn').onclick=addLoan;$('bankBtn').onclick=()=>{location.hash='banks';};
+$('delBtn').onclick=()=>{if(!confirm(`「${loanTitle(S)}」を削除しますか？`))return;DB.loans=DB.loans.filter(l=>l.lid!==S.lid);save();location.hash='';};
+window.addEventListener('hashchange',route);
+// today moves on: refresh the list when the app comes back
+// 次回の返済の行は1行に収める（入りきらないときだけ文字を小さく）
+function fitNext(){document.querySelectorAll('.nextpay').forEach(n=>{n.style.fontSize='';const cs=getComputedStyle(n),avail=n.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  const need=[...n.children].reduce((a,c)=>a+c.getBoundingClientRect().width,0)+parseFloat(cs.columnGap||8)*(n.children.length-1);
+  if(avail>0&&need>avail)n.style.fontSize=Math.max(9.5,12*avail/need*0.97).toFixed(2)+'px';});}
+addEventListener('resize',()=>{if(!$('vList').hidden)fitNext();});
+if(document.fonts){document.fonts.ready.then(fitNext);document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',fitNext);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('vList').hidden)renderList();});
+save();route();
+// 入力欄をタップしたら、入っている値を全選択（そのまま打てば置き換わる）。iPhoneはフォーカス直後のタップでカーソルを置き直すので、少し遅らせて選択する
+{let sel=null;
+  const pick=t=>{try{t.setSelectionRange(0,t.value.length);}catch(e){try{t.select();}catch(_){}}};
+  document.addEventListener('focusin',e=>{const t=e.target;if(!(t instanceof HTMLInputElement)||/^(checkbox|radio|file|range|button|submit|color|month|date)$/.test(t.type)||!t.value)return;
+    sel=t;pick(t);setTimeout(()=>{if(document.activeElement===t)pick(t);},60);});
+  // フォーカスした最初のタップ（mouseup）で選択が外れないようにする
+  document.addEventListener('mouseup',e=>{if(sel&&e.target===sel){e.preventDefault();sel=null;}},true);
+  document.addEventListener('focusout',()=>{sel=null;});}
+</script>
+</body>
+</html>

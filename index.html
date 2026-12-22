@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1a7fe8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';">
+<link rel="apple-touch-icon" href="icon.png?v=15">
+<title>ポータル</title>
+<script>/* hide the page until its web fonts are in, so nothing jumps when they replace the fallback font (at most 0.7 s) */
+(function(){var h=document.documentElement;h.classList.add('fw');var st=document.createElement('style');st.textContent='html.fw body{opacity:0}';document.head.appendChild(st);
+var show=function(){requestAnimationFrame(function(){h.classList.remove('fw');});};
+document.addEventListener('DOMContentLoaded',function(){void document.body.offsetHeight;
+  if(!document.fonts||!document.fonts.ready){show();return;}
+  // also fetch the font pieces for text on tabs not shown yet, so switching tabs does not jump either
+  var all=document.fonts.load?document.fonts.load('1em "Noto Sans JP"',document.body.textContent.replace(/\s+/g,'')).catch(function(){}):null;
+  Promise.race([Promise.all([document.fonts.ready,all]),new Promise(function(r){setTimeout(r,700);})]).then(show,show);});})();</script>
+<script>
+// share links made before the portal existed pointed here (/#d=...) → hand them to the 工程表 page (shiori/)
+if(/^#d=/.test(location.hash))location.replace('shiori/'+location.hash);
+</script>
+<script>/* 横画面でダイナミックアイランドがある側：iPhoneを左に倒すと左、右に倒すと右。ある側だけ余白をとる
+   向きは screen.orientation（landscape-primary / 角度90 ＝ 左に倒した）、なければ window.orientation（90 / -90）で見る */
+(function(){var d=document.documentElement;function u(){var s=window.screen&&screen.orientation,o=null;
+  if(s&&typeof s.type==='string'&&/^landscape/.test(s.type))o=s.type==='landscape-primary'?'l':'r';
+  else if(s&&typeof s.type==='string')o='';
+  else if(typeof window.orientation==='number')o=window.orientation===90?'l':window.orientation===-90?'r':'';
+  d.classList.toggle('isl-l',o==='l');d.classList.toggle('isl-r',o==='r');}
+u();addEventListener('orientationchange',u);addEventListener('resize',u);try{screen.orientation.addEventListener('change',u);}catch(e){}})();</script>
+<style>
+:root{--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right);}   /* 画面の欠け（左・右） */
+html.isl-l{--sar:0px;}html.isl-r{--sal:0px;}   /* アイランドのない側は欠けがないので使う */
+
+@import url('fonts/fonts.css');
+:root{
+  --bg:#f5f7fa;--s1:#ffffff;--border:#dde2ec;--border2:#c8d0de;
+  --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;
+  --accent:#1a7fe8;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{min-height:100%;}
+html{background:var(--bg);}
+html,body{overflow-x:hidden;max-width:100%;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;}
+.hdr{position:relative;padding:calc(8px + env(safe-area-inset-top)) 16px 12px;background:var(--accent);color:#fff;
+  box-shadow:0 2px 8px rgba(26,35,51,.15);}
+.hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:22px;font-weight:800;letter-spacing:1px;
+  font-synthesis:none;-webkit-font-smoothing:antialiased;line-height:1.3;}
+main{padding:16px 14px calc(30px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;}
+.apps{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;}
+.app{min-width:0;}
+.app{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;background:var(--s1);
+  border:1px solid var(--border);box-shadow:0 1px 4px rgba(26,35,51,.06);color:inherit;text-decoration:none;
+  transition:transform .12s,border-color .12s;}
+.app:active,.app.go{transform:scale(.97);border-color:var(--accent);}
+.app.go{background:#eef5fe;}
+.app.go .app-ico{position:relative;}
+.app.go .app-ico::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.55) center/22px 22px no-repeat;}
+.app.go .app-ico::before{content:'';position:absolute;z-index:1;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border:2.5px solid var(--accent);border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.app-ico{flex-shrink:0;width:52px;height:52px;border-radius:14px;overflow:hidden;box-shadow:0 1px 4px rgba(26,35,51,.15);}
+.app-ico img{width:100%;height:100%;display:block;}
+.app-body{flex:1;min-width:0;}
+.app-name{font-size:16px;font-weight:700;}
+.alb{display:inline-block;margin-left:8px;font-size:11px;font-weight:700;color:#fff;background:#e8334a;border-radius:9px;padding:1px 8px;vertical-align:2px;}
+.alb.c{background:#f08a24;}
+.alb[hidden]{display:none;}
+.app-sub{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.shr{flex-shrink:0;width:40px;height:40px;margin:-6px -6px -6px 0;border:none;border-radius:10px;background:transparent;color:var(--accent);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.shr:active{background:#e6f0fc;}
+.shr svg{width:21px;height:21px;display:block;}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(26,35,51,.9);color:#fff;
+  font-size:13px;padding:9px 16px;border-radius:20px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:calc(100vw - 32px);width:max-content;text-align:center;}
+.toast.show{opacity:1;}
+.bkr{margin-bottom:14px;padding:12px 14px;border-radius:14px;background:#fff8e1;border:1px solid #e8c25a;color:#4a3a00;font-size:13px;line-height:1.6;}
+.bkr[hidden]{display:none;}
+.bkr-t{font-weight:700;font-size:14px;}
+.bkr-b{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;}
+.bkr-b button{font:inherit;font-weight:700;border:none;border-radius:9px;padding:8px 12px;background:var(--accent);color:#fff;cursor:pointer;}
+.bkr-b button.no{background:#fff;color:#4a3a00;border:1px solid #d9c27a;}
+.bk{margin-top:22px;padding:14px;border-radius:14px;background:var(--s1);border:1px solid var(--border);}
+.bk-h{font-size:14px;font-weight:700;margin-bottom:10px;}
+.bk-row{display:flex;gap:10px;}
+.bk-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:44px;border-radius:10px;border:1px solid var(--accent);
+  background:var(--accent);color:#fff;font:700 14px 'Noto Sans JP',sans-serif;cursor:pointer;}
+.bk-btn.sub{background:#fff;color:var(--accent);}
+.bk-btn:active{opacity:.75;}
+.bk-btn svg{width:18px;height:18px;}
+.pw{position:fixed;inset:0;z-index:50;background:rgba(26,35,51,.45);display:flex;align-items:center;justify-content:center;padding:20px;}
+.pw[hidden]{display:none;}
+.pw-box{width:100%;max-width:340px;background:#fff;border-radius:16px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.2);}
+.pw-t{font-size:16px;font-weight:700;margin-bottom:6px;}
+.pw-m{font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:12px;}
+.pw input{width:100%;height:44px;border:1px solid var(--border2);border-radius:10px;padding:0 12px;font-size:16px;margin-bottom:8px;background:#f5f7fa;}
+.pw:not([data-mode=save]) .pw-c{display:none;}
+.pw-e{min-height:18px;font-size:12px;color:#dc2626;}
+.pw-b{display:flex;gap:10px;margin-top:6px;}
+.pw-b button{flex:1;height:44px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:700 14px 'Noto Sans JP',sans-serif;cursor:pointer;}
+.pw-b .pw-no{background:#fff;color:var(--accent);}
+.bk-hint{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:10px;}
+/* 横画面：ダイナミックアイランド側・反対側の欠けを避ける（縦画面では0なので今までどおり） */
+.hdr{padding-left:max(16px,var(--sal));padding-right:max(16px,var(--sar));}
+main{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
+
+/* 上に引っぱったとき、見出しの上に白いすき間が出ないように：引っぱれないようにし、見出しの色を上へ延ばしておく */
+html,body{overscroll-behavior-y:none;}
+.hdr::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:100vh;background:inherit;pointer-events:none;}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div class="hdr-title">ポータル</div>
+</div>
+<main>
+  <div class="bkr" id="bkRemind" hidden><div class="bkr-t" id="bkRemT"></div><div class="bkr-m">iPhoneの故障・機種変更・アイコンの削除でデータが消えないように、ときどき「まとめて保存」でファイルに保存しておきましょう。</div><div class="bkr-b"><button type="button" id="bkRemGo">今すぐ保存</button><button type="button" id="bkRemNo" class="no">あとで（1週間）</button></div></div>
+  <div class="apps">
+    <a class="app wide" href="shiori/">
+      <div class="app-ico"><img src="shiori/icon.png?v=12" alt=""></div>
+      <div class="app-body">
+        <div class="app-name">工程表</div>
+        <div class="app-sub" id="tripTitle">予定をタイムラインで管理</div>
+      </div>
+      <button class="shr" type="button" aria-label="アドレスを共有"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
+    </a>
+    <a class="app wide" href="travel/">
+      <div class="app-ico"><img src="travel/icon.png?v=1" alt=""></div>
+      <div class="app-body">
+        <div class="app-name">出張費用</div>
+        <div class="app-sub" id="travelSub">出張で使った費用・日当を記録</div>
+      </div>
+      <button class="shr" type="button" aria-label="アドレスを共有"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
+    </a>
+    <a class="app wide" href="cad/">
+      <div class="app-ico"><img src="cad/icon.png?v=14" alt=""></div>
+      <div class="app-body">
+        <div class="app-name">2D CAD</div>
+        <div class="app-sub">作図・寸法・DXF</div>
+      </div>
+      <button class="shr" type="button" aria-label="アドレスを共有"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
+    </a>
+    <a class="app wide" href="est/?t=die">
+      <div class="app-ico"><img src="est/die.png?v=1" alt=""></div>
+      <div class="app-body">
+        <div class="app-name">金型見積り</div>
+        <div class="app-sub">工程数・工数から金型代を算出</div>
+      </div>
+      <button class="shr" type="button" aria-label="アドレスを共有"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
+    </a>
+    <a class="app wide" href="est/?t=est">
+      <div class="app-ico"><img src="est/icon.png?v=12" alt=""></div>
+      <div class="app-body">
+        <div class="app-name">部品見積り</div>
+        <div class="app-sub">プレス部品の単価を算出</div>
+      </div>
+      <button class="shr" type="button" aria-label="アドレスを共有"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
+    </a>
+    <a class="app wide" href="fin/">
+      <div class="app-ico"><img src="fin/icon.png?v=12" alt=""></div>
+      <div class="app-body">
+        <div class="app-name">経営分析<span class="alb" id="finAl" hidden></span></div>
+        <div class="app-sub">PL・BSから利益・損益分岐点・安全性を分析</div>
+      </div>
+      <button class="shr" type="button" aria-label="アドレスを共有"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
+    </a>
+    <a class="app wide" href="loan/">
+      <div class="app-ico"><img src="loan/icon.png?v=12" alt=""></div>
+      <div class="app-body">
+        <div class="app-name">融資一覧</div>
+        <div class="app-sub">借入ごとの残高・今後の返済計画</div>
+      </div>
+      <button class="shr" type="button" aria-label="アドレスを共有"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
+    </a>
+    <a class="app wide" href="net/">
+      <div class="app-ico"><img src="net/icon.png?v=1" alt=""></div>
+      <div class="app-body">
+        <div class="app-name">ネットワーク</div>
+        <div class="app-sub">機器・配線・部屋・セグメントの構成図</div>
+      </div>
+      <button class="shr" type="button" aria-label="アドレスを共有"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
+    </a>
+  </div>
+  <section class="bk">
+    <div class="bk-h">データの一括保存</div>
+    <div class="bk-row">
+      <button class="bk-btn" id="bkSave" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 19h14"/></svg>まとめて保存</button>
+      <label class="bk-btn sub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7 9l5-5 5 5"/><path d="M5 19h14"/></svg>ファイルから復元<input type="file" id="bkLoad" accept=".json,application/json" hidden></label>
+    </div>
+    <div class="bk-hint">工程表・出張費用・金型見積り・部品見積り・経営分析・融資一覧・2D CAD・ネットワークのデータを1つのファイルに保存します。パスワードを付けると暗号化して保存します。保存されるのは、このポータルから開いて入力したデータです。アプリを個別にホーム画面に追加して入力したデータは含まれません。</div>
+  </section>
+</main>
+<div class="pw" id="pw" hidden><div class="pw-box" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+  <div class="pw-t" id="pwTitle"></div><div class="pw-m" id="pwMsg"></div>
+  <input type="password" id="pw1" placeholder="パスワード" autocomplete="new-password">
+  <input type="password" id="pw2" class="pw-c" placeholder="もう一度（確認）" autocomplete="new-password">
+  <div class="pw-e" id="pwErr"></div>
+  <div class="pw-b"><button type="button" id="pwNo" class="pw-no">キャンセル</button><button type="button" id="pwOk">保存する</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+// 共有: each app's own address (opened directly, it shows that app only, with no way back to the portal)
+// 経営分析の資金アラート（経営分析を開いたときの判定）
+function finAlert(){const el=document.getElementById('finAl');let o=null;try{o=JSON.parse(localStorage.getItem('fin_alert_v1')||'null');}catch(e){}
+  let w=o?o.w||0:0,c=o?o.c||0:0,t='';
+  // 開いたときに保存した「資金調達の相談時期」「資金不足の見込み月」を今日の日付とくらべ直す（経営分析を開かなくても時期が来たら知らせる）
+  if(o){const d=new Date(),m=d.getFullYear()*12+d.getMonth(),ym=k=>`${Math.floor(k/12)}/${k%12+1}`,ok=v=>Number.isInteger(v);
+    if(ok(o.neg)&&m>=o.neg-2){w=Math.max(w,1);t=m>=o.neg?'⚠ 資金不足の見込み月です':`⚠ ${ym(o.neg)} 資金不足の見込み`;}
+    else if(ok(o.ask)&&m>=o.ask){w=Math.max(w,1);t='⚠ 資金調達の相談時期です';}
+    else if(ok(o.low)&&m>=o.low){c=Math.max(c,1);t='手元資金が目安を下回る時期です';}
+    // 判定が古い（90日以上開いていない）
+    if(!t&&o.at&&Date.now()-o.at>90*864e5&&(w||c||ok(o.ask)))t=(w?'⚠ ':'')+'判定が古いので経営分析を開いて更新';}
+  el.hidden=!(w||c||t);if(w||c||t){el.textContent=t||(w?`⚠ 資金の警告 ${w}`:`資金の注意 ${c}`);el.classList.toggle('c',!w);}}
+finAlert();addEventListener('pageshow',finAlert);document.addEventListener('visibilitychange',()=>{if(!document.hidden)finAlert();});
+// このポータルから開いたアプリは、ポータルと同じ保存場所（ホーム画面に別々に追加したアイコンには、この印がない → 各アプリが警告を出す）
+try{localStorage.setItem('portal_seen','1');}catch(e){}
+// バックアップのおすすめ：データがあって、前回の一括保存から30日以上（または一度も保存していない）
+function bkRemind(){const el=document.getElementById('bkRemind');let at=0,until=0;
+  try{at=+localStorage.getItem('portal_bk_at')||0;until=+localStorage.getItem('portal_bk_snooze')||0;}catch(e){}
+  const has=bkKeys().some(k=>{try{return localStorage.getItem(k)!=null;}catch(e){return false;}}),days=at?Math.floor((Date.now()-at)/864e5):-1;
+  const show=has&&Date.now()>until&&(days<0||days>=30);el.hidden=!show;
+  if(show)document.getElementById('bkRemT').textContent=days<0?'💾 まだ一度も「まとめて保存」をしていません':`💾 前回の「まとめて保存」から${days}日たっています`;}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);}
+function copyText(u){
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(u);
+  const ta=document.createElement('textarea');ta.value=u;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);
+  ta.select();ta.setSelectionRange(0,u.length);const ok=document.execCommand('copy');ta.remove();return ok?Promise.resolve():Promise.reject();
+}
+// タップの反応：iPhoneは touchstart がないと :active が効かない。押したらすぐ「開いています」の表示にする
+document.addEventListener('touchstart',()=>{},{passive:true});
+document.querySelectorAll('.app').forEach(a=>a.addEventListener('click',e=>{if(e.defaultPrevented||e.target.closest('.shr'))return;
+  document.querySelectorAll('.app.go').forEach(x=>x.classList.remove('go'));a.classList.add('go');}));
+addEventListener('pageshow',()=>document.querySelectorAll('.app.go').forEach(x=>x.classList.remove('go')));
+// オフライン用と、2回目からすぐ開くための保存（サービスワーカー）
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
+// a new version of the offline cache took over this page: load the page once more so the new version shows straight away
+if('serviceWorker' in navigator&&navigator.serviceWorker.controller){let done=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(done)return;done=true;location.reload();});}
+document.querySelectorAll('.app').forEach(a=>{
+  const b=a.querySelector('.shr');if(!b)return;
+  b.addEventListener('click',e=>{
+    e.preventDefault();e.stopPropagation();
+    const url=new URL(a.getAttribute('href'),location.href).href,name=a.querySelector('.app-name').textContent;
+    if(navigator.share){navigator.share({title:name,url}).catch(()=>{});return;}
+    copyText(url).then(()=>toast(name+' のアドレスをコピーしました'),()=>prompt('アドレス',url));
+  });
+});
+// show the trip title saved by 工程表 (shiori/) (same site → same storage)
+function showTrip(){
+  let data=null;
+  try{data=JSON.parse(localStorage.getItem('trip_timeline_v1')||'null');}catch(e){}
+  const el=document.getElementById('tripTitle');
+  el.textContent=data&&data.title?data.title:'予定をタイムラインで管理';
+}
+showTrip();
+// 出張費用: 今年の合計（費用＋日当・宿泊手当）
+function showTravel(){let D=null;try{D=JSON.parse(localStorage.getItem('travel_cost_v1')||'null');}catch(e){}
+  const el=document.getElementById('travelSub'),y=String(new Date().getFullYear());let t=0,n=0;
+  const num=v=>{const x=+String(v==null?'':v).replace(/[^\d.\-]/g,'');return isFinite(x)?x:0;};
+  if(D&&Array.isArray(D.trips))D.trips.forEach(r=>{if(!String(r.d0||'').startsWith(y))return;n++;
+    const a=new Date(r.d0),b=new Date(r.d1||r.d0),d=isNaN(a)||isNaN(b)||b<a?1:Math.round((b-a)/864e5)+1;
+    t+=(r.items||[]).reduce((s,i)=>s+num(i.amt),0)+num(r.per)*d+num(r.lod)*(d-1);});
+  el.textContent=n?`今年 ${n}件・${Math.round(t).toLocaleString('ja-JP')}円`:'出張で使った費用・日当を記録';}
+showTravel();addEventListener('pageshow',showTravel);
+// 一括保存: every app's storage goes into one JSON file (2D CAD: the open drawing, the drawing list, each drawing cad_doc_*)
+const BK=[['trip_timeline_v1','工程表'],['trip_bg_v1','工程表（背景）'],['est_calc_v1','金型見積り・部品見積り'],['fin_v1','経営分析'],['loan_list_v1','融資一覧'],['travel_cost_v1','出張費用'],['loan_sim_v1','融資（旧データ）'],
+  ['cad_v1','2D CAD'],['cad_docs_v1','2D CAD（図面の一覧）'],['net_v1','ネットワーク']];
+const DOCRE=/^cad_doc_[0-9a-z]{1,40}$/;   // 2D CAD の図面1枚ずつ
+const bkName=k=>{const e=BK.find(([x])=>x===k);return e?e[1]:DOCRE.test(k)?'2D CAD（図面）':'';};
+const bkKeys=()=>{let ks=BK.map(([k])=>k);try{ks=ks.concat(Object.keys(localStorage).filter(k=>DOCRE.test(k)));}catch(e){}return ks;};
+const pad=n=>String(n).padStart(2,'0');
+/* 暗号化: AES-256-GCM, key from the password by PBKDF2-SHA256 (Web Crypto, nothing leaves the device) */
+const ITER=600000,enc=new TextEncoder(),dec=new TextDecoder();
+const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s);};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function keyOf(pw,salt,iter){const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function lock(bytes,pw,z){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyOf(pw,salt,ITER),bytes);
+  const e={alg:'AES-256-GCM',kdf:'PBKDF2-SHA256',iter:ITER,salt:b64(salt),iv:b64(iv),ct:b64(ct)};if(z)e.z='gzip';return e;}
+/* 圧縮: gzip（ブラウザの CompressionStream）。戻すときは大きすぎるもの（壊れた・細工したファイル）を途中で止める */
+const GZMAX=200*1024*1024;
+async function gzip(bytes){if(!window.CompressionStream)return null;
+  try{return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());}catch(e){return null;}}
+async function gunzip(bytes){if(!window.DecompressionStream)throw new Error('nogz');
+  const r=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(),parts=[];let n=0;
+  for(;;){const {done,value}=await r.read();if(done)break;n+=value.length;if(n>GZMAX){r.cancel();throw new Error('big');}parts.push(value);}
+  const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length;}return out;}
+// ファイルの中の値は信用しない：回数が極端（固まる・弱すぎる）なものや、形の違うものは開かない
+const encOk=e=>!!e&&typeof e==='object'&&Number.isInteger(e.iter)&&e.iter>=100000&&e.iter<=5000000&&[e.salt,e.iv,e.ct].every(v=>typeof v==='string'&&/^[A-Za-z0-9+/=]+$/.test(v));
+async function unlock(e,pw){if(!encOk(e))throw new Error('bad');
+  return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(e.iv)},await keyOf(pw,unb64(e.salt),e.iter),unb64(e.ct)));}
+/* password sheet: mode 'save' (with confirmation, blank = no encryption) or 'load' */
+const M=document.getElementById('pw'),P1=document.getElementById('pw1'),P2=document.getElementById('pw2'),PE=document.getElementById('pwErr'),PO=document.getElementById('pwOk');
+let pwDone=null;
+function askPw(mode,title,msg){M.dataset.mode=mode;document.getElementById('pwTitle').textContent=title;document.getElementById('pwMsg').textContent=msg;
+  P1.value=P2.value='';PE.textContent='';P1.placeholder=mode==='save'?'パスワード（8文字以上）':'パスワード';PO.disabled=false;PO.textContent=mode==='save'?'保存する':'復元する';M.hidden=false;setTimeout(()=>P1.focus(),50);
+  return new Promise(r=>{pwDone=r;});}
+function pwClose(v){M.hidden=true;const r=pwDone;pwDone=null;if(r)r(v);}
+document.getElementById('pwNo').onclick=()=>pwClose(null);
+M.addEventListener('click',e=>{if(e.target===M)pwClose(null);});
+[P1,P2].forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();PO.click();}}));
+PO.onclick=()=>{const v=P1.value;
+  if(M.dataset.mode==='save'){
+    if(v&&v.length<8){PE.textContent='パスワードは8文字以上にしてください';return;}
+    if(v!==P2.value){PE.textContent='確認用のパスワードが一致しません';return;}
+    if(!v&&!confirm('パスワードなしで保存すると、ファイルを開いた人は誰でも中身を読めます。暗号化せずに保存しますか？'))return;
+  }else if(!v){PE.textContent='パスワードを入れてください';return;}
+  pwClose(v);};
+function giveFile(file){
+  // iPhone: share sheet → 「ファイルに保存」. a computer: download
+  const touch=matchMedia('(pointer:coarse)').matches;
+  if(touch&&navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file],title:file.name}).catch(e=>{if(e&&e.name==='NotAllowedError')throw e;return 'abort';});
+  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);toast(file.name+' を保存しました');return Promise.resolve();}
+document.getElementById('bkSave').addEventListener('click',async()=>{
+  const data={};bkKeys().forEach(k=>{const v=localStorage.getItem(k);if(v!=null)data[k]=v;});
+  if(!Object.keys(data).length){toast('保存するデータがありません');return;}
+  const pw=await askPw('save','まとめて保存','ファイルを開くときのパスワードを決めてください。忘れると復元できなくなります。');
+  if(pw==null)return;
+  const d=new Date(),name=`portal_backup_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;
+  let out={type:'portal-backup',v:2,saved:d.toISOString()};
+  const raw=enc.encode(JSON.stringify(data)),z=await gzip(raw);if(z)out.v=3;   // 圧縮してから暗号化
+  if(pw){toast('暗号化しています…');try{out.enc=await lock(z||raw,pw,!!z);}catch(e){alert('暗号化できませんでした。');return;}}else if(z)out.gz=b64(z);else out.data=data;
+  const file=new File([JSON.stringify(out)],name,{type:'application/json'});
+  // the share sheet needs a fresh tap after the (slow) encryption on some iPhones → ask for one more tap
+  const done=r=>{if(r==='abort')return;try{localStorage.setItem('portal_bk_at',String(Date.now()));}catch(e){}bkRemind();};
+  giveFile(file).then(done,()=>{const t=document.getElementById('toast');t.classList.remove('show');
+    if(confirm('ファイルの準備ができました。「OK」で保存先を選びます。'))giveFile(file).then(done,()=>alert('保存できませんでした。'));});
+});
+document.getElementById('bkLoad').addEventListener('change',e=>{
+  const inp=e.target,f=inp.files[0];inp.value='';if(!f)return;
+  f.text().then(async t=>{
+    let j;try{j=JSON.parse(t);}catch(_){j=null;}
+    if(!j||j.type!=='portal-backup'||(!j.enc&&typeof j.gz!=='string'&&(!j.data||typeof j.data!=='object'))){alert('一括保存のファイルではありません。');return;}
+    let data=j.data,bytes=null,z=false;
+    const bad=()=>alert('ファイルが壊れているか、対応していない形式です。');
+    if(j.enc){
+      if(!encOk(j.enc)){bad();return;}
+      for(;;){const pw=await askPw('load','ファイルから復元','保存したときのパスワードを入れてください。');if(pw==null)return;
+        try{bytes=await unlock(j.enc,pw);break;}catch(_){alert('パスワードが違います。');}}
+      z=j.enc.z==='gzip';
+    }else if(typeof j.gz==='string'){if(!/^[A-Za-z0-9+/=]+$/.test(j.gz)){bad();return;}bytes=unb64(j.gz);z=true;}
+    if(bytes){try{if(z)bytes=await gunzip(bytes);data=JSON.parse(dec.decode(bytes));}
+      catch(e){alert(e&&e.message==='nogz'?'このブラウザは圧縮したファイルを開けません。iOSを新しくしてから試してください。':'ファイルが壊れているか、対応していない形式です。');return;}}
+    const ks=data&&typeof data==='object'?Object.keys(data).filter(k=>bkName(k)&&typeof data[k]==='string'):[];
+    if(!ks.length){alert('復元できるデータが入っていません。');return;}
+    const when=j.saved?new Date(j.saved).toLocaleString('ja-JP'):'不明';
+    const names=[...new Set(ks.map(k=>bkName(k).replace(/（.*）/,'')))].join('・');
+    if(!confirm(`${when} に保存したデータで、${names} の今のデータを置き換えます。よろしいですか？`))return;
+    try{// 2D CAD の図面一覧を戻すときは、ファイルに入っていない今の図面を消して置き換える
+      if(ks.includes('cad_docs_v1'))Object.keys(localStorage).filter(k=>DOCRE.test(k)&&!ks.includes(k)).forEach(k=>localStorage.removeItem(k));
+      ks.forEach(k=>localStorage.setItem(k,data[k]));}catch(_){alert('復元できませんでした（保存容量が足りない可能性があります）。');return;}
+    showTrip();toast('復元しました');
+  });
+});
+bkRemind();
+document.getElementById('bkRemGo').onclick=()=>document.getElementById('bkSave').click();
+document.getElementById('bkRemNo').onclick=()=>{try{localStorage.setItem('portal_bk_snooze',String(Date.now()+7*864e5));}catch(e){}bkRemind();};
+window.addEventListener('pageshow',()=>{showTrip();bkRemind();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)showTrip();});
+</script>
+</body>
+</html>
