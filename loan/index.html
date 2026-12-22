@@ -395,7 +395,8 @@ b.addEventListener('click',function(e){if(b.getAttribute('href')!=='../')return;
   <div class="hint">融資一覧は、ここに並んでいる金融機関の順（↑で並べ替え）、同じ金融機関の中は借入日の古い順に並びます。</div>
   <div class="card" id="oriCard" style="margin-top:12px">
     <div class="f"><label>折り返しの目安</label><div class="in"><select id="oriSel"><option value="33">元本の1/3を返済したころ</option><option value="50">元本の半分を返済したころ</option><option value="67">元本の2/3を返済したころ</option><option value="0">表示しない</option></select></div></div>
-    <div class="hint" style="margin-bottom:0">折り返し融資は、返済が進んで減った分を同じ金融機関で借り直すこと。金融機関ごとに、完済していない融資の借入額の合計に対して残高の合計がどれだけ減ったかで見ています。一般に元本の1/3〜半分ほど返済が進むと相談しやすいと言われますが、金融機関・決算の内容・保証協会の枠などで変わるので、あくまで目安です。</div>
+    <div class="hint" style="margin-bottom:0">折り返し融資は、返済が進んで減った分を同じ金融機関で借り直すこと。融資1本ごとに元本の返済がどこまで進んだかで見て、金融機関の欄には一番早いものを出します。資金使途が「設備資金」の融資は対象外です（未設定のものは対象に入ります）。「返済済み」は借り直しを相談するときの額の目安です。</div>
+    <div class="hint" style="margin:6px 0 0"><b>借入を増やす融資（売上増の運転資金・設備投資など）は、この時期を待つ必要はありません。</b>必要になる前に、使いみちと返済の見通しをそろえて相談します。どちらも決算の内容・借入の総額・保証協会の枠などで変わるので、あくまで目安です。</div>
   </div>
 </section>
 
@@ -835,20 +836,22 @@ function status(L,today){const sc=sched(L);if(!sc)return null;const {rows,P,d0}=
   const paidP=done.reduce((a,r)=>a+r.pr,0),paidI=done.reduce((a,r)=>a+r.it,0),restI=rest.reduce((a,r)=>a+r.it,0);
   const started=dayOf(d0)<=today,bal=started?P-paidP:0;
   return {rows,P,d0,started,bal,paidP,paidI,restI,restP:P-paidP,next:rest.find(r=>r.i>0)||rest[0]||null,last:rows[rows.length-1],nPaid:done.filter(r=>r.i>0).length,n:rows.filter(r=>r.i>0).length};}
-// 折り返し融資の目安：元本の◯%を返し終えた回（その返済日）
 const oriTxt=pc=>pc===33?'元本の1/3返済':pc===50?'元本の半分返済':'元本の2/3返済';
 const oriPct=()=>{const v=+(DB.ori==null?50:DB.ori);return [0,33,50,67].includes(v)?v:50;};
-// 金融機関ごと：完済していない融資の借入額の合計に対して、残高の合計が◯%減る返済日
+// 金融機関ごとの合計（完済していない融資の借入額・残高）と、折り返しの目安
 function bankGroups(st,today){const G=[];
   st.forEach(({L,s})=>{if(!s)return;const b=bankOf(L);if(!b)return;let g=G.find(x=>x.b===b);if(!g){g={b,all:[]};G.push(g);}g.all.push({L,s});});
   G.forEach(g=>{g.items=g.all.filter(({s})=>dayOf(s.last.date)>today);
     g.P=g.items.reduce((a,{s})=>a+s.P,0);g.bal=g.items.reduce((a,{s})=>a+(s.started?s.bal:s.P),0);g.rep=g.P>0?1-g.bal/g.P:0;
     g.d0=Math.min(...g.all.map(({s})=>s.d0.getTime()));g.d1=Math.max(...g.all.map(({s})=>s.last.date.getTime()));g.ori=bankOri(g.items,today);});
   return G;}
-function bankOri(items,today){const pc=oriPct();if(!pc||!items.length)return null;const P=items.reduce((a,{s})=>a+s.P,0),lim=P*(1-pc/100)+0.5;
-  const ds=[...new Set(items.flatMap(({s})=>s.rows.filter(r=>r.i>0).map(r=>dayOf(r.date).getTime())))].sort((a,b)=>a-b);
-  const balAt=t=>items.reduce((a,{s})=>{let b=s.P;for(const r of s.rows){if(r.i>0&&dayOf(r.date).getTime()<=t)b=r.bal;else if(r.i>0)break;}return a+b;},0);
-  const t=ds.find(t=>balAt(t)<=lim);if(t==null)return null;const d=new Date(t);return {date:d,past:d<=today};}
+// 折り返しの目安は融資1本ごと（新しく借りた分と合計すると、借りるたびに時期が先へずれるため）。設備資金は対象外、期日にまとめて返すもの（最終回で初めて届く）も出さない
+function loanOri(L,s,today){const pc=oriPct();if(!pc||L.use==='eqp'||!(s.P>0)||dayOf(s.last.date)<=today)return null;
+  const r=s.rows.find(r=>r.i>0&&r.bal<=s.P*(1-pc/100)+0.5);if(!r||r===s.last)return null;
+  const d=dayOf(r.date);return {L,P:s.P,date:d,past:d<=today,paid:s.started?s.paidP:0};}
+// 金融機関の目安：一番早い1本。もう時期が来ているものが2本以上なら、件数と返済済みの合計
+function bankOri(items,today){const a=items.map(({L,s})=>loanOri(L,s,today)).filter(Boolean).sort((x,y)=>x.date-y.date);if(!a.length)return null;
+  const p=a.filter(o=>o.past),o=a[0];return {date:o.date,past:o.past,of:p.length>1?p.length+'件':man(o.P)+'の分',paid:p.length?p.reduce((x,o)=>x+o.paid,0):o.paid};}
 const tags=(L,hi,dl)=>{const t=[];if(dl)t.push(`<span class="tag hi">${dl}</span>`);if(hi)t.push(`<span class="tag hi">金利が一番高い${hi===true?'':'（今 '+hi+'%）'}</span>`);
   // 融資の種類・資金使途・担保・代表者保証・保証料のタグは一覧には出さない（融資の設定画面で確認できる）
   return t.length?`<div class="tags">${t.join('')}</div>`:'';};
@@ -864,7 +867,7 @@ function renderList(){
     const o=g.ori,oc=!o?'':o.past?`<span class="bko now">折り返し相談 ${ym(o.date)}〜</span>`:`<span class="bko">折り返し ${ym(o.date)}ごろ</span>`;
     return `<div class="bkh cmp"><div class="bkh-t"><span class="bkh-nm">${esc(bankName(b))}</span>${g.items.length?`<span class="bkh-b">残高 <b>${man(g.bal).replace('万円','')}</b><small>万円</small></span>`:''}</div>
       ${g.items.length?`<div class="prog"><div style="width:${((1-g.rep)*100).toFixed(1)}%"></div></div>
-      <div class="bkh-s"><span>借入 ${man(g.P)}・返済 ${(g.rep*100).toFixed(0)}%・${g.all.length}件</span>${oc}</div>`:`<div class="bkh-s"><span>すべて完済・${g.all.length}件</span></div>`}</div>`;};
+      <div class="bkh-s"><span>借入 ${man(g.P)}・返済 ${(g.rep*100).toFixed(0)}%・${g.all.length}件</span>${oc}</div>${o?`<div class="bkh-s"><span>折り返しの対象：${o.of}${o.paid>0?'・返済済み '+man(o.paid):''}</span></div>`:''}`:`<div class="bkh-s"><span>すべて完済・${g.all.length}件</span></div>`}</div>`;};
   // 完済していない融資のうち、金利が一番高いもの（2件以上で金利に差があるとき）
   const curR=x=>x.s.next&&isFinite(x.s.next.rate)?x.s.next.rate:num(x.L.rate);   // 変動金利は今の金利
   const act=st.filter(x=>x.s&&dayOf(x.s.last.date)>today),rts=act.map(curR).filter(isFinite);
@@ -891,6 +894,7 @@ function renderList(){
       <div class="mt"><span class="meta">${meta}</span>${tags(L,live&&curR({L,s})===hiR?(L.rt==='var'&&curR({L,s})!==num(L.rate)?curR({L,s}):true):false,soon?(dl?'返済まであと'+dl+'日':'今日が返済日'):'')}</div>
       <div class="prog"><div style="width:${pct.toFixed(1)}%"></div></div>
       <div class="ln3">${s.started?'':`<span class="pre">借入前（${ymd(s.d0)}）</span>`}<span>利息残 <b class="i">${c0(s.restI)}</b></span><span><b>${s.nPaid}/${s.n}</b>回</span><span>完済 <b>${ym(end)}</b></span></div>
+      ${(o=>o?`<div class="ln3"><span>折り返しの目安 <b>${ym(o.date)}${o.past?'〜':'ごろ'}</b></span>${o.paid>0?`<span>返済済み <b>${man(o.paid)}</b></span>`:''}</div>`:'')(loanOri(L,s,today))}
       ${lw.map(w=>`<div class="lw">${w}</div>`).join('')}
       ${nx?`<div class="nextpay${soon?' soon':''}"><span>次回 ${ymd(nx.date)}</span><span>元本<b style="color:var(--prin)">${c0(nx.pr)}</b>＋利息<b style="color:var(--int)">${c0(nx.it)}</b>＝<b>${c0(nx.pay)}円</b></span></div>`:'<div class="nextpay"><span>完済しました</span></div>'}
       ${L.memo?`<div class="memo">${esc(L.memo)}</div>`:''}
@@ -1050,7 +1054,7 @@ function renderGantt(st,today,BG){const G=$('gantt'),ok=st.filter(x=>x.s&&dayOf(
   const kinds=[...new Set(ok.map(({L})=>L.kind||''))];
   G.innerHTML=`<h2>これからの返済期間（今日〜完済予定）</h2>
     <div class="gt-axis"><div class="gt-lb">金融機関・借入額</div><div class="gt-tr">${yrs.map(y=>`<span style="left:${X(new Date(y,0,1).getTime())}">${y}</span>`).join('')}</div></div>${rows}${payRow}
-    <div class="gt-lg">${kinds.map(k=>`<span><i style="background:${KCOL[k]}"></i>${k?KSHORT[k]:'種類未設定'}</span>`).join('')}<span><i style="background:var(--red);width:2px"></i>今日（${ymd(today)}）</span>${payRow?'<span><i style="background:var(--prin);opacity:.75"></i>毎月の元本</span><span><i style="background:var(--int)"></i>毎月の利息</span>':''}${oriPct()?`<span><span class="gt-ori-lg"></span>折り返しの目安（金融機関ごとの${oriTxt(oriPct())}）</span>`:''}</div>`;
+    <div class="gt-lg">${kinds.map(k=>`<span><i style="background:${KCOL[k]}"></i>${k?KSHORT[k]:'種類未設定'}</span>`).join('')}<span><i style="background:var(--red);width:2px"></i>今日（${ymd(today)}）</span>${payRow?'<span><i style="background:var(--prin);opacity:.75"></i>毎月の元本</span><span><i style="background:var(--int)"></i>毎月の利息</span>':''}${oriPct()?`<span><span class="gt-ori-lg"></span>折り返しの目安（一番早い融資の${oriTxt(oriPct())}）</span>`:''}</div>`;
   G.querySelectorAll('.gt-row').forEach(b=>b.onclick=()=>openLoan(b.dataset.id));}
 
 /* ── 金融機関の登録（一覧画面） ── */
