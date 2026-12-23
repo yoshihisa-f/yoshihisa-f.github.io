@@ -35,8 +35,8 @@ html.isl-l{--sar:0px;}html.isl-r{--sal:0px;}   /* アイランドのない側は
   --bg:#f5f7fa;--s1:#ffffff;--s2:#eef1f6;--s3:#e4e8f0;
   --border:#dde2ec;--border2:#c8d0de;
   --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;
-  --accent:#2b3848;--num:#1a7fe8;--red:#e8334a;--green:#18a85a;
-  --yellow:#d4900a;--purple:#6d52d4;--orange:#d95f1a;--teal:#0e9e8a;
+  --accent:#2b3848;--num:#3f6283;--red:#9e3f4a;--green:#4a7859;
+  --yellow:#a8874a;--purple:#75678c;--orange:#a86f3b;--teal:#437a76;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html,body{min-height:100%;}
@@ -310,8 +310,8 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
   font-family:'Noto Sans JP',sans-serif;font-size:12px;cursor:pointer;margin-top:4px;}
 
 /* flash highlight (after edit / move) */
-@keyframes flash-ring{0%,35%{box-shadow:0 0 0 3px rgba(26,127,232,.55);}100%{box-shadow:0 0 0 3px rgba(26,127,232,0);}}
-@keyframes flash-bg{0%,35%{background:rgba(26,127,232,.16);}100%{background:transparent;}}
+@keyframes flash-ring{0%,35%{box-shadow:0 0 0 3px rgba(63,98,131,.55);}100%{box-shadow:0 0 0 3px rgba(63,98,131,0);}}
+@keyframes flash-bg{0%,35%{background:rgba(63,98,131,.16);}100%{background:transparent;}}
 .ev.flash .ev-card{animation:flash-ring 1.4s ease;}
 .tr.flash .tr-body{animation:flash-bg 1.4s ease;border-radius:8px;}
 
@@ -384,7 +384,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 .tt-colors{flex:1;display:flex;flex-wrap:wrap;gap:8px;}
 .tt-sw{width:34px;height:34px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border2);cursor:pointer;padding:0;position:relative;}
 .tt-sw.on{box-shadow:0 0 0 3px var(--text);}
-.tt-custom{background:conic-gradient(#e8334a,#d4900a,#18a85a,#0e9e8a,#1a7fe8,#6d52d4,#d6338a,#e8334a);overflow:hidden;}
+.tt-custom{background:conic-gradient(#9e3f4a,#a8874a,#4a7859,#437a76,#3f6283,#75678c,#93587a,#9e3f4a);overflow:hidden;}
 .tt-custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:none;padding:0;}
 .is-actions{display:flex;gap:6px;margin-top:16px;}
 .is-btn{flex:1;padding:10px 6px;border-radius:8px;border:1px solid var(--border2);background:var(--bg);
@@ -534,22 +534,22 @@ const ICONS={
 };
 
 const T={
-  event:{e:'event', l:'スポット',    c:'#27c96a',card:true},
-  stroll:{e:'stroll',l:'散策・自由時間',c:'#d95f1a',card:true},
-  meal: {e:'meal',  l:'食事',        c:'#a16207',card:true},
-  stay: {e:'stay',  l:'宿泊',        c:'#4c51bf',card:true},
-  wake: {e:'wake',  l:'起床',        c:'#e86a92',card:true},
-  prep: {e:'prep',  l:'仕度',        c:'#f59e0b',card:true},
-  sleep:{e:'sleep', l:'就寝',        c:'#2c3e6b',card:true},
-  home: {e:'home',  l:'帰宅',        c:'#0891b2',card:true},
-  train:{e:'train', l:'電車',        c:'#1a7fe8'},
-  shinkansen:{e:'shinkansen',l:'新幹線',c:'#0a4ea3'},
-  bus:  {e:'bus',   l:'バス',        c:'#e8b800'},
-  car:  {e:'car',   l:'車・タクシー',c:'#3aaa5c'},
+  event:{e:'event', l:'スポット',    c:'#5a8a6b',card:true},
+  stroll:{e:'stroll',l:'散策・自由時間',c:'#a86f3b',card:true},
+  meal: {e:'meal',  l:'食事',        c:'#8a6a2f',card:true},
+  stay: {e:'stay',  l:'宿泊',        c:'#5a5f8c',card:true},
+  wake: {e:'wake',  l:'起床',        c:'#b07286',card:true},
+  prep: {e:'prep',  l:'仕度',        c:'#c29a4e',card:true},
+  sleep:{e:'sleep', l:'就寝',        c:'#34415f',card:true},
+  home: {e:'home',  l:'帰宅',        c:'#4f7f8f',card:true},
+  train:{e:'train', l:'電車',        c:'#3f6283'},
+  shinkansen:{e:'shinkansen',l:'新幹線',c:'#2a4a6e'},
+  bus:  {e:'bus',   l:'バス',        c:'#b39a45'},
+  car:  {e:'car',   l:'車・タクシー',c:'#4f8461'},
   walk: {e:'walk',  l:'徒歩',        c:'#333333'},
-  flight:{e:'flight',l:'飛行機',     c:'#e8334a'},
-  ship: {e:'ship',  l:'船',          c:'#7c3aed'},
-  bike: {e:'bike',  l:'バイク・自転車',c:'#0e9e8a'},
+  flight:{e:'flight',l:'飛行機',     c:'#9e3f4a'},
+  ship: {e:'ship',  l:'船',          c:'#75678c'},
+  bike: {e:'bike',  l:'バイク・自転車',c:'#437a76'},
 };
 
 const MEMO_SVG=`<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-1px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>`;
@@ -600,8 +600,10 @@ const safeId=s=>/^[a-z0-9]+$/.test(String(s||''))?String(s):'';
 /* ─────────────── DATA ─────────────── */
 const data={title:'',days:[{id:'d1',date:todayStr(),start:'',items:[]}]};
 
-const TITLE_COLORS=['#1a7fe8','#1a2333','#e8334a','#d95f1a','#d4900a','#18a85a','#0e9e8a','#6d52d4','#d6338a','#8a5a3c'];
+const TITLE_COLORS=['#3f6283','#1a2333','#9e3f4a','#a86f3b','#a8874a','#4a7859','#437a76','#75678c','#93587a','#70492b'];
 const HDR_COLOR='#2b3848',HDR_COLORS=[HDR_COLOR,...TITLE_COLORS];   // 見出しの帯：色を選んでいないときは紺鼠
+// 前の明るい色で保存してあるもの（用意した色から選んだ分）は、同じ系統の落ち着いた色に読み替える
+const OLD_COLORS={'#1a7fe8':'#3f6283','#e8334a':'#9e3f4a','#d95f1a':'#a86f3b','#d4900a':'#a8874a','#18a85a':'#4a7859','#0e9e8a':'#437a76','#6d52d4':'#75678c','#d6338a':'#93587a','#8a5a3c':'#70492b'},soft=c=>OLD_COLORS[c.toLowerCase()]||c;
 const isColor=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
 // color swatch row: preset circles + a rainbow circle that opens the system color picker
 function swatchesHTML(list=TITLE_COLORS){
@@ -1453,11 +1455,11 @@ function loadData(){
     if(!loaded||!loaded.days||!loaded.days.length)return false;
     data.days=loaded.days;
     if(loaded.title!=null)data.title=loaded.title;
-    if(isColor(loaded.titleColor))data.titleColor=loaded.titleColor;
+    if(isColor(loaded.titleColor))data.titleColor=soft(loaded.titleColor);
     // migrate: add start to days, convert s/e to dur for items
     data.days.forEach(d=>{
       if(!safeId(d.id))d.id=uid();
-      if(d.color!=null&&!isColor(d.color))delete d.color;
+      if(d.color!=null){if(isColor(d.color))d.color=soft(d.color);else delete d.color;}
       if(d.start==null)d.start='06:00';
       d.items.forEach(i=>{
         if(!safeId(i.id))i.id=uid();
@@ -1544,7 +1546,7 @@ function applyImported(loaded){
       if(typeof d.date!=='string'||typeof d.start!=='string')throw new Error();
       if(!Array.isArray(d.items))throw new Error();
       if(!safeId(d.id))d.id=uid();
-      if(d.color!=null&&!isColor(d.color))delete d.color;
+      if(d.color!=null){if(isColor(d.color))d.color=soft(d.color);else delete d.color;}
       d.items.forEach(i=>{
         if(!i||typeof i!=='object')throw new Error();
         if(!safeId(i.id))i.id=uid();
@@ -1568,7 +1570,7 @@ function applyImported(loaded){
   if(!confirm(`${ttl}${loaded.days.length}日分のデータを読み込みます。\n現在のデータは上書きされます。`))return true;
   data.days=loaded.days;
   data.title=loaded.title!=null?String(loaded.title):'';
-  if(isColor(loaded.titleColor))data.titleColor=loaded.titleColor;else delete data.titleColor;
+  if(isColor(loaded.titleColor))data.titleColor=soft(loaded.titleColor);else delete data.titleColor;
   renderTitle();
   saveData();
   closeAS();

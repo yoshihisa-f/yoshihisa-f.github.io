@@ -30,7 +30,7 @@ u();addEventListener('orientationchange',u);addEventListener('resize',u);try{scr
 :root{--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right);}
 html.isl-l{--sar:0px;}html.isl-r{--sal:0px;}
 @import url('../fonts/fonts.css');
-:root{--bg:#f5f7fa;--s1:#fff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;--text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;--accent:#2b3848;--num:#1a7fe8;--red:#e8334a;}
+:root{--bg:#f5f7fa;--s1:#fff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;--text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;--accent:#2b3848;--num:#3f6283;--red:#9e3f4a;}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;}
 body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:14px;display:flex;flex-direction:column;
@@ -88,8 +88,8 @@ input,select,textarea{-webkit-user-select:text;user-select:text;}
 #prop .ph b{flex:1;font-size:14px;}
 #prop .ph button{font:inherit;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px;border:1px solid var(--border2);background:#fff;color:var(--text);}
 .mb{flex:1;font:inherit;font-size:13px;font-weight:700;padding:7px 4px;border-radius:8px;border:1px solid var(--border2);background:#fff;color:var(--text);}
-.mb:disabled{opacity:.4;}.mb.del{color:var(--red);border-color:#f3b3bc;}
-#prop .ph button.del{color:var(--red);border-color:#f3b3bc;}
+.mb:disabled{opacity:.4;}.mb.del{color:var(--red);border-color:#d9b3b7;}
+#prop .ph button.del{color:var(--red);border-color:#d9b3b7;}
 .f{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
 .f label{flex:0 0 5.6em;font-size:12px;color:var(--muted);}
 .f input,.f select,.f textarea{flex:1;min-width:0;font:inherit;font-size:16px;padding:5px 8px;border:1px solid var(--border2);border-radius:8px;background:var(--bg);outline:none;color:var(--text);}
@@ -112,7 +112,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;}
 .seg .sh{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
 .seg .sh i{width:14px;height:14px;border-radius:50%;}
 .seg .sh b{flex:1;font-size:13px;}
-.seg .sh button{font:inherit;font-size:12px;padding:3px 9px;border-radius:7px;border:1px solid #f3b3bc;background:#fff;color:var(--red);}
+.seg .sh button{font:inherit;font-size:12px;padding:3px 9px;border-radius:7px;border:1px solid #d9b3b7;background:#fff;color:var(--red);}
 .hint{font-size:11px;color:var(--muted);line-height:1.6;margin:2px 0 10px;}
 #ghost{position:fixed;z-index:30;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:12px;background:#fff;border:2px solid var(--accent);display:none;
   align-items:center;justify-content:center;color:var(--accent);pointer-events:none;box-shadow:0 4px 14px rgba(26,35,51,.25);}
@@ -204,27 +204,27 @@ const SVGI=(d,extra='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 const KINDS=[
   {k:'inet',n:'インターネット',g:'回線',c:'#5b6b82',i:'<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.4 4.3 4.3 0 0 0 7 18z"/>'},
   {k:'onu',n:'ONU・モデム',g:'回線',c:'#5b6b82',i:'<rect x="3" y="8" width="18" height="9" rx="2"/><path d="M7 12.5h.01M10.5 12.5h.01M14 12.5h3"/><path d="M8 8l-1-3M16 8l1-3"/>'},
-  {k:'router',n:'ルーター',g:'中心',c:'#1a7fe8',i:'<rect x="3" y="12" width="18" height="7" rx="2"/><path d="M7 15.5h.01M10.5 15.5h.01M14 15.5h3"/><path d="M8 12L6 6M16 12l2-6"/>'},
-  {k:'utm',n:'UTM・FW',g:'中心',c:'#e03131',i:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'},
-  {k:'l3',n:'L3スイッチ',g:'中心',c:'#1a7fe8',i:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M5.5 12h2M9.5 12h2M13.5 12h2"/><text x="19" y="13.6" font-size="5" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">L3</text>'},
-  {k:'sw',n:'スイッチ',g:'中心',c:'#1a7fe8',i:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M5.5 12h2M9.5 12h2M13.5 12h2M17.5 12h.01"/>'},
-  {k:'hub',n:'HUB',g:'中心',c:'#3b8fd9',i:'<rect x="3" y="9" width="18" height="6" rx="1.5"/><path d="M6.5 12h.01M9.5 12h.01M12.5 12h.01M15.5 12h.01M18 12h.01"/>'},
-  {k:'ap',n:'Wi-Fi AP',g:'無線',c:'#8b5cf6',i:'<path d="M12 19h.01"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/><path d="M5 12a10 10 0 0 1 14 0"/><path d="M2 8.5a15 15 0 0 1 20 0"/>'},
-  {k:'mesh',n:'メッシュWi-Fi',g:'無線',c:'#8b5cf6',i:'<circle cx="12" cy="5" r="2.3"/><circle cx="5" cy="18" r="2.3"/><circle cx="19" cy="18" r="2.3"/><path d="M10.8 7l-4.6 8.9M13.2 7l4.6 8.9M7.3 18h9.4" stroke-dasharray="2 1.6"/>'},
-  {k:'pc',n:'PC',g:'端末',c:'#2b9a3e',i:'<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>'},
-  {k:'note',n:'ノートPC',g:'端末',c:'#2b9a3e',i:'<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2 19h20l-2-4H4z"/>'},
-  {k:'mobile',n:'スマホ・タブレット',g:'端末',c:'#2b9a3e',i:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>'},
-  {k:'phone',n:'IP電話',g:'端末',c:'#2b9a3e',i:'<path d="M5 4h3.5l2 5-2.4 1.5a11 11 0 0 0 5.4 5.4L15 13.5l5 2V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'},
-  {k:'server',n:'サーバー',g:'機器',c:'#d97706',i:'<rect x="4" y="3" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 6.5h.01M8 16.5h.01M12 6.5h5M12 16.5h5"/>'},
-  {k:'nas',n:'NAS',g:'機器',c:'#d97706',i:'<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6M9 10.5h6M9 14h6M12 18h.01"/>'},
-  {k:'printer',n:'プリンター・複合機',g:'機器',c:'#d97706',i:'<path d="M6 9V3h12v6"/><path d="M6 17H4v-7h16v7h-2"/><rect x="6" y="14" width="12" height="7"/>'},
-  {k:'tv',n:'テレビ',g:'家庭',c:'#0e9e8a',i:'<rect x="2.5" y="5" width="19" height="12" rx="1.5"/><path d="M8 21h8M12 17v4"/><path d="M9 2l3 3 3-3"/>'},
-  {k:'game',n:'ゲーム機',g:'家庭',c:'#0e9e8a',i:'<path d="M7 8h10a5 5 0 0 1 4.6 6.9l-.6 1.6a2.4 2.4 0 0 1-4 .7L15 15H9l-2 2.2a2.4 2.4 0 0 1-4-.7l-.6-1.6A5 5 0 0 1 7 8z"/><path d="M7 10.5v3M5.5 12h3"/><path d="M15.5 11h.01M17.5 13h.01"/>'},
-  {k:'hhub',n:'ホームハブ・スマートスピーカー',g:'家庭',c:'#0e9e8a',i:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20l2-4h6l2 4z"/><path d="M9.5 10a3.5 3.5 0 0 1 5 0M11 11.8a1.4 1.4 0 0 1 2 0"/>'},
-  {k:'stb',n:'ストリーミング端末・レコーダー',g:'家庭',c:'#0e9e8a',i:'<rect x="3" y="9" width="18" height="7" rx="1.5"/><path d="M7 12.5h.01M15 12.5h3"/><path d="M10 6l2 2 2-2"/><path d="M6 19h12"/>'},
-  {k:'smart',n:'スマート家電',g:'家庭',c:'#0e9e8a',i:'<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M12 13.5v4"/><path d="M9.6 12.8a3.5 3.5 0 0 0 4.8 0"/>'},
-  {k:'ext',n:'Wi-Fi中継器',g:'無線',c:'#8b5cf6',i:'<rect x="7" y="11" width="10" height="10" rx="2"/><path d="M12 17.5h.01"/><path d="M9 8a4.2 4.2 0 0 1 6 0"/><path d="M6.5 5.5a8 8 0 0 1 11 0"/>'},
-  {k:'cam',n:'カメラ',g:'機器',c:'#d97706',i:'<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 10.5l6-3v9l-6-3"/>'},
+  {k:'router',n:'ルーター',g:'中心',c:'#3f6283',i:'<rect x="3" y="12" width="18" height="7" rx="2"/><path d="M7 15.5h.01M10.5 15.5h.01M14 15.5h3"/><path d="M8 12L6 6M16 12l2-6"/>'},
+  {k:'utm',n:'UTM・FW',g:'中心',c:'#9e3f4a',i:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'},
+  {k:'l3',n:'L3スイッチ',g:'中心',c:'#3f6283',i:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M5.5 12h2M9.5 12h2M13.5 12h2"/><text x="19" y="13.6" font-size="5" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">L3</text>'},
+  {k:'sw',n:'スイッチ',g:'中心',c:'#3f6283',i:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M5.5 12h2M9.5 12h2M13.5 12h2M17.5 12h.01"/>'},
+  {k:'hub',n:'HUB',g:'中心',c:'#6a8ba6',i:'<rect x="3" y="9" width="18" height="6" rx="1.5"/><path d="M6.5 12h.01M9.5 12h.01M12.5 12h.01M15.5 12h.01M18 12h.01"/>'},
+  {k:'ap',n:'Wi-Fi AP',g:'無線',c:'#75678c',i:'<path d="M12 19h.01"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/><path d="M5 12a10 10 0 0 1 14 0"/><path d="M2 8.5a15 15 0 0 1 20 0"/>'},
+  {k:'mesh',n:'メッシュWi-Fi',g:'無線',c:'#75678c',i:'<circle cx="12" cy="5" r="2.3"/><circle cx="5" cy="18" r="2.3"/><circle cx="19" cy="18" r="2.3"/><path d="M10.8 7l-4.6 8.9M13.2 7l4.6 8.9M7.3 18h9.4" stroke-dasharray="2 1.6"/>'},
+  {k:'pc',n:'PC',g:'端末',c:'#4a7859',i:'<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>'},
+  {k:'note',n:'ノートPC',g:'端末',c:'#4a7859',i:'<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2 19h20l-2-4H4z"/>'},
+  {k:'mobile',n:'スマホ・タブレット',g:'端末',c:'#4a7859',i:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>'},
+  {k:'phone',n:'IP電話',g:'端末',c:'#4a7859',i:'<path d="M5 4h3.5l2 5-2.4 1.5a11 11 0 0 0 5.4 5.4L15 13.5l5 2V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'},
+  {k:'server',n:'サーバー',g:'機器',c:'#a0642f',i:'<rect x="4" y="3" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 6.5h.01M8 16.5h.01M12 6.5h5M12 16.5h5"/>'},
+  {k:'nas',n:'NAS',g:'機器',c:'#a0642f',i:'<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6M9 10.5h6M9 14h6M12 18h.01"/>'},
+  {k:'printer',n:'プリンター・複合機',g:'機器',c:'#a0642f',i:'<path d="M6 9V3h12v6"/><path d="M6 17H4v-7h16v7h-2"/><rect x="6" y="14" width="12" height="7"/>'},
+  {k:'tv',n:'テレビ',g:'家庭',c:'#437a76',i:'<rect x="2.5" y="5" width="19" height="12" rx="1.5"/><path d="M8 21h8M12 17v4"/><path d="M9 2l3 3 3-3"/>'},
+  {k:'game',n:'ゲーム機',g:'家庭',c:'#437a76',i:'<path d="M7 8h10a5 5 0 0 1 4.6 6.9l-.6 1.6a2.4 2.4 0 0 1-4 .7L15 15H9l-2 2.2a2.4 2.4 0 0 1-4-.7l-.6-1.6A5 5 0 0 1 7 8z"/><path d="M7 10.5v3M5.5 12h3"/><path d="M15.5 11h.01M17.5 13h.01"/>'},
+  {k:'hhub',n:'ホームハブ・スマートスピーカー',g:'家庭',c:'#437a76',i:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20l2-4h6l2 4z"/><path d="M9.5 10a3.5 3.5 0 0 1 5 0M11 11.8a1.4 1.4 0 0 1 2 0"/>'},
+  {k:'stb',n:'ストリーミング端末・レコーダー',g:'家庭',c:'#437a76',i:'<rect x="3" y="9" width="18" height="7" rx="1.5"/><path d="M7 12.5h.01M15 12.5h3"/><path d="M10 6l2 2 2-2"/><path d="M6 19h12"/>'},
+  {k:'smart',n:'スマート家電',g:'家庭',c:'#437a76',i:'<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M12 13.5v4"/><path d="M9.6 12.8a3.5 3.5 0 0 0 4.8 0"/>'},
+  {k:'ext',n:'Wi-Fi中継器',g:'無線',c:'#75678c',i:'<rect x="7" y="11" width="10" height="10" rx="2"/><path d="M12 17.5h.01"/><path d="M9 8a4.2 4.2 0 0 1 6 0"/><path d="M6.5 5.5a8 8 0 0 1 11 0"/>'},
+  {k:'cam',n:'カメラ',g:'機器',c:'#a0642f',i:'<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 10.5l6-3v9l-6-3"/>'},
   {k:'other',n:'その他',g:'機器',c:'#7a90a8',i:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/>'},
 ];
 const kindOf=k=>KINDS.find(x=>x.k===k)||KINDS[KINDS.length-1];
@@ -232,15 +232,17 @@ const kindOf=k=>KINDS.find(x=>x.k===k)||KINDS[KINDS.length-1];
 const LTS=[
   {k:'cat5e',n:'LAN Cat5e',c:'#4a5568',w:2,d:''},
   {k:'cat6',n:'LAN Cat6',c:'#1a2333',w:2.6,d:''},
-  {k:'cat6a',n:'LAN Cat6A',c:'#0b5394',w:3.2,d:''},
-  {k:'fiber',n:'光ファイバー',c:'#f08a24',w:3.2,d:''},
-  {k:'poe',n:'PoE（給電あり）',c:'#2b9a3e',w:2.8,d:''},
-  {k:'wifi',n:'Wi-Fi（無線）',c:'#8b5cf6',w:2.2,d:'6 5'},
-  {k:'mesh',n:'メッシュ（無線中継）',c:'#c026d3',w:2.6,d:'2 5'},
-  {k:'vpn',n:'VPN',c:'#e03131',w:2.4,d:'10 4 2 4'},
+  {k:'cat6a',n:'LAN Cat6A',c:'#3a6592',w:3.2,d:''},
+  {k:'fiber',n:'光ファイバー',c:'#b8913f',w:3.2,d:''},
+  {k:'poe',n:'PoE（給電あり）',c:'#4a7859',w:2.8,d:''},
+  {k:'wifi',n:'Wi-Fi（無線）',c:'#75678c',w:2.2,d:'6 5'},
+  {k:'mesh',n:'メッシュ（無線中継）',c:'#a0618f',w:2.6,d:'2 5'},
+  {k:'vpn',n:'VPN',c:'#9e3f4a',w:2.4,d:'10 4 2 4'},
 ];
 const ltOf=k=>LTS.find(x=>x.k===k)||LTS[1];
-const GCOL=['#1a7fe8','#2b9a3e','#f08a24','#8b5cf6','#e03131','#0e9e8a','#7a90a8','#d97706'];
+// 前の明るい色で保存した部屋・セグメントは、同じ系統の落ち着いた色に読み替える
+const OLD_COLORS={'#1a7fe8':'#3f6283','#2b9a3e':'#4a7859','#f08a24':'#b8913f','#8b5cf6':'#75678c','#e03131':'#9e3f4a','#0e9e8a':'#437a76','#d97706':'#a0642f'};
+const GCOL=['#3f6283','#4a7859','#b8913f','#75678c','#9e3f4a','#437a76','#7a90a8','#a0642f'];
 /* ── 保存 ── */
 const blank=()=>({nodes:[],links:[],groups:[],segs:[],view:{x:0,y:0,s:1},lt:'cat6',seq:1});
 let S;try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}
@@ -248,7 +250,7 @@ if(!S||typeof S!=='object'||!Array.isArray(S.nodes))S=blank();
 S={...blank(),...S};
 // 読み込んだデータは画面に出す前に形をそろえる（復元したファイルの中身が細工されていても、HTMLとして動かないように）
 (function(){const ID=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(v),N=(v,d)=>typeof v==='number'&&isFinite(v)?v:d,T=v=>v==null?'':String(v),
-    L=a=>(Array.isArray(a)?a:[]).filter(o=>o&&typeof o==='object'&&ID(o.id)),C=(c,i)=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:GCOL[i%GCOL.length],R=v=>ID(v)?v:'';
+    L=a=>(Array.isArray(a)?a:[]).filter(o=>o&&typeof o==='object'&&ID(o.id)),C=(c,i)=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?OLD_COLORS[c.toLowerCase()]||c:GCOL[i%GCOL.length],R=v=>ID(v)?v:'';
   S.nodes=L(S.nodes).map(n=>({...n,k:T(n.k),x:N(n.x,0),y:N(n.y,0),name:T(n.name),ip:T(n.ip),note:T(n.note),seg:R(n.seg)}));
   S.links=L(S.links).filter(l=>ID(l.a)&&ID(l.b)).map(l=>({...l,t:T(l.t),label:T(l.label),seg:R(l.seg),r:l.r==='s'?'s':''}));
   S.groups=L(S.groups).map((g,i)=>({...g,x:N(g.x,0),y:N(g.y,0),w:Math.max(100,N(g.w,260)),h:Math.max(70,N(g.h,180)),name:T(g.name),c:C(g.c,i)}));
@@ -297,7 +299,7 @@ function render(){
   R.forEach((q,i)=>{const l=q.l,t=ltOf(l.t),sg=segOf(l.seg),on=sel&&sel.t==='l'&&sel.id===l.id;
     const plain=polyD(q.pts),hop=hopD(q.pts,segs.filter(s=>s.i<i));q.hopped=hopD.any;
     const lw=`stroke-linecap="round" stroke-linejoin="round" fill="none"`;
-    if(on)h+=`<path d="${plain}" stroke="#1a7fe8" stroke-opacity=".35" stroke-width="${t.w+10}" ${lw}/>`;
+    if(on)h+=`<path d="${plain}" stroke="#3f6283" stroke-opacity=".35" stroke-width="${t.w+10}" ${lw}/>`;
     if(sg)h+=`<path d="${hop}" stroke="${sg.c}" stroke-opacity=".3" stroke-width="${t.w+7}" ${lw}/>`;
     h+=`<path d="${hop}" stroke="#fff" stroke-width="${t.w+3}" ${lw} stroke-opacity="${q.hopped?1:0}"/>`;
     h+=`<path d="${hop}" stroke="${t.c}" stroke-width="${t.w}" stroke-dasharray="${t.d}" ${lw}/>`;
@@ -308,15 +310,15 @@ function render(){
   S.nodes.forEach(n=>{const k=kindOf(n.k),sg=segOf(n.seg),on=sel&&sel.t==='n'&&sel.id===n.id||MS.has(n.id),from=linkFrom===n.id,x=n.x-NW/2,y=n.y-NW/2;
     h+=`<g data-n="${n.id}">`;
     if(sg)h+=`<rect x="${x-5}" y="${y-5}" width="${NW+10}" height="${NW+10}" rx="16" fill="${sg.c}" fill-opacity=".22" stroke="${sg.c}" stroke-width="2"/>`;
-    h+=`<rect x="${x}" y="${y}" width="${NW}" height="${NW}" rx="13" fill="#fff" stroke="${on||from?'#1a7fe8':'#c8d0de'}" stroke-width="${on||from?3:1.5}"/>`;
+    h+=`<rect x="${x}" y="${y}" width="${NW}" height="${NW}" rx="13" fill="#fff" stroke="${on||from?'#3f6283':'#c8d0de'}" stroke-width="${on||from?3:1.5}"/>`;
     h+=`<g transform="translate(${n.x-19} ${n.y-19}) scale(1.6)" color="${k.c}" style="color:${k.c}">${SVGI(k.i).replace('<svg ','<svg width="24" height="24" ')}</g>`;
     const nm=n.name||'',ip=n.ip||'';
     if(nm)h+=`<text x="${n.x}" y="${y+NW+15}" font-size="12.5" text-anchor="middle" font-weight="700" fill="#1a2333" stroke="#fff" stroke-width="3.5" paint-order="stroke">${esc(nm)}</text>`;
     if(ip)h+=`<text x="${n.x}" y="${y+NW+(nm?29:15)}" font-size="10.5" text-anchor="middle" fill="#5b6b82" stroke="#fff" stroke-width="3.5" paint-order="stroke">${esc(ip)}</text>`;
     if(sg)h+=`<g><rect x="${x+NW-12}" y="${y-11}" width="${Math.max(24,String(sg.vlan?'V'+sg.vlan:sg.name).length*6.6+10)}" height="16" rx="8" fill="${sg.c}"/><text x="${x+NW-7}" y="${y+0.6}" font-size="10" fill="#fff" font-weight="700">${esc(sg.vlan?'V'+sg.vlan:sg.name)}</text></g>`;
-    if(MS.has(n.id))h+=`<circle cx="${x+4}" cy="${y+4}" r="9" fill="#1a7fe8"/><path d="M${x} ${y+4}l3 3 5-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if(MS.has(n.id))h+=`<circle cx="${x+4}" cy="${y+4}" r="9" fill="#3f6283"/><path d="M${x} ${y+4}l3 3 5-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
     h+=`</g>`;});
-  if(band){const x1=Math.min(band.x0,band.x1),y1=Math.min(band.y0,band.y1);h+=`<rect x="${x1}" y="${y1}" width="${Math.abs(band.x1-band.x0)}" height="${Math.abs(band.y1-band.y0)}" fill="#1a7fe8" fill-opacity=".08" stroke="#1a7fe8" stroke-width="${1.5/v.s}" stroke-dasharray="${6/v.s} ${4/v.s}"/>`;}
+  if(band){const x1=Math.min(band.x0,band.x1),y1=Math.min(band.y0,band.y1);h+=`<rect x="${x1}" y="${y1}" width="${Math.abs(band.x1-band.x0)}" height="${Math.abs(band.y1-band.y0)}" fill="#3f6283" fill-opacity=".08" stroke="#3f6283" stroke-width="${1.5/v.s}" stroke-dasharray="${6/v.s} ${4/v.s}"/>`;}
   h+=`</g>`;
   cv.innerHTML=h;
   $('empty').style.display=S.nodes.length||S.groups.length?'none':'';
