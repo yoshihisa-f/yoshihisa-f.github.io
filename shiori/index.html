@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#1a7fe8">
+<meta name="theme-color" content="#2b3848">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';">
 <link rel="apple-touch-icon" href="icon.png?v=20">
 <title>工程表</title>
@@ -46,7 +46,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 
 /* ── HEADER ── */
 .hdr{flex-shrink:0;position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;
-  padding:calc(8px + env(safe-area-inset-top)) 14px 10px;background:var(--accent);color:#fff;border-bottom:none;box-shadow:0 2px 8px rgba(26,35,51,.15);z-index:50;}
+  padding:calc(8px + env(safe-area-inset-top)) 14px 10px;background:#2b3848;color:#fff;border-bottom:none;box-shadow:0 2px 8px rgba(26,35,51,.15);z-index:50;}
 .hdr-title{font-family:'Syne','Noto Sans JP',sans-serif;font-size:22px;font-weight:800;font-synthesis:none;-webkit-font-smoothing:antialiased;letter-spacing:1px;color:var(--accent);
   flex:1;min-width:0;white-space:nowrap;overflow:hidden;margin-right:10px;line-height:1.3;}
 .hdr-right{display:flex;align-items:center;gap:8px;}
@@ -601,16 +601,17 @@ const safeId=s=>/^[a-z0-9]+$/.test(String(s||''))?String(s):'';
 const data={title:'',days:[{id:'d1',date:todayStr(),start:'',items:[]}]};
 
 const TITLE_COLORS=['#1a7fe8','#1a2333','#e8334a','#d95f1a','#d4900a','#18a85a','#0e9e8a','#6d52d4','#d6338a','#8a5a3c'];
+const HDR_COLOR='#2b3848',HDR_COLORS=[HDR_COLOR,...TITLE_COLORS];   // 見出しの帯：色を選んでいないときは紺鼠
 const isColor=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
 // color swatch row: preset circles + a rainbow circle that opens the system color picker
-function swatchesHTML(){
-  return `<div class="tt-colors">${TITLE_COLORS.map(c=>`<button type="button" class="tt-sw" data-c="${c}" style="background:${c}"></button>`).join('')}<label class="tt-sw tt-custom" title="ほかの色"><input type="color"></label></div>`;
+function swatchesHTML(list=TITLE_COLORS){
+  return `<div class="tt-colors">${list.map(c=>`<button type="button" class="tt-sw" data-c="${c}" style="background:${c}"></button>`).join('')}<label class="tt-sw tt-custom" title="ほかの色"><input type="color"></label></div>`;
 }
-function bindSwatches(wrap,cur,onPick){
+function bindSwatches(wrap,cur,onPick,list=TITLE_COLORS){
   const picker=wrap.querySelector('.tt-custom input');
   picker.value=cur;
   const mark=c=>wrap.querySelectorAll('.tt-sw').forEach(b=>{
-    b.classList.toggle('on',b.dataset.c?b.dataset.c===c.toLowerCase():!TITLE_COLORS.includes(c.toLowerCase()));
+    b.classList.toggle('on',b.dataset.c?b.dataset.c===c.toLowerCase():!list.includes(c.toLowerCase()));
   });
   wrap.querySelectorAll('.tt-sw[data-c]').forEach(b=>b.addEventListener('click',()=>{picker.value=b.dataset.c;mark(b.dataset.c);onPick(b.dataset.c);}));
   picker.addEventListener('input',()=>{const c=picker.value.toLowerCase();mark(c);onPick(c);});
@@ -627,7 +628,7 @@ function renderTitle(){
   el.textContent=data.title||'題名';
   document.title=data.title||'工程表'; // tab name (and the suggested home-screen name) follows the trip title
   // the title color now fills the header; text turns dark on very light colors
-  const c=isColor(data.titleColor)?data.titleColor:'#1a7fe8';
+  const c=isColor(data.titleColor)?data.titleColor:HDR_COLOR;
   const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
   const light=(0.299*r+0.587*g+0.114*b)>170;
   const hdr=document.querySelector('.hdr');
@@ -639,16 +640,16 @@ function renderTitle(){
 function editTitle(){
   _is=null;
   const box=document.getElementById('isheetInner');
-  const cur=isColor(data.titleColor)?data.titleColor:TITLE_COLORS[0];
+  const cur=isColor(data.titleColor)?data.titleColor:HDR_COLOR;
   box.innerHTML=`
     <div class="as-handle"></div>
     <div class="as-title">題名の設定</div>
     <label class="is-field"><span>題名</span><input type="text" class="tt-name" placeholder="題名を入力"></label>
-    <div class="is-field"><span>背景色</span>${swatchesHTML()}</div>
+    <div class="is-field"><span>背景色</span>${swatchesHTML(HDR_COLORS)}</div>
     <div class="is-actions"><button class="is-btn done" type="button">完了</button></div>`;
   const nameI=box.querySelector('.tt-name');
   nameI.value=data.title||'';
-  bindSwatches(box.querySelector('.tt-colors'),cur,c=>{data.titleColor=c;renderTitle();saveData();});
+  bindSwatches(box.querySelector('.tt-colors'),cur,c=>{data.titleColor=c;renderTitle();saveData();},HDR_COLORS);
   nameI.addEventListener('input',()=>{data.title=nameI.value.trim();renderTitle();saveData();});
   box.querySelector('.is-btn.done').addEventListener('click',()=>document.getElementById('isheet').classList.remove('open'));
   document.getElementById('isheet').classList.add('open');
