@@ -248,8 +248,8 @@ textarea:focus{border-color:var(--accent);background:#fff;}
 .gt-bar i{display:block;height:100%;}
 .gt-end{position:absolute;top:3px;font-size:10px;color:var(--muted);white-space:nowrap;line-height:16px;font-variant-numeric:tabular-nums;}
 .gt-grid{position:absolute;top:0;bottom:0;width:1px;background:var(--border);}
-.gt-ori{position:absolute;top:-1px;width:0;height:0;margin-left:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid #d4a017;z-index:3;}
-.gt-ori-lg{display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid #d4a017;margin-right:3px;vertical-align:0;}
+.gt-ori{position:absolute;top:-1px;width:0;height:0;margin-left:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid var(--accent);z-index:3;}
+.gt-ori-lg{display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid var(--accent);margin-right:3px;vertical-align:0;}
 .bkh{margin:4px 0 8px;padding:10px 12px;border-radius:12px;background:#eef3fa;border:1px solid var(--border);}
 .bkh-t{display:flex;align-items:baseline;gap:8px;}
 .bkh-nm{font-size:15px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -264,7 +264,6 @@ textarea:focus{border-color:var(--accent);background:#fff;}
 .bkh.cmp .prog{height:4px;margin:5px 0 4px;}
 .bkh.cmp .bkh-s{margin-top:0;font-size:11.5px;align-items:center;flex-wrap:wrap;gap:2px 8px;}
 .bko{font-size:11px;font-weight:700;color:#8a6a00;background:#fdf6e1;border-radius:6px;padding:1px 7px;white-space:nowrap;}
-.bko.now{background:#d4a017;color:#fff;}
 /* 金融機関のまとめ：青地に白文字で目立たせ、グループの区切りとして上に余白をとる */
 .bkh.cmp{background:linear-gradient(135deg,#222d3a,#34445a);border-color:#222d3a;color:#fff;margin-top:14px;padding:10px 12px;box-shadow:0 2px 6px rgba(21,96,196,.25);}
 #loans>.bkh.cmp:first-child{margin-top:2px;}
@@ -276,7 +275,6 @@ textarea:focus{border-color:var(--accent);background:#fff;}
 .bkh.cmp .prog{background:rgba(255,255,255,.28);}
 .bkh.cmp .prog>div{background:#fff;opacity:.9;}
 .bkh.cmp .bko{background:rgba(255,255,255,.18);color:#fff;}
-.bkh.cmp .bko.now{background:#f5c542;color:#3a2a00;}
 .gt-pay{cursor:default;align-items:flex-end;border-top:2px solid var(--border2);}
 .gt-pay:active{background:none;}
 .gt-pay .gt-tr{height:auto;display:flex;flex-direction:column;}
@@ -289,8 +287,7 @@ textarea:focus{border-color:var(--accent);background:#fff;}
 .gt-bank:active{background:#f3f6fb;}
 .gt-bbar{background:#9fb0c6;opacity:.45;height:6px;top:8px;}
 .gt-row:not(.gt-bank) .gt-lb{padding-left:12px;}
-.gt-orit{position:absolute;top:13px;font-size:10px;font-weight:700;color:#a07800;white-space:nowrap;line-height:12px;z-index:3;}
-.gt-orit.now{color:#fff;background:#d4a017;border-radius:4px;padding:0 4px;}
+.gt-orit{position:absolute;top:13px;font-size:10px;font-weight:700;color:var(--accent);white-space:nowrap;line-height:12px;z-index:3;}
 .gt-today{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);z-index:2;}
 .gt-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--muted);margin-top:8px;}
 .gt-lg i{display:inline-block;width:12px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px;}
@@ -890,7 +887,7 @@ function renderList(){
   const st=loans.map(L=>({L,s:status(L,today)})),BG=bankGroups(st,today);let lastB=null;
   const bankHead=L=>{const b=bankOf(L);if(!b||b===lastB)return '';lastB=b;const g=BG.find(x=>x.b===b);if(!g)return '';
     // コンパクト表示：1行目 金融機関名と残高／細いバー／借入額・返済率・件数と折り返しの目安を1行
-    const o=g.ori,oc=!o?'':o.past?`<span class="bko now">折り返し相談 ${ym(o.date)}〜</span>`:`<span class="bko">折り返し ${ym(o.date)}ごろ</span>`;
+    const o=g.ori,oc=o?`<span class="bko">折り返し ${ym(o.date)}</span>`:'';
     return `<div class="bkh cmp"><div class="bkh-t"><span class="bkh-nm">${esc(bankName(b))}</span>${g.items.length?`<span class="bkh-b">残高 <b>${man(g.bal).replace('万円','')}</b><small>万円</small></span>`:''}</div>
       ${g.items.length?`<div class="prog"><div style="width:${((1-g.rep)*100).toFixed(1)}%"></div></div>
       <div class="bkh-s"><span>借入 ${man(g.P)}・返済 ${(g.rep*100).toFixed(0)}%・${g.all.length}件</span>${oc}</div>${o?`<div class="bkh-s"><span>${o.n>1?`${o.n}件の合計で${oriTxt(oriPct())}`:oriTxt(oriPct())}が目安${o.paid>0?'・返済済み '+man(o.paid):''}</span></div>`:''}`:`<div class="bkh-s"><span>すべて完済・${g.all.length}件</span></div>`}</div>`;};
@@ -1046,7 +1043,7 @@ function renderGantt(st,today,BG){const G=$('gantt'),ok=st.filter(x=>x.s&&dayOf(
   const bankRow=L=>{const b=bankOf(L);if(!b||b===lastB)return '';lastB=b;const g=BG.find(x=>x.b===b);if(!g)return '';const o=g.ori;
     return `<div class="gt-row gt-bank"><div class="gt-lb"><div class="gt-nm">${esc(bankName(b))}</div><div class="gt-sub">${g.items.length?`返済 ${(g.rep*100).toFixed(0)}% ・ 残高 <b>${man(g.bal)}</b>`:'すべて完済'}</div></div>
       <div class="gt-tr">${grid}<div class="gt-bar gt-bbar" style="left:${X(Math.max(T,g.d0))};width:calc(${X(g.d1)} - ${X(Math.max(T,g.d0))})"></div>
-      ${o?`<div class="gt-ori" style="left:${X(Math.max(T,o.date.getTime()))}" title="折り返しの目安 ${ym(o.date)}"></div><span class="gt-orit${o.past?' now':''}" style="left:calc(${X(Math.max(T,o.date.getTime()))} + 8px)">${o.past?'折り返し相談時期':'折り返し '+ym(o.date)+'ごろ'}</span>`:''}<div class="gt-today" style="left:${tX}"></div></div></div>`;};
+      ${o?`<div class="gt-ori" style="left:${X(Math.max(T,o.date.getTime()))}" title="折り返しの目安 ${ym(o.date)}"></div><span class="gt-orit" style="left:calc(${X(Math.max(T,o.date.getTime()))} + 8px)">折り返し ${ym(o.date)}</span>`:''}<div class="gt-today" style="left:${tX}"></div></div></div>`;};
   const rows=ok.map(({L,s})=>bankRow(L)+(()=>{const d0=Math.max(T,s.d0.getTime()),d1=s.last.date.getTime(),col=KCOL[L.kind||''];
     const bal=s.started?s.bal:s.P;
     return `<button class="gt-row" type="button" data-id="${L.lid}"><div class="gt-lb"><div class="gt-nm">${bankOf(L)?'借入 '+fmtAmt(num(L.amt))+'万円':esc(loanTitle(L))}</div><div class="gt-sub">残高 <b>${man(bal)}</b> ・ ${L.kind?KSHORT[L.kind]+' ・ ':''}${num(L.rate)}%</div></div>
