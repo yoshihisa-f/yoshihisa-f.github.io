@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#1a7fe8">
+<meta name="theme-color" content="#2b3848">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';">
 <link rel="apple-touch-icon" href="icon.png?v=20">
 <title>ポータル</title>
@@ -38,7 +38,7 @@ html.isl-l{--sar:0px;}html.isl-r{--sal:0px;}   /* アイランドのない側は
 :root{
   --bg:#f5f7fa;--s1:#ffffff;--border:#dde2ec;--border2:#c8d0de;
   --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;
-  --accent:#1a7fe8;
+  --accent:#2b3848;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html,body{min-height:100%;}
@@ -56,7 +56,7 @@ main{padding:16px 14px calc(30px + env(safe-area-inset-bottom));max-width:640px;
   border:1px solid var(--border);box-shadow:0 1px 4px rgba(26,35,51,.06);color:inherit;text-decoration:none;
   transition:transform .12s,border-color .12s;}
 .app:active,.app.go{transform:scale(.97);border-color:var(--accent);}
-.app.go{background:#eef5fe;}
+.app.go{background:#eef0f3;}
 .app.go .app-ico{position:relative;}
 .app.go .app-ico::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.55) center/22px 22px no-repeat;}
 .app.go .app-ico::before{content:'';position:absolute;z-index:1;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border:2.5px solid var(--accent);border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;}
@@ -71,7 +71,7 @@ main{padding:16px 14px calc(30px + env(safe-area-inset-bottom));max-width:640px;
 .app-sub{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .shr{flex-shrink:0;width:40px;height:40px;margin:-6px -6px -6px 0;border:none;border-radius:10px;background:transparent;color:var(--accent);
   display:flex;align-items:center;justify-content:center;cursor:pointer;}
-.shr:active{background:#e6f0fc;}
+.shr:active{background:#e4e8ed;}
 .shr svg{width:21px;height:21px;display:block;}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(26,35,51,.9);color:#fff;
   font-size:13px;padding:9px 16px;border-radius:20px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:calc(100vw - 32px);width:max-content;text-align:center;}
