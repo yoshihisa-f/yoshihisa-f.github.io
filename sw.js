@@ -3,10 +3,10 @@
 // when a copy is kept in the cache, the network gets only a short time (FAST_MS) so a tap opens the app quickly
 // on a slow line; the network answer still updates the cache in the background for the next time.
 // Web fonts (kept on this site under fonts/): cache first (they never change).
-const CACHE = 'site-v14';
+const CACHE = 'site-v15';
 const PRECACHE = [
-  './', './index.html', './icon.png?v=15',
-  './cad/', './cad/icon.png?v=14',
+  './', './index.html', './icon.png?v=20',
+  './cad/', './cad/icon.png?v=20',
   './fonts/fonts.css', './shiori/', './shiori/Sortable.min.js', './est/', './fin/', './loan/', './net/', './travel/'
 ];
 const FAST_MS = 900;

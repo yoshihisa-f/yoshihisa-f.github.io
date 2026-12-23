@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1a7fe8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';">
-<link rel="apple-touch-icon" href="icon.png?v=12">
+<link rel="apple-touch-icon" href="icon.png?v=20">
 <title>見積</title>
 <script>/* hide the page until its web fonts are in, so nothing jumps when they replace the fallback font (at most 0.7 s) */
 (function(){var h=document.documentElement;h.classList.add('fw');var st=document.createElement('style');st.textContent='html.fw body{opacity:0}';document.head.appendChild(st);
@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded',function(){void document.body.offse
 <script>/* ?t=die → 金型見積り, ?t=est → 部品見積り: one screen only, with its own name and home-screen icon */
 var SOLO=(location.search.match(/[?&]t=(die|est)\b/)||[])[1]||'';
 if(SOLO){document.documentElement.classList.add('solo');document.title=SOLO==='die'?'金型見積り':'部品見積り';
-  if(SOLO==='die')document.querySelector('link[rel=apple-touch-icon]').href='die.png?v=1';}</script>
+  if(SOLO==='die')document.querySelector('link[rel=apple-touch-icon]').href='die.png?v=20';}</script>
 <script>/* 横画面でダイナミックアイランドがある側：iPhoneを左に倒すと左、右に倒すと右。ある側だけ余白をとる
    向きは screen.orientation（landscape-primary / 角度90 ＝ 左に倒した）、なければ window.orientation（90 / -90）で見る */
 (function(){var d=document.documentElement;function u(){var s=window.screen&&screen.orientation,o=null;
