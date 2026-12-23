@@ -36,7 +36,7 @@ html.isl-r{--sal:20px;}   /* 2D CAD：左上のボタンが画面の角に近す
 @import url('../fonts/fonts.css');
 :root{
   --bg:#f5f7fa;--s1:#ffffff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;
-  --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;--accent:#1a7fe8;--red:#e8334a;--dim:#0e9e8a;
+  --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;--accent:#2b3848;--num:#1a7fe8;--red:#e8334a;--dim:#0e9e8a;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;}
@@ -91,7 +91,7 @@ body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-seri
 #selp .acts::-webkit-scrollbar{display:none;}
 #selp .acts[hidden]{display:none;}
 #selp .sty button{display:inline-flex;align-items:center;gap:4px;font-weight:500;}
-#selp .sty button.on{border-color:var(--accent);color:var(--accent);background:#eef5ff;}
+#selp .sty button.on{border-color:var(--accent);color:var(--accent);background:#e6eaef;}
 #selp .sty i{width:12px;height:12px;border-radius:3px;display:inline-block;box-shadow:0 0 0 1px #8894a3;}
 #selp .sty svg{width:26px;height:6px;}
 #selp .sty .br{flex-basis:100%;height:0;}
@@ -118,7 +118,7 @@ html.cdark #coord{background:rgba(0,0,0,.7);color:#9aa5b5;}
 .lthw{flex-shrink:0;width:64px;height:44px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;overflow:hidden;}
 .lthw.off{opacity:.45;}
 .lth{display:block;width:64px;height:44px;}
-.lyr.cur{border-color:var(--accent);background:#eef5ff;}
+.lyr.cur{border-color:var(--accent);background:#e6eaef;}
 .lyr .ln{flex:1;min-width:0;display:flex;flex-direction:column;cursor:pointer;}
 .lyr .ln b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .lyr .ln small{font-size:11px;color:var(--muted);}
@@ -161,8 +161,8 @@ html.cdark #coord{background:rgba(0,0,0,.7);color:#9aa5b5;}
   font:inherit;font-size:10px;color:var(--text);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}
 .tb svg{width:22px;height:22px;pointer-events:none;}
 .tb:active{background:#dfe8f5;}
-.tb.on{background:#fff;border-color:var(--accent);color:var(--accent);}
-.tb.tog.on{background:#1a7fe81a;}
+.tb.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+.tb.tog.on{background:#d5dbe3;color:var(--accent);}
 .sep{flex:0 0 1px;background:var(--border2);margin:4px 2px;}
 /* portrait: small icons in a wrapping grid (all tools visible, no scrolling) */
 @media not ((orientation:landscape) and (max-height:560px)){
@@ -208,11 +208,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .stc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
 .stc button{touch-action:manipulation;display:inline-flex;align-items:center;gap:5px;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--bg);font:inherit;font-size:13px;color:var(--text);cursor:pointer;}
 .gsec h3{margin-bottom:8px;}.gsec .stc{margin-bottom:10px;}
-.stc button.on{border-color:var(--accent);color:var(--accent);background:#eef5ff;font-weight:700;}
+.stc button.on{border-color:var(--accent);color:var(--accent);background:#e6eaef;font-weight:700;}
 .stc i{width:13px;height:13px;border-radius:3px;display:inline-block;box-shadow:0 0 0 1px #8894a3;}
 .stc svg{width:28px;height:6px;}
 .dl{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:8px 8px 8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);margin-bottom:6px;}
-.dl.cur{border-color:var(--accent);background:#eef5ff;}
+.dl.cur{border-color:var(--accent);background:#e6eaef;}
 .dl .dn{flex:1;min-width:0;cursor:pointer;font-size:14px;}
 .dl .dn b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .dl .dn small{color:var(--muted);font-size:11px;}
@@ -223,7 +223,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .af .ck{grid-column:1/-1;flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--text);}
 .af .ck input{width:20px;height:20px;padding:0;}
 .pb{margin-left:6px;font:inherit;font-size:12px;padding:1px 8px;border:1px solid var(--accent);color:var(--accent);background:#fff;border-radius:6px;cursor:pointer;}
-.pb.on{background:#eef5ff;font-weight:700;}
+.pb.on{background:var(--accent);color:#fff;font-weight:700;}
 .pb.go{background:var(--accent);color:#fff;font-weight:700;padding:3px 12px;}
 #prompt.wide{max-width:none!important;flex:1 1 auto!important;display:flex!important;align-items:center;gap:4px;overflow:visible;white-space:nowrap;}
 #prompt.wide .pb{margin:0;padding:4px 8px;font-size:13px;}#prompt.wide{gap:3px;}#prompt.wide .hh{margin-left:auto;color:var(--muted);font-size:12px;}#prompt .pb[data-hd].on{background:var(--accent);color:#fff;}#prompt .pb.hd{display:inline-flex;align-items:center;justify-content:center;min-width:38px;}#prompt .pb.hd svg{display:block;pointer-events:none;}
@@ -231,7 +231,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 #prompt .ck i{width:16px;height:16px;border:1.5px solid #8894a3;border-radius:4px;box-sizing:border-box;display:inline-block;position:relative;}
 #prompt .ck.on i{background:var(--accent);border-color:var(--accent);}
 #prompt .ck.on i::after{content:'';position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);}#prompt.wide .pb.go{margin-left:auto;}
-.calc{margin-right:6px;color:var(--accent);font-weight:700;}
+.calc{margin-right:6px;color:var(--num);font-weight:700;}
 .af input{font:inherit;font-size:16px;padding:4px 10px;border:1px solid var(--border);border-radius:8px;width:100%;box-sizing:border-box;}
 .af p{grid-column:1/-1;font-size:11px;color:var(--muted);margin:0;}
 /* landscape: tools in a left column, slim header */
@@ -309,7 +309,7 @@ document.addEventListener('DOMContentLoaded',function(){
     'ホーム画面に「'+NAME+'」を単独で追加したアイコンは、データの保存場所がポータルのアイコンと分かれています。ここで入れたデータはポータルから開いた'+NAME+'には出ず、<b>このアイコンを削除するとデータも消えます</b>。ふだんはポータルのアイコンから使うのがおすすめです。'+
     (KEYS.length?(has?'<br>このアイコンのデータをポータルへ移すには「データを保存」→ ポータルの「ファイルから復元」を使ってください。':''):'<br>このアプリのデータは一括保存の対象外です。移す場合は、アプリ内の保存機能（ファイルに書き出し）を使ってください。')+
     '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">'+
-    (KEYS.length&&has?'<button type="button" data-a="save" style="font:inherit;font-weight:700;border:none;border-radius:9px;padding:8px 12px;background:#1a7fe8;color:#fff">データを保存</button>':'')+
+    (KEYS.length&&has?'<button type="button" data-a="save" style="font:inherit;font-weight:700;border:none;border-radius:9px;padding:8px 12px;background:#2b3848;color:#fff">データを保存</button>':'')+
     '<button type="button" data-a="close" style="font:inherit;font-weight:700;border:1px solid #d9c27a;border-radius:9px;padding:8px 12px;background:#fff;color:#4a3a00">あとで（2週間）</button></div>';
   document.body.appendChild(d);
   d.querySelector('[data-a=close]').onclick=function(){try{ls.setItem('sep_hide_until',String(Date.now()+14*864e5));}catch(e){}d.remove();};

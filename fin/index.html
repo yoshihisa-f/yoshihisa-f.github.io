@@ -34,7 +34,7 @@ html.isl-l{--sar:0px;}html.isl-r{--sal:0px;}   /* アイランドのない側は
 :root{
   --bg:#f5f7fa;--s1:#ffffff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;
   --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;
-  --accent:#1a7fe8;--red:#e8334a;--green:#1f9d55;--orange:#f08a24;
+  --accent:#2b3848;--num:#1a7fe8;--red:#e8334a;--green:#1f9d55;--orange:#f08a24;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html,body{min-height:100%;}
@@ -68,10 +68,10 @@ main{overflow-x:clip;}
 .st>span{flex:0 0 132px;line-height:1.35;}
 .st b{flex:1;min-width:0;text-align:right;padding:0 10px;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .st small{display:block;font-weight:500;color:var(--muted);font-size:10px;}
-.st.big2{background:#1a7fe81a;color:var(--accent);}
+.st.big2{background:#1a7fe81a;color:var(--num);}
 .st.neg b{color:var(--red);}
 .gb{margin-left:8px;border:1px solid var(--accent);background:#fff;color:var(--accent);font:inherit;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;cursor:pointer;vertical-align:1px;white-space:nowrap;}
-.gb:active{background:#e6f0fc;}
+.gb:active{background:#e6eaef;}
 .st .sv{flex:1;min-width:0;display:flex;align-items:center;gap:6px;}
 .st .sv input{font-weight:700;background:#fff;}
 .f.keep label{padding-left:1em;font-size:12px;color:var(--text);}
@@ -85,10 +85,10 @@ input::placeholder{color:var(--faint);}
 .hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:6px;}
 .seg{display:flex;background:var(--s2);border-radius:9px;padding:3px;margin-bottom:10px;}
 .seg button{flex:1;white-space:nowrap;border:none;background:none;padding:7px 4px;border-radius:7px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;}
-.seg button.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(26,35,51,.12);}
+.seg button.on{background:var(--accent);color:#fff;box-shadow:0 1px 3px rgba(26,35,51,.12);}
 .clr{margin-left:auto;border:none;background:none;color:var(--accent);font:inherit;font-size:12px;font-weight:700;padding:2px 4px;cursor:pointer;}
 .res{background:#1a7fe80d;border:1px solid #1a7fe833;}
-.big{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;font-size:30px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.2;}
+.big{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;font-size:30px;font-weight:700;color:var(--num);font-variant-numeric:tabular-nums;line-height:1.2;}
 .big small{font-size:14px;font-weight:500;}
 .big .k{margin-right:auto;font-size:13px;color:var(--muted);font-weight:700;}
 .big.bad{color:var(--red);}.big.good{color:var(--green);}.big.cau{color:#d9730d;}
@@ -145,7 +145,7 @@ input::placeholder{color:var(--faint);}
 .ez .todo.ok{color:var(--green);}
 .tap{cursor:pointer;-webkit-tap-highlight-color:rgba(0,0,0,.06);}
 .tap .k::after{content:'i';display:inline-block;width:13px;height:13px;border-radius:50%;background:var(--accent);color:#fff;font-size:9px;line-height:13px;text-align:center;margin-left:4px;font-weight:700;vertical-align:1px;}
-.kpi.tap:active{background:#eef4fd;}
+.kpi.tap:active{background:#e6eaef;}
 .ezback{position:fixed;inset:0;z-index:40;background:rgba(20,28,40,.35);}
 .ezsheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-width:640px;margin:0 auto;max-height:75vh;overflow:auto;background:#fff;border-radius:16px 16px 0 0;
   padding:0 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.18);}
@@ -239,7 +239,7 @@ document.addEventListener('DOMContentLoaded',function(){
     'ホーム画面に「'+NAME+'」を単独で追加したアイコンは、データの保存場所がポータルのアイコンと分かれています。ここで入れたデータはポータルから開いた'+NAME+'には出ず、<b>このアイコンを削除するとデータも消えます</b>。ふだんはポータルのアイコンから使うのがおすすめです。'+
     (KEYS.length?(has?'<br>このアイコンのデータをポータルへ移すには「データを保存」→ ポータルの「ファイルから復元」を使ってください。':''):'<br>このアプリのデータは一括保存の対象外です。移す場合は、アプリ内の保存機能（ファイルに書き出し）を使ってください。')+
     '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">'+
-    (KEYS.length&&has?'<button type="button" data-a="save" style="font:inherit;font-weight:700;border:none;border-radius:9px;padding:8px 12px;background:#1a7fe8;color:#fff">データを保存</button>':'')+
+    (KEYS.length&&has?'<button type="button" data-a="save" style="font:inherit;font-weight:700;border:none;border-radius:9px;padding:8px 12px;background:#2b3848;color:#fff">データを保存</button>':'')+
     '<button type="button" data-a="close" style="font:inherit;font-weight:700;border:1px solid #d9c27a;border-radius:9px;padding:8px 12px;background:#fff;color:#4a3a00">あとで（2週間）</button></div>';
   document.body.appendChild(d);
   d.querySelector('[data-a=close]').onclick=function(){try{ls.setItem('sep_hide_until',String(Date.now()+14*864e5));}catch(e){}d.remove();};
