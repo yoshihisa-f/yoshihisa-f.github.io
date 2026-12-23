@@ -142,8 +142,6 @@ input[type=date]{text-align:left;min-height:38px;}
 .loan.cmp .go{align-self:center;}
 .loan.cmp .mt{display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px;margin-top:2px;}
 .loan.cmp .mt .meta{margin:0 2px 0 0;}
-.loan.cmp .mt .tags{display:contents;}
-.loan.cmp .tag{font-size:10px;padding:1px 6px;border-radius:5px;}
 .loan.cmp .prog{height:4px;margin:6px 0 5px;background:#e3e8f0;}
 .loan .prog div{opacity:1;}
 .loan.cmp .ln3{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);}
@@ -195,15 +193,10 @@ input[type=date]{text-align:left;min-height:38px;}
 input.name{text-align:left;}
 textarea{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:7px 9px;outline:none;resize:vertical;min-height:64px;}
 textarea:focus{border-color:var(--accent);background:#fff;}
-.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
-.tag{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--s2);color:var(--muted);}
-.tag.hi{background:#fdf0e3;color:#d9730d;}
 .rchk{margin-top:10px;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.6;background:var(--s2);}
 .rchk b.t{display:block;font-size:13px;}
 .rchk.good b.t{color:var(--green,#1f9d55);}.rchk.cau{background:#fdf2e3;}.rchk.cau b.t{color:#d9730d;}.rchk.bad{background:#fdebee;}.rchk.bad b.t{color:var(--red);}
 .lw{margin-top:8px;font-size:12px;font-weight:700;color:var(--red);background:#fdebee;border-radius:8px;padding:6px 9px;line-height:1.5;}
-.nextpay.soon{background:#fdf2e3;}
-.tag.k-pro{background:#e8f1fd;color:#1a7fe8;}.tag.k-gua{background:#fdf0e3;color:#c0661a;}.tag.k-sei{background:#e8f6ee;color:#1f8a4c;}.tag.k-jfc{background:#f0ecfc;color:#6b4fd0;}
 .mix{margin-top:10px;font-size:12px;}
 .mix summary{cursor:pointer;color:var(--accent);font-weight:700;padding:4px 0;list-style:none;}
 .mix summary::-webkit-details-marker{display:none;}
@@ -888,9 +881,6 @@ function bankOri(items,today){const pc=oriPct(),P=items.reduce((a,{s})=>a+s.P,0)
   if(!hit||+hit===+ev[ev.length-1].d)return null;   // 最後の返済で初めて届く（期日にまとめて返す）ものは出さない
   const d=new Date(Math.max(hit,...items.map(({s})=>dayOf(s.d0))));   // 一番新しい借入より前にはしない
   return {date:d,past:d<=today,n:items.length,paid:items.reduce((a,{s})=>a+(s.started?s.paidP:0),0)};}
-const tags=(L,hi,dl)=>{const t=[];if(dl)t.push(`<span class="tag hi">${dl}</span>`);if(hi)t.push(`<span class="tag hi">金利が一番高い${hi===true?'':'（今 '+hi+'%）'}</span>`);
-  // 融資の種類・資金使途・担保・代表者保証・保証料のタグは一覧には出さない（融資の設定画面で確認できる）
-  return t.length?`<div class="tags">${t.join('')}</div>`:'';};
 function renderList(){
   const today=dayOf(new Date());let loans=DB.loans;
   $('asof').textContent=`${ymd(today)} 現在`;
@@ -904,10 +894,6 @@ function renderList(){
     return `<div class="bkh cmp"><div class="bkh-t"><span class="bkh-nm">${esc(bankName(b))}</span>${g.items.length?`<span class="bkh-b">残高 <b>${man(g.bal).replace('万円','')}</b><small>万円</small></span>`:''}</div>
       ${g.items.length?`<div class="prog"><div style="width:${((1-g.rep)*100).toFixed(1)}%"></div></div>
       <div class="bkh-s"><span>借入 ${man(g.P)}・返済 ${(g.rep*100).toFixed(0)}%・${g.all.length}件</span>${oc}</div>${o?`<div class="bkh-s"><span>${o.n>1?`${o.n}件の合計で${oriTxt(oriPct())}`:oriTxt(oriPct())}が目安${o.paid>0?'・返済済み '+man(o.paid):''}</span></div>`:''}`:`<div class="bkh-s"><span>すべて完済・${g.all.length}件</span></div>`}</div>`;};
-  // 完済していない融資のうち、金利が一番高いもの（2件以上で金利に差があるとき）
-  const curR=x=>x.s.next&&isFinite(x.s.next.rate)?x.s.next.rate:num(x.L.rate);   // 変動金利は今の金利
-  const act=st.filter(x=>x.s&&dayOf(x.s.last.date)>today),rts=act.map(curR).filter(isFinite);
-  const hiR=act.length>=2&&rts.length&&Math.max(...rts)>Math.min(...rts)?Math.max(...rts):NaN;
   // 金融機関の見出しの下に並ぶので、各融資のカードは金融機関名を出さず借入額を大きく出す（金融機関が未選択のときだけ名前の代わりに表示）
   const amtT=L=>{const a=num(L.amt);return (bankOf(L)?'':'金融機関未選択　')+(isFinite(a)?`<span class="am">${fmtAmt(a)}</span><small>万円</small>`:'借入額未入力');};
   $('loans').innerHTML=loans.length?st.map(({L,s})=>bankHead(L)+(()=>{
@@ -918,20 +904,19 @@ function renderList(){
     const pr=s.rows.filter(r=>r.i>0),lw=[];
     if(live&&s.rows.some(r=>r.unpaid>0))lw.push('125%ルールで返済額が追いつかず、利息を払いきれない月（未払利息）があります。');
     if(live&&pr.length>1&&s.last.pay>pr[pr.length-2].pay*1.5)lw.push(`最終回（${ym(end)}）に ${c0(s.last.pay)}円 をまとめて払う必要があります。`);
-    const dl=nx&&live?Math.round((dayOf(nx.date)-today)/864e5):NaN,soon=dl>=0&&dl<=7;
     // 返済が終わった融資：グレーで小さく表示し、削除ボタンを付ける（タップで設定画面も開ける）
     if(!live)return `<div class="loan cmp done${sb}" role="button" tabindex="0" data-id="${L.lid}">
       <div class="top"><div class="nm">${amtT(L)}</div><span class="dn">完済</span><button class="ldel" type="button" data-del="${L.lid}">削除</button></div>
       <div class="ln3"><span>${meta}</span><span>完済 <b>${ym(end)}</b></span><span><b>${s.n}</b>回</span></div>
     </div>`;
-    // コンパクト表示：1行目 名前と残高／2行目 金利・返済方法・タグ／細いバー／利息・回数・完済予定を1行
+    // コンパクト表示：1行目 名前と残高／2行目 金利・返済方法／細いバー／利息・回数・完済予定を1行
     return `<button class="loan cmp${sb}" type="button" data-id="${L.lid}">
       <div class="top"><div class="nm"><small class="lb">借入</small>${amtT(L)}</div><span class="bll">${s.started?'残高':'借入前'}</span><b class="bl">${man(s.started?s.bal:s.P).replace('万円','')}<small>万円</small></b><span class="go">›</span></div>
-      <div class="mt"><span class="meta">${meta}</span>${tags(L,live&&curR({L,s})===hiR?(L.rt==='var'&&curR({L,s})!==num(L.rate)?curR({L,s}):true):false,soon?(dl?'返済まであと'+dl+'日':'今日が返済日'):'')}</div>
+      <div class="mt"><span class="meta">${meta}</span></div>
       <div class="prog"><div style="width:${pct.toFixed(1)}%"></div></div>
       <div class="ln3">${s.started?'':`<span class="pre">借入前（${ymd(s.d0)}）</span>`}<span>利息残 <b class="i">${c0(s.restI)}</b></span><span><b>${s.nPaid}/${s.n}</b>回</span><span>完済 <b>${ym(end)}</b></span></div>
       ${lw.map(w=>`<div class="lw">${w}</div>`).join('')}
-      ${nx?`<div class="nextpay${soon?' soon':''}"><span>次回 ${ymd(nx.date)}</span><span>元本<b style="color:var(--prin)">${c0(nx.pr)}</b>＋利息<b style="color:var(--int)">${c0(nx.it)}</b>＝<b>${c0(nx.pay)}円</b></span></div>`:'<div class="nextpay"><span>完済しました</span></div>'}
+      ${nx?`<div class="nextpay"><span>次回 ${ymd(nx.date)}</span><span>元本<b style="color:var(--prin)">${c0(nx.pr)}</b>＋利息<b style="color:var(--int)">${c0(nx.it)}</b>＝<b>${c0(nx.pay)}円</b></span></div>`:'<div class="nextpay"><span>完済しました</span></div>'}
       ${L.memo?`<div class="memo">${esc(L.memo)}</div>`:''}
     </button>`;})()).join(''):'<div class="empty">融資がまだありません。<br>'+(DB.banks.length?'右上の「＋ 追加」から登録してください。':'先に右上の金融機関のアイコン（＋ 追加の左）で金融機関を登録してから、右上の「＋ 追加」で融資を登録してください。')+'</div>';
   document.querySelectorAll('#loans .loan').forEach(b=>b.onclick=()=>openLoan(b.dataset.id));
