@@ -34,7 +34,7 @@ html.isl-l{--sar:0px;}html.isl-r{--sal:0px;}   /* アイランドのない側は
 :root{
   --bg:#f5f7fa;--s1:#ffffff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;
   --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;
-  --accent:#2b3848;--num:#1a7fe8;--red:#e8334a;--green:#1f9d55;--orange:#f08a24;
+  --accent:#2b3848;--num:#3f6283;--red:#9e3f4a;--green:#4a7859;--orange:#a86f3b;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html,body{min-height:100%;}
@@ -68,7 +68,7 @@ main{overflow-x:clip;}
 .st>span{flex:0 0 132px;line-height:1.35;}
 .st b{flex:1;min-width:0;text-align:right;padding:0 10px;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .st small{display:block;font-weight:500;color:var(--muted);font-size:10px;}
-.st.big2{background:#1a7fe81a;color:var(--num);}
+.st.big2{background:#3f62831a;color:var(--num);}
 .st.neg b{color:var(--red);}
 .gb{margin-left:8px;border:1px solid var(--accent);background:#fff;color:var(--accent);font:inherit;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;cursor:pointer;vertical-align:1px;white-space:nowrap;}
 .gb:active{background:#e6eaef;}
@@ -87,11 +87,11 @@ input::placeholder{color:var(--faint);}
 .seg button{flex:1;white-space:nowrap;border:none;background:none;padding:7px 4px;border-radius:7px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;}
 .seg button.on{background:var(--accent);color:#fff;box-shadow:0 1px 3px rgba(26,35,51,.12);}
 .clr{margin-left:auto;border:none;background:none;color:var(--accent);font:inherit;font-size:12px;font-weight:700;padding:2px 4px;cursor:pointer;}
-.res{background:#1a7fe80d;border:1px solid #1a7fe833;}
+.res{background:#3f62830d;border:1px solid #3f628333;}
 .big{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;font-size:30px;font-weight:700;color:var(--num);font-variant-numeric:tabular-nums;line-height:1.2;}
 .big small{font-size:14px;font-weight:500;}
 .big .k{margin-right:auto;font-size:13px;color:var(--muted);font-weight:700;}
-.big.bad{color:var(--red);}.big.good{color:var(--green);}.big.cau{color:#d9730d;}
+.big.bad{color:var(--red);}.big.good{color:var(--green);}.big.cau{color:#96592a;}
 .rl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;}
 .rl:last-child{border-bottom:none;}
 .rl b{font-variant-numeric:tabular-nums;white-space:nowrap;}
@@ -110,19 +110,19 @@ input::placeholder{color:var(--faint);}
 .kpi .v small{font-size:12px;font-weight:500;}
 .kpi .m{font-size:10px;color:var(--faint);text-align:right;margin-top:1px;}
 .gz{position:relative;height:6px;border-radius:3px;margin:5px 0 2px;}
-.gz.hi{background:linear-gradient(90deg,#e8505f 0 33.3%,#f0a040 33.3% 66.7%,#2fa865 66.7%);}
-.gz.lo{background:linear-gradient(90deg,#2fa865 0 33.3%,#f0a040 33.3% 66.7%,#e8505f 66.7%);}
+.gz.hi{background:linear-gradient(90deg,#ae5a63 0 33.3%,#b98a58 33.3% 66.7%,#5a8a6b 66.7%);}
+.gz.lo{background:linear-gradient(90deg,#5a8a6b 0 33.3%,#b98a58 33.3% 66.7%,#ae5a63 66.7%);}
 .gz i{position:absolute;top:-4px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:#1a2333;box-shadow:0 0 0 1.5px #fff;}
-.kpi.good .v{color:var(--green);}.kpi.bad .v{color:var(--red);}.kpi.cau .v{color:#d9730d;}.kpi.na .v{color:var(--faint);}
+.kpi.good .v{color:var(--green);}.kpi.bad .v{color:var(--red);}.kpi.cau .v{color:#96592a;}.kpi.na .v{color:var(--faint);}
 .chart svg{display:block;width:100%;height:auto;margin-top:8px;}
 .bsd svg{display:block;width:100%;height:auto;}
 .al{display:flex;gap:9px;align-items:flex-start;padding:9px 10px;border-radius:10px;margin-bottom:8px;font-size:12px;line-height:1.6;background:var(--s2);}
 .al .ic{flex-shrink:0;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;background:var(--muted);margin-top:1px;}
 .al b.t{display:block;font-size:13px;}
-.al.w{background:#fdebee;}.al.w .ic{background:var(--red);}.al.w b.t{color:var(--red);}
-.al.c{background:#fdf2e3;}.al.c .ic{background:var(--orange,#f08a24);}.al.c b.t{color:#b8620f;}
+.al.w{background:#f5ebec;}.al.w .ic{background:var(--red);}.al.w b.t{color:var(--red);}
+.al.c{background:#f6efe4;}.al.c .ic{background:var(--orange,#a86f3b);}.al.c b.t{color:#8a5527;}
 .al.i .ic{background:var(--accent);}
-.al.ok{background:#e8f6ee;}.al.ok .ic{background:var(--green);}.al.ok b.t{color:var(--green);}
+.al.ok{background:#eaf1ec;}.al.ok .ic{background:var(--green);}.al.ok b.t{color:var(--green);}
 .alSet{margin-top:4px;font-size:12px;}
 .cfSet .f label{flex-basis:150px;}.cfSet .seg button{font-size:12px;}.cfSet .sl{font-size:13px;margin:2px 0 6px;}
 .mch{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:8px;}
@@ -135,13 +135,13 @@ input::placeholder{color:var(--faint);}
 .thReset{display:block;width:100%;margin-top:10px;padding:9px;border:1px solid var(--border2);border-radius:9px;background:#fff;color:var(--red);font:inherit;font-size:13px;cursor:pointer;}
 .alSet summary{color:var(--accent);font-weight:700;cursor:pointer;padding:4px 0 8px;}
 .tab .dot{display:inline-block;min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;line-height:16px;padding:0 4px;margin-left:4px;vertical-align:1px;}
-.tab .dot.c{background:#f08a24;}
+.tab .dot.c{background:#a86f3b;}
 .ez{padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;line-height:1.7;}
 .ez:last-child{border-bottom:none;}
 .ez .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-weight:700;}
 .ez .h b{font-variant-numeric:tabular-nums;}
-.ez .h b.good{color:var(--green);}.ez .h b.bad{color:var(--red);}.ez .h b.cau{color:#d9730d;}
-.ez .todo{margin-top:3px;font-size:12px;font-weight:700;color:#b8620f;}
+.ez .h b.good{color:var(--green);}.ez .h b.bad{color:var(--red);}.ez .h b.cau{color:#96592a;}
+.ez .todo{margin-top:3px;font-size:12px;font-weight:700;color:#8a5527;}
 .ez .todo.ok{color:var(--green);}
 .tap{cursor:pointer;-webkit-tap-highlight-color:rgba(0,0,0,.06);}
 .tap .k::after{content:'i';display:inline-block;width:13px;height:13px;border-radius:50%;background:var(--accent);color:#fff;font-size:9px;line-height:13px;text-align:center;margin-left:4px;font-weight:700;vertical-align:1px;}
@@ -157,7 +157,7 @@ input::placeholder{color:var(--faint);}
 .note{font-size:12px;color:var(--muted);line-height:1.7;background:var(--s2);border-radius:9px;padding:9px 11px;}
 .warn{color:var(--red);font-size:12px;font-weight:700;margin-top:6px;}
 [hidden]{display:none!important;}
-@keyframes chg{0%{background:#ffe27a;}100%{background:transparent;}}
+@keyframes chg{0%{background:#d9c48a;}100%{background:transparent;}}
 .chg{animation:chg 1.3s ease-out;border-radius:4px;}
 @media (orientation:landscape) and (min-width:600px){
   main{max-width:940px;}
@@ -189,7 +189,7 @@ main{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
 .rd svg,.cfc svg{width:100%;height:auto;display:block;}
 .rdl{display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;font-size:12px;margin-top:8px;align-items:baseline;}
 .rdl b{font-size:13px;}.rdl small{color:var(--muted);font-size:10.5px;}.rdl i{font-style:normal;font-weight:700;text-align:right;}
-.rdl .good{color:#1f9d55}.rdl .cau{color:#d9730d}.rdl .bad{color:#e8334a}.rdl .na{color:var(--muted)}
+.rdl .good{color:#4a7859}.rdl .cau{color:#96592a}.rdl .bad{color:#9e3f4a}.rdl .na{color:var(--muted)}
 .cfc{margin:2px 0 8px;}
 /* 横画面：通信簿はチャートと点数を左右に、資金のアラートはグラフ・返済力と文章を左右に並べる */
 @media (orientation:landscape) and (min-width:600px){
@@ -212,9 +212,9 @@ main{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
 .ccc .bar>div+div{border-left:1px solid #fff;}
 .ccc .bar>div:first-child{border-radius:5px 0 0 5px;}.ccc .bar>div:last-child{border-radius:0 5px 5px 0;}.ccc .bar>div:only-child{border-radius:5px;}
 .ccc .bar span{font-size:10px;color:#fff;white-space:nowrap;padding:0 5px;}
-.ccc .bar .gap{background:repeating-linear-gradient(45deg,#f6a75e 0 5px,#ee8f3a 5px 10px);}
+.ccc .bar .gap{background:repeating-linear-gradient(45deg,#bd9468 0 5px,#b07d4c 5px 10px);}
 .ccc .bar .gap span{color:#fff;font-weight:700;}
-.cauT{color:#d9730d;}
+.cauT{color:#96592a;}
 .pay2{margin:0 0 10px;padding:10px;border-radius:10px;background:var(--s2);font-size:12px;}
 .pay2 .h{font-size:12px;color:var(--muted);margin-bottom:6px;}
 .pay2 .r{display:grid;grid-template-columns:9.5em 1fr;gap:6px;align-items:center;margin-bottom:5px;}
@@ -400,7 +400,7 @@ b.addEventListener('click',function(e){if(b.getAttribute('href')!=='../')return;
   </div>
   <div class="card" id="thCard">
     <details class="alSet thSet"><summary>比率の目安を変える</summary>
-      <div class="hint" style="margin:0 0 8px">取引先の金融機関や税理士から聞いた業種の目安（例：TKC経営指標の金属プレス製品製造業）に合わせて変えられます。<b>大きいほど良い</b>項目は「緑」の値以上で緑、「赤」の値未満で赤。<b>小さいほど良い</b>項目は「緑」の値以下で緑、「赤」の値を超えると赤。その間はオレンジです。</div>
+      <div class="hint" style="margin:0 0 8px">取引先の金融機関や税理士から聞いた業種の目安（例：TKC経営指標の金属プレス製品製造業）に合わせて変えられます。<b>大きいほど良い</b>項目は「緑」の値以上で緑、「赤」の値未満で赤。<b>小さいほど良い</b>項目は「緑」の値以下で緑、「赤」の値を超えると赤。その間は茶色です。</div>
       <div class="thr thh"><span></span><span>緑</span><span>赤</span></div>
       <div id="thRows"></div>
       <div class="hint">手元流動性・債務償還年数の目安は、上の「資金のアラート」の「判定の基準を変える」で変えます。</div>
@@ -669,8 +669,8 @@ function calcPL(){
     ...(has(R.p.dep)?[rl('簡易キャッシュフロー（純利益＋減価償却費）',`${f(net+g('dep'),0)} 円`,'sub'+(net+g('dep')<0?' neg':''))]:[])].join('');
   // what the sales were spent on
   const cogs=g('cogs'),sga=g('sga'),nonop=g('noe')-g('noi'),parts=R.vKnown?
-    [['変動費',R.V,'#1a7fe8'],['固定費',Math.max(0,R.F),'#94a3b8'],[ord>=0?'経常利益':'経常損失',Math.abs(ord),ord>=0?'#1f9d55':'#e8334a']]:
-    [['売上原価',cogs,'#1a7fe8'],['販管費',sga,'#f08a24'],['営業外の差引',Math.max(0,nonop),'#94a3b8'],[ord>=0?'経常利益':'経常損失',Math.abs(ord),ord>=0?'#1f9d55':'#e8334a']];
+    [['変動費',R.V,'#3f6283'],['固定費',Math.max(0,R.F),'#94a3b8'],[ord>=0?'経常利益':'経常損失',Math.abs(ord),ord>=0?'#4a7859':'#9e3f4a']]:
+    [['売上原価',cogs,'#3f6283'],['販管費',sga,'#a86f3b'],['営業外の差引',Math.max(0,nonop),'#94a3b8'],[ord>=0?'経常利益':'経常損失',Math.abs(ord),ord>=0?'#4a7859':'#9e3f4a']];
   const ps=parts.filter(x=>x[1]>1e-9),tot=ps.reduce((a,x)=>a+x[1],0);
   $('plBars').innerHTML=ps.map(([,v,c])=>`<div style="width:${v/tot*100}%;background:${c}"></div>`).join('');
   $('plLegend').innerHTML=ps.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} ${f(v/sales*100,0)}%</span>`).join('');
@@ -712,15 +712,15 @@ function drawChart(s,v,fc,bep){
   $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g.join('')}
     <path d="M${X(0)} ${T}V${H-B}H${W-R}" stroke="#c8d0de" fill="none"/>
     <path d="M${pt(0,fc)}L${pt(xm,fc)}" stroke="#94a3b8" stroke-dasharray="4 3" fill="none"/>
-    <path d="M${pt(0,0)}L${pt(xm,xm)}" stroke="#1a7fe8" stroke-width="2" fill="none"/>
-    <path d="M${pt(0,fc)}L${pt(xm,cost(xm))}" stroke="#e8334a" stroke-width="2" fill="none"/>
+    <path d="M${pt(0,0)}L${pt(xm,xm)}" stroke="#3f6283" stroke-width="2" fill="none"/>
+    <path d="M${pt(0,fc)}L${pt(xm,cost(xm))}" stroke="#9e3f4a" stroke-width="2" fill="none"/>
     <path d="M${X(bep)} ${Y(bep)}V${H-B}" stroke="#1a2333" stroke-dasharray="2 2"/>
     <circle cx="${X(bep)}" cy="${Y(bep)}" r="4" fill="#1a2333"/>
-    <path d="M${X(s)} ${T}V${H-B}" stroke="#1f9d55" stroke-width="1.5"/>
-    <text x="${X(s)-3}" y="${H-B-5}" font-size="9" fill="#1f9d55" text-anchor="end">今の売上</text>
+    <path d="M${X(s)} ${T}V${H-B}" stroke="#4a7859" stroke-width="1.5"/>
+    <text x="${X(s)-3}" y="${H-B-5}" font-size="9" fill="#4a7859" text-anchor="end">今の売上</text>
     <text x="${X(bep)+5}" y="${Y(bep)+12}" font-size="9" fill="#1a2333">分岐点</text>
-    <text x="${W-R}" y="${Math.max(T+10,Y(xm)+12)}" font-size="9" fill="#1a7fe8" text-anchor="end">売上高</text>
-    <text x="${W-R}" y="${Math.min(H-B-4,Y(cost(xm))+12)}" font-size="9" fill="#e8334a" text-anchor="end">総費用</text>
+    <text x="${W-R}" y="${Math.max(T+10,Y(xm)+12)}" font-size="9" fill="#3f6283" text-anchor="end">売上高</text>
+    <text x="${W-R}" y="${Math.min(H-B-4,Y(cost(xm))+12)}" font-size="9" fill="#9e3f4a" text-anchor="end">総費用</text>
     <text x="${L+3}" y="${Y(fc)-4}" font-size="9" fill="#7a90a8">固定費</text></svg>
     <div class="legend" style="justify-content:flex-end">横軸：売上高（円・${perName()}）</div>`;
 }
@@ -763,8 +763,8 @@ function drawBS(R){const {g,TA,CL,FL,EQ}=R,W=320,H=170,top=4,h=H-top-4,cw=150,gx
   const tot=Math.max(TA,CL+FL+Math.max(0,EQ));if(!(tot>0)){$('bsDiag').innerHTML='';return;}
   const col=(x,items)=>{let y=top;return items.filter(i=>i[1]>1e-9).map(([n,v,c])=>{const hh=v/tot*h,r=`<rect x="${x}" y="${y.toFixed(1)}" width="${cw}" height="${Math.max(0.5,hh-1).toFixed(1)}" rx="3" fill="${c}"/>`+
     (hh>=13?`<text x="${x+6}" y="${(y+Math.min(hh/2+4,14)).toFixed(1)}" font-size="10" fill="#fff" font-weight="700">${esc(n)}</text><text x="${x+cw-6}" y="${(y+Math.min(hh/2+4,14)).toFixed(1)}" font-size="10" fill="#fff" text-anchor="end">${f(v/TA*100,0)}%</text>`:'');y+=hh;return r;}).join('');};
-  const left=col(0,[['現金・預金',g('cash'),'#1a7fe8'],['売上債権',g('ar'),'#4a9af0'],['棚卸資産',g('inv'),'#7ab4f5'],['その他流動',g('oca'),'#a9cdf8'],['有形固定資産',g('ppe'),'#f08a24'],['その他固定',g('ofa'),'#f5b36b']]);
-  const right=col(cw+gx,[['流動負債',CL,'#e8334a'],['固定負債',FL,'#f07a8a'],['純資産',Math.max(0,EQ),'#1f9d55']]);
+  const left=col(0,[['現金・預金',g('cash'),'#3f6283'],['売上債権',g('ar'),'#5b7b99'],['棚卸資産',g('inv'),'#7b96ae'],['その他流動',g('oca'),'#97abbd'],['有形固定資産',g('ppe'),'#a86f3b'],['その他固定',g('ofa'),'#bd9468']]);
+  const right=col(cw+gx,[['流動負債',CL,'#9e3f4a'],['固定負債',FL,'#b47780'],['純資産',Math.max(0,EQ),'#4a7859']]);
   $('bsDiag').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${left}${right}</svg><div class="legend" style="justify-content:space-between;margin-top:4px"><span>資産</span><span>負債・純資産</span></div>`;}
 
 /* ── 数字のやさしい説明：ⓘの付いた数字をタッチすると下から出す ── */
@@ -844,7 +844,7 @@ function drawCCC(inv,ar,ap,ccc,wc){
   const mx=Math.max(inv+ar,ap),w=v=>(v/mx*100).toFixed(2)+'%';
   const seg=(v,c,t)=>v>0?`<div style="width:${w(v)};background:${c}"><span>${t} ${f(v,0)}日</span></div>`:'';
   $('cccBox').innerHTML=`<div class="ccc"><div class="h">お金の回転（資金化日数 CCC）</div>
-    <div class="row"><em>入るまで</em><div class="bar">${seg(inv,'#3d8fe0','在庫')}${seg(ar,'#1560c4','売掛')}</div></div>
+    <div class="row"><em>入るまで</em><div class="bar">${seg(inv,'#53748f','在庫')}${seg(ar,'#2f4c68','売掛')}</div></div>
     <div class="row"><em>払うまで</em><div class="bar">${seg(ap,'#6b7a90','買掛')}${ccc>0?`<div class="gap" style="width:${w(ccc)}"><span>立て替え ${f(ccc,0)}日</span></div>`:''}</div></div>
     <div class="hint" style="margin-top:4px">${ccc>0?`仕入れてから代金が入るまで <b>${f(inv+ar,0)}日</b>、仕入代金を払うまで <b>${f(ap,0)}日</b>。差の <b class="cauT">${f(ccc,0)}日分（約${man(wc)}）</b>を会社が立て替えています。短くするほど手元にお金が残ります。`:`代金が入るのが、仕入代金を払うより ${f(-ccc,0)}日早いので、立て替えはありません。`}</div></div>`;
 }
@@ -868,17 +868,17 @@ function drawRadar(P,B,X){
   const W=320,H=240,cx=160,cy=124,Rr=82,N=AX.length,ang=i=>-Math.PI/2+i*2*Math.PI/N;
   const pt=(i,v)=>[cx+Math.cos(ang(i))*Rr*v/5,cy+Math.sin(ang(i))*Rr*v/5];
   const poly=v=>AX.map((_,i)=>pt(i,typeof v==='number'?v:v[i]).map(x=>x.toFixed(1)).join(',')).join(' ');
-  const grid=[5,4,3,2,1].map(v=>`<polygon points="${poly(v)}" fill="${v===5?'#f7f9fc':'none'}" stroke="${v===3?'#1f9d55':v===1?'#e8334a':'#e3e8f0'}"${v===3||v===1?' stroke-dasharray="4 3" stroke-width="1.2"':''}/>`).join('');
+  const grid=[5,4,3,2,1].map(v=>`<polygon points="${poly(v)}" fill="${v===5?'#f7f9fc':'none'}" stroke="${v===3?'#4a7859':v===1?'#9e3f4a':'#e3e8f0'}"${v===3||v===1?' stroke-dasharray="4 3" stroke-width="1.2"':''}/>`).join('');
   const spokes=AX.map((_,i)=>{const [x,y]=pt(i,5);return `<path d="M${cx} ${cy}L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#e3e8f0"/>`;}).join('');
   const vals=AX.map(a=>isNaN(a.v)?0:a.v);
-  const COL={good:'#1f9d55',cau:'#d9730d',bad:'#e8334a',na:'#7a90a8'};
+  const COL={good:'#4a7859',cau:'#96592a',bad:'#9e3f4a',na:'#7a90a8'};
   const dots=vals.map((v,i)=>{const [x,y]=pt(i,v);return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${COL[cls(AX[i].v)]}"/>`;}).join('');
   const labels=AX.map((a,i)=>{const [x,y]=pt(i,5.9),an=Math.abs(x-cx)<8?'middle':x>cx?'start':'end';
     return `<text x="${x.toFixed(1)}" y="${(y+(y<cy-40?-4:y>cy+20?10:4)).toFixed(1)}" font-size="13" fill="#1a2333" text-anchor="${an}">${a.n}<tspan dx="4" font-weight="700" fill="${COL[cls(a.v)]}">${isNaN(a.v)?'–':f(a.v,1)}</tspan></text>`;}).join('');
   const ok=AX.filter(a=>!isNaN(a.v)),tot=ok.length?ok.reduce((x,a)=>x+a.v,0)/ok.length:NaN;
   $('rdBody').innerHTML=`<div class="rdg"><div class="rdA"><div class="rd"><svg viewBox="-36 0 ${W+72} ${H}" role="img" aria-label="5つの力のレーダーチャート">${grid}${spokes}
-      <polygon points="${poly(vals)}" fill="rgba(26,127,232,.18)" stroke="#1a7fe8" stroke-width="2" stroke-linejoin="round"/>${dots}${labels}</svg></div>
-    <div class="legend" style="justify-content:center"><span><i style="background:#1a7fe8"></i>あなたの会社</span><span style="color:#1f9d55">┅ 目安（3点）</span><span style="color:#e8334a">┅ 要注意（1点）</span></div></div>
+      <polygon points="${poly(vals)}" fill="rgba(63,98,131,.18)" stroke="#3f6283" stroke-width="2" stroke-linejoin="round"/>${dots}${labels}</svg></div>
+    <div class="legend" style="justify-content:center"><span><i style="background:#3f6283"></i>あなたの会社</span><span style="color:#4a7859">┅ 目安（3点）</span><span style="color:#9e3f4a">┅ 要注意（1点）</span></div></div>
     <div class="rdB"><div class="rdl">${AX.map(a=>`<b>${a.n}</b><small>${a.d}</small><i class="${cls(a.v)}">${isNaN(a.v)?'–':f(a.v,1)+'点'}</i>`).join('')}
       <b>総合</b><small>5つの力の平均</small><i class="${cls(tot)}">${isNaN(tot)?'–':f(tot,1)+'点'}</i></div>
     <div class="hint">外側ほど良い状態です。それぞれの指標を、緑の目安ちょうどで3点、赤の目安ちょうどで1点として0〜5点にし、力ごとに平均しています（目安は「比率の目安を変える」と「判定の基準を変える」の値を使います）。</div></div></div>`;
@@ -998,7 +998,7 @@ function calcAlerts(P,B){const out=[],add=(lv,t,m)=>out.push({lv,t,m});let fc={}
 
 /* ── 返済力：1年に返済に使えるお金（純利益＋減価償却費）と、今後1年の元本返済を2本の棒で比べる ── */
 function drawPay(cf,pr){
-  const mx=Math.max(cf,pr,1),w=v=>Math.max(0,v)/mx*100,cl=cf<pr?'#e8334a':cf<pr*1.2?'#d9730d':'#1f9d55';
+  const mx=Math.max(cf,pr,1),w=v=>Math.max(0,v)/mx*100,cl=cf<pr?'#9e3f4a':cf<pr*1.2?'#96592a':'#4a7859';
   const bar=(v,c)=>{const x=w(v);return `<div class="b${x<45?' out':''}" style="width:${x.toFixed(1)}%;background:${c}"><b>${man(v)}</b></div>`;};
   $('alPay').innerHTML=`<div class="pay2"><div class="h">返済力（1年分）</div>
     <div class="r"><span>返済に使えるお金<br>（純利益＋減価償却費）</span>${bar(cf,cl)}</div>
@@ -1014,23 +1014,23 @@ function drawCash(ser,nowM,safe,minC,minM){
   const yl=v=>Math.abs(v)<1?'0':(v<0?'−':'')+ax(Math.abs(v));
   const ym=m=>`${String(Math.floor(m/12)).slice(2)}/${String(m%12+1).padStart(2,'0')}`;
   const ticks=[];for(let m=nowM;m<=m1;m+=12)ticks.push(m);if(m0<nowM&&X(nowM)-X(m0)>52)ticks.unshift(m0);
-  const grid=[0,hi/2,hi].concat(lo<0?[lo]:[]).map(v=>`<path d="M${L} ${Y(v).toFixed(1)}H${W-Rm}" stroke="${v===0&&lo<0?'#e8334a':'#eef1f6'}"/><text x="${L-4}" y="${(Y(v)+3).toFixed(1)}" font-size="9" fill="#7a90a8" text-anchor="end">${yl(v)}</text>`).join('');
+  const grid=[0,hi/2,hi].concat(lo<0?[lo]:[]).map(v=>`<path d="M${L} ${Y(v).toFixed(1)}H${W-Rm}" stroke="${v===0&&lo<0?'#9e3f4a':'#eef1f6'}"/><text x="${L-4}" y="${(Y(v)+3).toFixed(1)}" font-size="9" fill="#7a90a8" text-anchor="end">${yl(v)}</text>`).join('');
   const xt=ticks.map(m=>`<text x="${X(m).toFixed(1)}" y="${H-8}" font-size="9" fill="#7a90a8" text-anchor="${X(m)<L+12?'start':X(m)>W-30?'end':'middle'}">${m===nowM?'今':ym(m)}</text>`).join('');
   const pl=a=>a.map(([m,v],i)=>`${i?'L':'M'}${X(m).toFixed(1)} ${Y(v).toFixed(1)}`).join('');
   const past=ser.filter(x=>x[0]<=nowM),fut=ser.filter(x=>x[0]>=nowM),base=Y(Math.max(lo,0)).toFixed(1);
   const area=`${pl(fut)}L${X(m1).toFixed(1)} ${base}L${X(nowM).toFixed(1)} ${base}Z`;
-  const mc=minC<0?'#e8334a':minC<safe?'#d9730d':'#1f9d55',mx=X(minM),my=Y(minC);
+  const mc=minC<0?'#9e3f4a':minC<safe?'#96592a':'#4a7859',mx=X(minM),my=Y(minC);
   $('alChart').innerHTML=`<div class="cfc"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="現預金の見通しグラフ">${grid}
-    <path d="${area}" fill="rgba(26,127,232,.10)"/>
-    <path d="M${L} ${Y(safe).toFixed(1)}H${W-Rm}" stroke="#d9730d" stroke-dasharray="4 3"/>
-    <text x="${W-Rm}" y="${(Y(safe)-4).toFixed(1)}" font-size="9" fill="#d9730d" text-anchor="end">注意ライン ${man(safe)}</text>
+    <path d="${area}" fill="rgba(63,98,131,.10)"/>
+    <path d="M${L} ${Y(safe).toFixed(1)}H${W-Rm}" stroke="#96592a" stroke-dasharray="4 3"/>
+    <text x="${W-Rm}" y="${(Y(safe)-4).toFixed(1)}" font-size="9" fill="#96592a" text-anchor="end">注意ライン ${man(safe)}</text>
     ${past.length>1?`<path d="${pl(past)}" stroke="#7a90a8" stroke-width="2" stroke-dasharray="3 2" fill="none"/>`:''}
-    <path d="${pl(fut)}" stroke="#1a7fe8" stroke-width="2" fill="none" stroke-linejoin="round"/>
+    <path d="${pl(fut)}" stroke="#3f6283" stroke-width="2" fill="none" stroke-linejoin="round"/>
     <path d="M${X(nowM).toFixed(1)} ${T}V${H-Bm}" stroke="#1a2333" stroke-dasharray="2 2"/>
     <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4" fill="${mc}"/>
     <text x="${Math.min(Math.max(mx,L+62),W-Rm-62).toFixed(1)}" y="${(my>H-Bm-18?my-9:my+15).toFixed(1)}" font-size="10" fill="${mc}" text-anchor="middle" font-weight="700">最少 ${man(minC)}（${ym(minM)}）</text>
     ${xt}</svg>
-    <div class="legend"><span><i style="background:#1a7fe8"></i>現預金の見通し</span>${past.length>1?'<span><i style="background:#7a90a8"></i>BSの時点から今までの見込み</span>':''}<span style="color:#d9730d">┅ 注意ライン（月商×${f(AL('liqC'),1)}か月）</span></div></div>`;
+    <div class="legend"><span><i style="background:#3f6283"></i>現預金の見通し</span>${past.length>1?'<span><i style="background:#7a90a8"></i>BSの時点から今までの見込み</span>':''}<span style="color:#96592a">┅ 注意ライン（月商×${f(AL('liqC'),1)}か月）</span></div></div>`;
 }
 
 /* ── flash ── */

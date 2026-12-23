@@ -34,7 +34,7 @@ html.isl-l{--sar:0px;}html.isl-r{--sal:0px;}   /* アイランドのない側は
 :root{
   --bg:#f5f7fa;--s1:#ffffff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;
   --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;
-  --accent:#2b3848;--num:#1a7fe8;--prin:#1a7fe8;--int:#f08a24;--red:#e8334a;
+  --accent:#2b3848;--num:#3f6283;--prin:#3f6283;--int:#a86f3b;--red:#9e3f4a;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html,body{min-height:100%;}
@@ -67,7 +67,7 @@ input:focus{border-color:var(--accent);background:#fff;}
 .seg{display:flex;background:var(--s2);border-radius:9px;padding:3px;}
 .seg button{flex:1;white-space:nowrap;border:none;background:none;padding:7px 4px;border-radius:7px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;}
 .seg button.on{background:var(--accent);color:#fff;box-shadow:0 1px 3px rgba(26,35,51,.12);}
-.res{background:#1a7fe80d;border:1px solid #1a7fe833;}
+.res{background:#3f62830d;border:1px solid #3f628333;}
 .big{text-align:right;font-size:28px;font-weight:700;color:var(--num);font-variant-numeric:tabular-nums;line-height:1.2;}
 .big small{font-size:14px;font-weight:500;margin-left:2px;}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
@@ -146,7 +146,7 @@ input[type=date]{text-align:left;min-height:38px;}
 .loan .prog div{opacity:1;}
 .loan.cmp .ln3{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);}
 .loan.cmp .ln3 b{color:var(--text);font-variant-numeric:tabular-nums;}.loan.cmp .ln3 b.i{color:var(--int);}
-.loan.cmp .ln3 .pre{color:#d9730d;font-weight:700;}
+.loan.cmp .ln3 .pre{color:#96592a;font-weight:700;}
 .loan.cmp .nextpay{margin-top:6px;padding:5px 8px;}
 .loan.cmp .lw{margin-top:6px;}
 .loan.cmp .memo{margin-top:4px;}
@@ -155,21 +155,21 @@ input[type=date]{text-align:left;min-height:38px;}
 .ofB b{display:block;font-size:14px;color:var(--accent);}.ofB small{display:block;font-size:11px;color:var(--muted);line-height:1.5;}.ofB span:first-child{flex:1;min-width:0;}.ofB .go{color:var(--faint);}
 .vd{border-radius:12px;padding:11px 12px;margin-bottom:12px;line-height:1.6;font-size:12.5px;border:1px solid;}
 .vd b.t{display:block;font-size:17px;line-height:1.4;margin-bottom:2px;}
-.vd.good{background:#e8f6ee;border-color:#a9dcbd;}.vd.good b.t{color:#1f8a4c;}.vd.cau{background:#fdf2e3;border-color:#f0cf9f;}.vd.cau b.t{color:#c0661a;}
-.vd.bad{background:#fdebee;border-color:#f3b3bc;}.vd.bad b.t{color:var(--red);}.vd.na{background:var(--s2);border-color:var(--border2);}
+.vd.good{background:#eaf1ec;border-color:#b5cbbd;}.vd.good b.t{color:#3f6c4e;}.vd.cau{background:#f6efe4;border-color:#dcc5a3;}.vd.cau b.t{color:#8a5527;}
+.vd.bad{background:#f5ebec;border-color:#d9b3b7;}.vd.bad b.t{color:var(--red);}.vd.na{background:var(--s2);border-color:var(--border2);}
 .jd{display:flex;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:12px;line-height:1.55;}.jd:first-of-type{border-top:none;}
 .jd i{flex:0 0 20px;height:20px;border-radius:50%;color:#fff;font-style:normal;font-weight:700;font-size:12px;text-align:center;line-height:20px;background:#94a3b8;}
-.jd.good i{background:#1f9d55;}.jd.cau i{background:#f08a24;}.jd.bad i{background:var(--red);}.jd b.t{display:block;font-size:13px;}
-#ofCmp td.up{color:#d9730d;}#ofCmp td.dn{color:#1f8a4c;}#ofCmp td,#ofCmp th{white-space:nowrap;}
+.jd.good i{background:#4a7859;}.jd.cau i{background:#a86f3b;}.jd.bad i{background:var(--red);}.jd b.t{display:block;font-size:13px;}
+#ofCmp td.up{color:#96592a;}#ofCmp td.dn{color:#3f6c4e;}#ofCmp td,#ofCmp th{white-space:nowrap;}
 .vtag{flex-shrink:0;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--s2);color:var(--muted);}
-.vtag.good{background:#e8f6ee;color:#1f8a4c;}.vtag.cau{background:#fdf0e3;color:#c0661a;}.vtag.bad{background:#fdebee;color:var(--red);}
+.vtag.good{background:#eaf1ec;color:#3f6c4e;}.vtag.cau{background:#f6efe4;color:#8a5527;}.vtag.bad{background:#f5ebec;color:var(--red);}
 .ofl{margin:0;padding-left:1.3em;font-size:12px;line-height:1.7;}
 /* 返済が終わった融資 */
 .loan.done{background:#f1f3f6;border-color:#e2e6ec;padding:7px 11px;}
 .loan.done .nm,.loan.done .ln3,.loan.done .ln3 b{color:#9aa6b5;}
 .loan.done .nm{font-size:13px;}
 .loan.done .dn{flex-shrink:0;font-size:10.5px;font-weight:700;color:#9aa6b5;border:1px solid #cfd6df;border-radius:5px;padding:0 6px;}
-.loan.done .ldel{flex-shrink:0;font:inherit;font-size:12px;font-weight:700;color:var(--red);background:#fff;border:1px solid #f3c1c9;border-radius:7px;padding:3px 10px;cursor:pointer;}
+.loan.done .ldel{flex-shrink:0;font:inherit;font-size:12px;font-weight:700;color:var(--red);background:#fff;border:1px solid #d9b3b7;border-radius:7px;padding:3px 10px;cursor:pointer;}
 .loan.done .ln3{margin-top:2px;}
 .loan .top{display:flex;align-items:center;gap:8px;}
 .loan .nm{font-size:15px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -195,8 +195,8 @@ textarea{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text);ba
 textarea:focus{border-color:var(--accent);background:#fff;}
 .rchk{margin-top:10px;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.6;background:var(--s2);}
 .rchk b.t{display:block;font-size:13px;}
-.rchk.good b.t{color:var(--green,#1f9d55);}.rchk.cau{background:#fdf2e3;}.rchk.cau b.t{color:#d9730d;}.rchk.bad{background:#fdebee;}.rchk.bad b.t{color:var(--red);}
-.lw{margin-top:8px;font-size:12px;font-weight:700;color:var(--red);background:#fdebee;border-radius:8px;padding:6px 9px;line-height:1.5;}
+.rchk.good b.t{color:var(--green,#4a7859);}.rchk.cau{background:#f6efe4;}.rchk.cau b.t{color:#96592a;}.rchk.bad{background:#f5ebec;}.rchk.bad b.t{color:var(--red);}
+.lw{margin-top:8px;font-size:12px;font-weight:700;color:var(--red);background:#f5ebec;border-radius:8px;padding:6px 9px;line-height:1.5;}
 .mix{margin-top:10px;font-size:12px;}
 .mix summary{cursor:pointer;color:var(--accent);font-weight:700;padding:4px 0;list-style:none;}
 .mix summary::-webkit-details-marker{display:none;}
@@ -227,9 +227,9 @@ textarea:focus{border-color:var(--accent);background:#fff;}
 .ana-rt .r{display:grid;grid-template-columns:6.5em 1fr 3.8em;gap:6px;align-items:center;font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border);}
 .ana-rt .n{line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}.ana-rt .n small{display:block;color:var(--muted);font-size:10px;}
 .ana-rt .b{position:relative;height:10px;background:var(--s2);border-radius:5px;}
-.ana-rt .rb{height:100%;border-radius:5px;background:#7ab4f5;}.ana-rt .rb.hi{background:#f5a35a;}
+.ana-rt .rb{height:100%;border-radius:5px;background:#7b96ae;}.ana-rt .rb.hi{background:#bd9468;}
 .ana-rt .avg{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#1a2333;}
-.ana-rt b{text-align:right;font-variant-numeric:tabular-nums;}.ana-rt b.hi{color:#d9730d;}
+.ana-rt b{text-align:right;font-variant-numeric:tabular-nums;}.ana-rt b.hi{color:#96592a;}
 .ana-rt .v{display:block;margin-top:3px;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;}
 @media (orientation:landscape){#gantt:not(:empty){display:block;}main{max-width:900px;}}
 .gt-axis,.gt-row{display:flex;align-items:center;gap:10px;}
@@ -265,7 +265,7 @@ textarea:focus{border-color:var(--accent);background:#fff;}
 .bkh.cmp .bkh-s{margin-top:0;font-size:11.5px;align-items:center;flex-wrap:wrap;gap:2px 8px;}
 .bko{font-size:11px;font-weight:700;color:#8a6a00;background:#fdf6e1;border-radius:6px;padding:1px 7px;white-space:nowrap;}
 /* 金融機関のまとめ：青地に白文字で目立たせ、グループの区切りとして上に余白をとる */
-.bkh.cmp{background:linear-gradient(135deg,#222d3a,#34445a);border-color:#222d3a;color:#fff;margin-top:14px;padding:10px 12px;box-shadow:0 2px 6px rgba(21,96,196,.25);}
+.bkh.cmp{background:linear-gradient(135deg,#222d3a,#34445a);border-color:#222d3a;color:#fff;margin-top:14px;padding:10px 12px;box-shadow:0 2px 6px rgba(26,35,51,.25);}
 #loans>.bkh.cmp:first-child{margin-top:2px;}
 .bkh.cmp .bkh-nm{font-size:16px;font-weight:800;color:#fff;}
 .bkh.cmp .bkh-b{color:rgba(255,255,255,.8);}
@@ -291,7 +291,7 @@ textarea:focus{border-color:var(--accent);background:#fff;}
 .gt-today{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);z-index:2;}
 .gt-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--muted);margin-top:8px;}
 .gt-lg i{display:inline-block;width:12px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px;}
-.danger{display:block;width:100%;margin:4px 0 14px;padding:10px;border:1px solid #f3c2ca;border-radius:10px;background:#fff;color:var(--red);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+.danger{display:block;width:100%;margin:4px 0 14px;padding:10px;border:1px solid #d9b3b7;border-radius:10px;background:#fff;color:var(--red);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
 /* 横画面：ダイナミックアイランド側・反対側の欠けを避ける（縦画面では0なので今までどおり） */
 .hdr{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
 main{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
@@ -416,7 +416,7 @@ b.addEventListener('click',function(e){if(b.getAttribute('href')!=='../')return;
   <div id="ofOut"></div>
   <div class="card" id="ofCo"></div>
   <button class="addB" id="ofReg" type="button">この条件で借りた → 融資一覧に登録</button>
-  <button class="addB" id="ofDel" type="button" style="border-color:#f3c1c9;background:#fff;color:var(--red)">この提案を削除</button>
+  <button class="addB" id="ofDel" type="button" style="border-color:#d9b3b7;background:#fff;color:var(--red)">この提案を削除</button>
 </section>
 
 <!-- ═════════ 融資の設定 ═════════ -->
@@ -565,7 +565,7 @@ FILL.push(()=>{amtEl.value=fmtAmt(S.amt);});
 /* 融資の情報: プロパー・保証協会付き など (shown in the list; no effect on the calculation) */
 const KINDS=[['','未設定'],['pro','プロパー融資'],['gua','保証協会付き（信用保証）'],['sei','制度融資（自治体）'],['jfc','日本政策金融公庫'],['oth','その他']];
 const KSHORT={pro:'プロパー',gua:'保証協会付き',sei:'制度融資',jfc:'公庫',oth:'その他'};
-const KCOL={pro:'#1a7fe8',gua:'#f08a24',sei:'#1f9d55',jfc:'#8b5cf6',oth:'#94a3b8','':'#c8d0de'};
+const KCOL={pro:'#3f6283',gua:'#a86f3b',sei:'#4a7859',jfc:'#75678c',oth:'#94a3b8','':'#c8d0de'};
 const USES=[['','未設定'],['run','運転資金'],['eqp','設備資金'],['ref','借換資金'],['oth','その他']];
 const USHORT={run:'運転資金',eqp:'設備資金',ref:'借換資金',oth:'その他'};
 $('ikind').innerHTML=KINDS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
@@ -981,7 +981,7 @@ function balsOf(ok){if(!ok.length)return [];const mk=d=>d.getFullYear()*12+d.get
   for(let k=Math.max(k0,k1-599);k<=k1;k++)out.push([k,Math.round(ok.reduce((a,{s})=>{if(mk(s.d0)>k)return a;let b=s.P;for(const r of s.rows){if(r.nm<=k)b=r.bal;else break;}return a+b;},0))]);
   return out;}
 /* ── 融資の分析：残高の推移（金融機関ごとの積み上げ）・金利と残高・年ごとの返済額 ── */
-const BCOL=['#1a7fe8','#f08a24','#1f9d55','#8b5cf6','#e8334a','#0e9e8a','#d6338a','#94a3b8','#b45309','#475569'];
+const BCOL=['#3f6283','#a86f3b','#4a7859','#75678c','#9e3f4a','#7fb0ab','#93587a','#94a3b8','#70492b','#475569'];
 function renderAna(st,today,BG){
   const ok=st.filter(x=>x.s&&dayOf(x.s.last.date)>today),card=$('anaCard');
   if(!ok.length){card.hidden=true;return;}card.hidden=false;
@@ -1014,7 +1014,7 @@ function renderAna(st,today,BG){
         <div><div class="b"><div class="rb${x.r>avg+1e-9?' hi':''}" style="width:${(x.r/rmx*100).toFixed(1)}%"></div><div class="avg" style="left:${(avg/rmx*100).toFixed(1)}%"></div></div>
         <span class="v">残高 ${man(x.b)}・年利息 約${man(x.b*x.r/100)}</span></div>
         <b class="${x.r>avg+1e-9?'hi':''}">${x.r}%</b></div>`).join('')}</div>
-      <div class="hint" style="margin:4px 0 0">平均金利（残高で加重）<b>${isFinite(avg)?avg.toFixed(3)+'%':'–'}</b>（縦線）。オレンジは平均より高い融資です。年利息は今の残高×金利の目安で、残高が減ると少なくなります。借り換えや繰上返済を考えるときは、金利が高く残高の大きい融資から検討します。</div>`;}
+      <div class="hint" style="margin:4px 0 0">平均金利（残高で加重）<b>${isFinite(avg)?avg.toFixed(3)+'%':'–'}</b>（縦線）。茶色は平均より高い融資です。年利息は今の残高×金利の目安で、残高が減ると少なくなります。借り換えや繰上返済を考えるときは、金利が高く残高の大きい融資から検討します。</div>`;}
   // ④ 年ごとの返済額：元本と利息の積み上げ
   {const Y=new Map();ok.forEach(({s})=>s.rows.forEach(r=>{if(dayOf(r.date)<=today)return;const y=Math.floor(r.nm/12),g=Y.get(y)||{p:0,i:0};g.p+=r.pr;g.i+=r.it;Y.set(y,g);}));
     const ys=[...Y.keys()].sort((a,b)=>a-b);if(!ys.length){$('anaYear').innerHTML='';return;}
