@@ -38,7 +38,7 @@ html.isl-l{--sar:0px;}html.isl-r{--sal:0px;}   /* アイランドのない側は
 :root{
   --bg:#f5f7fa;--s1:#ffffff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;
   --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;
-  --accent:#2b3848;--num:#1a7fe8;--red:#e8334a;--green:#1f9d55;--orange:#f08a24;
+  --accent:#2b3848;--num:#3f6283;--red:#9e3f4a;--green:#4a7859;--orange:#a86f3b;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html,body{min-height:100%;}
@@ -88,7 +88,7 @@ input:focus,select:focus{border-color:var(--accent);background-color:#fff;}
 .ovs .ovr button{border:none;background:none;color:var(--muted);font-size:18px;line-height:1;padding:2px 6px;cursor:pointer;}
 .pr-c{font-size:12px;color:var(--muted);text-align:right;margin:-2px 2px 8px;}
 .addpr{display:block;width:100%;margin-bottom:10px;padding:9px;border:1px dashed var(--accent);border-radius:9px;background:#fff;color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
-.res{background:#1a7fe80d;border:1px solid #1a7fe833;}
+.res{background:#3f62830d;border:1px solid #3f628333;}
 .big{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;font-size:30px;font-weight:700;color:var(--num);font-variant-numeric:tabular-nums;line-height:1.2;}
 .big small{font-size:14px;font-weight:500;}
 .big .k{margin-right:auto;font-size:13px;color:var(--muted);font-weight:700;}
@@ -99,10 +99,10 @@ input:focus,select:focus{border-color:var(--accent);background-color:#fff;}
 .rl.neg b{color:var(--red);}
 .rl.sub{color:var(--muted);font-size:12px;padding-left:10px;}
 .rl.minus b{color:var(--green);}
-.rl.good b{color:var(--green);}.rl.cau b{color:#d9730d;}.rl.bad b{color:var(--red);}
+.rl.good b{color:var(--green);}.rl.cau b{color:#96592a;}.rl.bad b{color:var(--red);}
 .nts{margin-top:8px;}
 .nt{margin-top:6px;border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.55;font-weight:700;}
-.nt.bad{background:#fdebee;color:var(--red);}.nt.cau{background:#fdf2e3;color:#b8620f;}
+.nt.bad{background:#f5ebec;color:var(--red);}.nt.cau{background:#f6efe4;color:#8a5527;}
 .hint.bad{color:var(--red);font-weight:700;}
 .ckSet{margin-top:10px;font-size:12px;}
 .ckSet summary{color:var(--accent);font-weight:700;cursor:pointer;padding:4px 0 8px;}
@@ -125,7 +125,7 @@ input:focus,select:focus{border-color:var(--accent);background-color:#fff;}
 .sbar .go{flex-shrink:0;border:none;border-radius:10px;padding:10px 14px;background:var(--accent);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;}
 main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important;}
 /* a value that just changed lights up for a moment */
-@keyframes chg{0%{background:#ffe27a;}100%{background:transparent;}}
+@keyframes chg{0%{background:#d9c48a;}100%{background:transparent;}}
 .chg{animation:chg 1.3s ease-out;border-radius:4px;}
 /* landscape: the inputs in two columns */
 @media (orientation:landscape) and (min-width:600px){
@@ -188,13 +188,13 @@ var ls;try{ls=window.localStorage;if(ls.getItem('portal_seen'))return;if(+ls.get
 document.addEventListener('DOMContentLoaded',function(){
   var has=KEYS.some(function(k){return ls.getItem(k)!=null;}),d=document.createElement('div');
   d.setAttribute('role','alertdialog');
-  d.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9999;background:#fff8e1;border:1px solid #e8c25a;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:13px;line-height:1.6;color:#4a3a00;max-width:560px;margin:0 auto;';
+  d.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9999;background:#f6f0e1;border:1px solid #c9ac72;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:13px;line-height:1.6;color:#4a3a00;max-width:560px;margin:0 auto;';
   d.innerHTML='<b style="display:block;font-size:14px;margin-bottom:4px">⚠ このアイコンのデータは、ポータルとは別です</b>'+
     'ホーム画面に「'+NAME+'」を単独で追加したアイコンは、データの保存場所がポータルのアイコンと分かれています。ここで入れたデータはポータルから開いた'+NAME+'には出ず、<b>このアイコンを削除するとデータも消えます</b>。ふだんはポータルのアイコンから使うのがおすすめです。'+
     (KEYS.length?(has?'<br>このアイコンのデータをポータルへ移すには「データを保存」→ ポータルの「ファイルから復元」を使ってください。':''):'<br>このアプリのデータは一括保存の対象外です。移す場合は、アプリ内の保存機能（ファイルに書き出し）を使ってください。')+
     '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">'+
     (KEYS.length&&has?'<button type="button" data-a="save" style="font:inherit;font-weight:700;border:none;border-radius:9px;padding:8px 12px;background:#2b3848;color:#fff">データを保存</button>':'')+
-    '<button type="button" data-a="close" style="font:inherit;font-weight:700;border:1px solid #d9c27a;border-radius:9px;padding:8px 12px;background:#fff;color:#4a3a00">あとで（2週間）</button></div>';
+    '<button type="button" data-a="close" style="font:inherit;font-weight:700;border:1px solid #c9b78c;border-radius:9px;padding:8px 12px;background:#fff;color:#4a3a00">あとで（2週間）</button></div>';
   document.body.appendChild(d);
   d.querySelector('[data-a=close]').onclick=function(){try{ls.setItem('sep_hide_until',String(Date.now()+14*864e5));}catch(e){}d.remove();};
   var sv=d.querySelector('[data-a=save]');if(sv)sv.onclick=function(){
@@ -455,7 +455,7 @@ $('modeSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.e.m=b.datase
 
 
 /* ── 単価見積 ── */
-const COLS={mat:'#1a7fe8',proc:'#f08a24',setup:'#f5b942',die:'#8b5cf6',oth:'#14b8a6',mg:'#94a3b8'};
+const COLS={mat:'#3f6283',proc:'#a86f3b',setup:'#cdaa5e',die:'#75678c',oth:'#4f8a85',mg:'#94a3b8'};
 function calcEst(){
   const e=S.e,coil=e.m==='coil';
   $('modeSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===e.m));
@@ -527,7 +527,7 @@ function calcEst(){
 
 
 /* ── 金型見積 ── */
-const DCOL={design:'#8b5cf6',mat:'#1a7fe8',std:'#4a9af0',mach:'#f08a24',ht:'#f5b942',asm:'#14b8a6',try:'#e8334a',mg:'#94a3b8'};
+const DCOL={design:'#75678c',mat:'#3f6283',std:'#8fa9bf',mach:'#a86f3b',ht:'#cdaa5e',asm:'#4f8a85',try:'#9e3f4a',mg:'#94a3b8'};
 let DIE=NaN;
 function calcDie(){const d=S.d,n=k=>{const v=num(d[k]);return isFinite(v)&&v>0?v:0;};
   $('dtSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===d.dt));

@@ -32,7 +32,7 @@ html.isl-l{--sar:0px;}html.isl-r{--sal:0px;}
 @import url('../fonts/fonts.css');
 :root{
   --bg:#f5f7fa;--s1:#ffffff;--s2:#eef1f6;--border:#dde2ec;--border2:#c8d0de;
-  --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;--accent:#2b3848;--num:#1a7fe8;--red:#e8334a;--green:#1f9d55;
+  --text:#1a2333;--muted:#7a90a8;--faint:#b0bed0;--accent:#2b3848;--num:#3f6283;--red:#9e3f4a;--green:#4a7859;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html,body{min-height:100%;}
@@ -79,7 +79,7 @@ input::placeholder,textarea::placeholder{color:var(--faint);}
 .addB{display:block;width:100%;padding:10px;border:1px dashed var(--accent);border-radius:12px;background:#e6eaef;color:var(--accent);font:inherit;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:12px;}
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:26px 10px;line-height:1.7;}
 /* 合計 */
-.sum{background:#1a7fe80d;border:1px solid #1a7fe833;padding:10px 12px;}
+.sum{background:#3f62830d;border:1px solid #3f628333;padding:10px 12px;}
 .sum .sh{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;}
 .sum .sh .k{font-size:12px;color:var(--muted);font-weight:700;}
 .big{font-size:26px;font-weight:700;color:var(--num);font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap;}
@@ -126,9 +126,9 @@ input::placeholder,textarea::placeholder{color:var(--faint);}
 .btns{display:flex;gap:8px;margin-top:10px;}
 .btns button{flex:1;font:inherit;font-size:14px;font-weight:700;border-radius:10px;padding:10px;cursor:pointer;border:1px solid var(--border2);background:#fff;color:var(--text);}
 .btns .pri{background:var(--accent);border-color:var(--accent);color:#fff;}
-.btns .del{flex:0 0 auto;color:var(--red);border-color:#f3c1c9;}
+.btns .del{flex:0 0 auto;color:var(--red);border-color:#d9b3b7;}
 .lnk{font:inherit;font-size:12px;font-weight:700;color:var(--accent);background:#fff;border:1px solid var(--border2);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap;}
-.lnk.red{color:var(--red);border-color:#f3c1c9;}
+.lnk.red{color:var(--red);border-color:#d9b3b7;}
 .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
 .hdr{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
 main{padding-left:max(14px,var(--sal));padding-right:max(14px,var(--sar));}
@@ -145,13 +145,13 @@ var ls;try{ls=window.localStorage;if(ls.getItem('portal_seen'))return;if(+ls.get
 document.addEventListener('DOMContentLoaded',function(){
   var has=KEYS.some(function(k){return ls.getItem(k)!=null;}),d=document.createElement('div');
   d.setAttribute('role','alertdialog');
-  d.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9999;background:#fff8e1;border:1px solid #e8c25a;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:13px;line-height:1.6;color:#4a3a00;max-width:560px;margin:0 auto;';
+  d.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9999;background:#f6f0e1;border:1px solid #c9ac72;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:13px;line-height:1.6;color:#4a3a00;max-width:560px;margin:0 auto;';
   d.innerHTML='<b style="display:block;font-size:14px;margin-bottom:4px">⚠ このアイコンのデータは、ポータルとは別です</b>'+
     'ホーム画面に「'+NAME+'」を単独で追加したアイコンは、データの保存場所がポータルのアイコンと分かれています。ここで入れたデータはポータルから開いた'+NAME+'には出ず、<b>このアイコンを削除するとデータも消えます</b>。ふだんはポータルのアイコンから使うのがおすすめです。'+
     (KEYS.length?(has?'<br>このアイコンのデータをポータルへ移すには「データを保存」→ ポータルの「ファイルから復元」を使ってください。':''):'<br>このアプリのデータは一括保存の対象外です。移す場合は、アプリ内の保存機能（ファイルに書き出し）を使ってください。')+
     '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">'+
     (KEYS.length&&has?'<button type="button" data-a="save" style="font:inherit;font-weight:700;border:none;border-radius:9px;padding:8px 12px;background:#2b3848;color:#fff">データを保存</button>':'')+
-    '<button type="button" data-a="close" style="font:inherit;font-weight:700;border:1px solid #d9c27a;border-radius:9px;padding:8px 12px;background:#fff;color:#4a3a00">あとで（2週間）</button></div>';
+    '<button type="button" data-a="close" style="font:inherit;font-weight:700;border:1px solid #c9b78c;border-radius:9px;padding:8px 12px;background:#fff;color:#4a3a00">あとで（2週間）</button></div>';
   document.body.appendChild(d);
   d.querySelector('[data-a=close]').onclick=function(){try{ls.setItem('sep_hide_until',String(Date.now()+14*864e5));}catch(e){}d.remove();};
   var sv=d.querySelector('[data-a=save]');if(sv)sv.onclick=function(){
@@ -243,8 +243,8 @@ b.addEventListener('click',function(e){if(b.getAttribute('href')!=='../')return;
 <script>
 const $=id=>document.getElementById(id);
 const KEY='travel_cost_v1';
-const CATS=[['tr','交通費','#1a7fe8'],['hl','宿泊費','#8b5cf6'],['fd','食事','#f08a24'],['ent','接待交際','#e8334a'],['tx','タクシー','#14b8a6'],['pk','駐車・高速','#64748b'],['tel','通信','#0ea5e9'],['oth','その他','#94a3b8']];
-const PER_COL='#f5b942';
+const CATS=[['tr','交通費','#3f6283'],['hl','宿泊費','#75678c'],['fd','食事','#a86f3b'],['ent','接待交際','#9e3f4a'],['tx','タクシー','#4f8a85'],['pk','駐車・高速','#64748b'],['tel','通信','#5f87a3'],['oth','その他','#94a3b8']];
+const PER_COL='#cdaa5e';
 const PAYS=[['cash','現金'],['card','カード'],['ic','IC'],['co','会社払い']];
 const catOf=k=>CATS.find(c=>c[0]===k)||CATS[CATS.length-1];
 let DB;try{DB=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){DB=null;}
