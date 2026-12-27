@@ -169,14 +169,6 @@ html,body{overscroll-behavior-y:none;}
       </div>
       <button class="shr" type="button" aria-label="アドレスを共有"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
     </a>
-    <a class="app wide" href="net/">
-      <div class="app-ico"><img src="net/icon.png?v=20" alt=""></div>
-      <div class="app-body">
-        <div class="app-name">ネットワーク</div>
-        <div class="app-sub">機器・配線・部屋・セグメントの構成図</div>
-      </div>
-      <button class="shr" type="button" aria-label="アドレスを共有"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
-    </a>
   </div>
   <section class="bk">
     <div class="bk-h">データの一括保存</div>
@@ -184,7 +176,7 @@ html,body{overscroll-behavior-y:none;}
       <button class="bk-btn" id="bkSave" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 19h14"/></svg>まとめて保存</button>
       <label class="bk-btn sub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7 9l5-5 5 5"/><path d="M5 19h14"/></svg>ファイルから復元<input type="file" id="bkLoad" accept=".json,application/json" hidden></label>
     </div>
-    <div class="bk-hint">工程表・金型見積り・部品見積り・経営分析・融資一覧・2D CAD・ネットワークのデータを1つのファイルに保存します。パスワードを付けると暗号化して保存します。保存されるのは、このポータルから開いて入力したデータです。パソコン版「経営管理」の「スマホ版に渡すファイル」も「ファイルから復元」で読め、経営分析と融資一覧だけに反映します。アプリを個別にホーム画面に追加して入力したデータは含まれません。</div>
+    <div class="bk-hint">工程表・金型見積り・部品見積り・経営分析・融資一覧・2D CADのデータを1つのファイルに保存します。パスワードを付けると暗号化して保存します。保存されるのは、このポータルから開いて入力したデータです。パソコン版「経営管理」の「スマホ版に渡すファイル」も「ファイルから復元」で読め、経営分析と融資一覧だけに反映します。アプリを個別にホーム画面に追加して入力したデータは含まれません。</div>
   </section>
 </main>
 <div class="pw" id="pw" hidden><div class="pw-box" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
@@ -257,7 +249,7 @@ function showTrip(){
 showTrip();
 // 一括保存: every app's storage goes into one JSON file (2D CAD: the open drawing, the drawing list, each drawing cad_doc_*)
 const BK=[['trip_timeline_v1','工程表'],['trip_bg_v1','工程表（背景）'],['est_calc_v1','金型見積り・部品見積り'],['fin_v1','経営分析'],['loan_list_v1','融資一覧'],['travel_cost_v1','出張費用（旧データ）'],['loan_sim_v1','融資（旧データ）'],
-  ['cad_v1','2D CAD'],['cad_docs_v1','2D CAD（図面の一覧）'],['net_v1','ネットワーク']];
+  ['cad_v1','2D CAD'],['cad_docs_v1','2D CAD（図面の一覧）'],['net_v1','ネットワーク（旧データ）']];
 const DOCRE=/^cad_doc_[0-9a-z]{1,40}$/;   // 2D CAD の図面1枚ずつ
 const bkName=k=>{const e=BK.find(([x])=>x===k);return e?e[1]:DOCRE.test(k)?'2D CAD（図面）':'';};
 const bkKeys=()=>{let ks=BK.map(([k])=>k);try{ks=ks.concat(Object.keys(localStorage).filter(k=>DOCRE.test(k)));}catch(e){}return ks;};
@@ -394,7 +386,7 @@ async function applyPc(data,saved){
   if(useN)lines.push(['融資一覧',`融資 ${N.loans.length}件、金融機関 ${objs(N.banks).length}件、提案 ${objs(N.offers).length}件を反映します`]);
   else lines.push(['融資一覧','ファイルに融資がないので、変えません']);
   if(P&&P.only.length)lines.push([`スマホにだけある融資 ${P.only.length}件（残します）`,...P.only]);
-  lines.push(['ほかのアプリ','工程表・2D CAD・見積り・ネットワークのデータは変わりません']);
+  lines.push(['ほかのアプリ','工程表・2D CAD・見積りのデータは変わりません']);
   const a=await pcAsk('経営分析・融資一覧に反映',lines,{del:P&&P.only.length?'スマホにだけある融資を消して、パソコン版と同じにする':''});if(!a)return;
   const put={};if(useF)put.fin_v1=JSON.stringify(pcFin(cF,F));if(useN)put.loan_list_v1=JSON.stringify((a.del?pcLoan(cN,N,true):P).r);
   try{Object.keys(put).forEach(k=>localStorage.setItem(k,put[k]));if(Object.keys(put).some(k=>localStorage.getItem(k)!==put[k]))throw new Error();}
