@@ -523,7 +523,10 @@ const fixL=l=>{const o={...DEF,...l};
   o.col=OF(o.col,['','n','y'],'');o.pg=OF(o.pg,['','n','y'],'');o.m=OF(o.m,['pr','eq'],'pr');o.rt=OF(o.rt,['fixed','var'],'fixed');
   o.vk=OF(o.vk,['once','step'],'once');o.by=OF(o.by,['term','fix'],'term');o.ip=OF(o.ip,['pre','post'],'pre');o.id=OF(o.id,['day','month'],'day');
   o.v=OF(o.v,['m','y'],'m');o.d0=/^\d{4}-\d{2}-\d{2}$/.test(STR(o.d0))?o.d0:'';o.d1=/^\d{4}-\d{2}-\d{2}$/.test(STR(o.d1))?o.d1:'';
-  o.memo=STR(o.memo);o.gfee=STR(o.gfee).replace(/[^\d]/g,'');return o;};
+  o.memo=STR(o.memo);o.gfee=STR(o.gfee).replace(/[^\d]/g,'');
+  // パソコン版で記録した、実際の繰上返済（pre・円）と金利の変更（rate・%）
+  const ev=objsOf(o.ev).filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(STR(e.d))&&(e.k==='pre'||e.k==='rate')&&isFinite(parseFloat(e.v))&&+e.v>=0).map(e=>({d:e.d,k:e.k,v:+e.v,t:STR(e.t).slice(0,300)})).sort((a,b)=>a.d.localeCompare(b.d));
+  if(ev.length)o.ev=ev;else delete o.ev;return o;};
 DB.loans=objsOf(DB.loans).map(fixL);
 // 銀行からの提案（形は融資と同じ）。pay: 借り換えで返す融資のID、need: 必要な額（万円）、up: 設備投資で増える利益（年・万円）、vr: 変動金利
 const NUMS=v=>{const n=parseFloat(STR(v).replace(/[,，\s]/g,''));return isFinite(n)?n:'';};
@@ -548,7 +551,10 @@ const bankName=b=>b?[b.name,b.branch].filter(Boolean).join(' '):'';
 // 融資の呼び名：金融機関・支店・金額
 const loanTitle=L=>{const b=bankOf(L),a=num(L.amt);return (bankName(b)||'金融機関未選択')+'　'+(isFinite(a)?fmtAmt(a)+'万円':'');};
 let S={...DEF};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}};
+let RAW=null;const save=()=>{try{const j=JSON.stringify(DB);localStorage.setItem(KEY,j);RAW=j;}catch(e){}};
+// 開いたままの間にポータルでデータを取り込んだとき：古い内容で上書きしないよう、戻ってきたら読み直す
+const stale=()=>{try{const r=localStorage.getItem(KEY);if(r!==null&&RAW!==null&&r!==RAW){location.reload();return true;}}catch(e){}return false;};
+addEventListener('pageshow',e=>{if(e.persisted)stale();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)stale();});
 const yen=v=>isFinite(v)?Math.round(v).toLocaleString('ja-JP')+'円':'–';
 const man=v=>{ // 1,234,567円 → 123.5万円
   if(!isFinite(v))return '–';
@@ -675,7 +681,8 @@ function factor(opt,k,ra){
 }
 // n: number of payments (term mode) / fixed: monthly amount (amount mode; 元利均等=元本＋利息, 元金均等=元本)
 // rules: 5年ルール（返済額は5年ごとに見直し）＋125%ルール（見直し時の増加は1.25倍まで）— 元利均等の期間指定のみ
-function simulate({P,n,fixed,method,rateAt,rules,opt={}}){
+function simulate({P,n,fixed,method,rateAt,rules,opt={},pre=[],dall=null}){
+  pre=pre.slice();   // 繰上返済（日付順）：返済日の前に元本だけを返す行（x）を入れる。以後の毎月の返済額は変えず、期間が短くなる
   const rows=[];let bal=P,unpaid=0,pay=0,prevR=null;
   const byFix=fixed!=null;
   const dt=k=>opt.dates?opt.dates(k):null;
@@ -685,6 +692,8 @@ function simulate({P,n,fixed,method,rateAt,rules,opt={}}){
   }
   const prEach=opt.r1000?Math.floor(P/n/1000)*1000:Math.round(P/n);
   for(let i=1;bal>0||unpaid>0;i++){
+    while(dall&&pre.length&&bal>0&&pre[0].t<=dall(i)){const e=pre.shift(),x=Math.min(bal,e.v);bal-=x;rows.push({i,x:1,pr:x,it:0,pay:x,bal,rate:rateAt(i),unpaid,date:e.t});}
+    if(!(bal>0||unpaid>0))break;
     if(i>MAX_N||(n&&i>n))return null;
     const ra=rateAt(i), r=ra/100/12;
     const lastTerm=!!n&&i===n; // 最終回は残りをすべて返す
@@ -780,22 +789,25 @@ function build(){
   const daily=S.id==='day',dates=daily?dateFn():null;
   const opt={pre:S.ip==='pre',daily:daily&&!!dates,dates,r1000:S.r1000&&S.m==='pr'};
   const rulesOn=isVar&&S.rules&&S.m==='eq'&&!byFix;
-  const rateAt=rateFn(rate);
+  const base=rateFn(rate),dall=dateFn(),ev=S.ev||[],rv=ev.filter(e=>e.k==='rate').map(e=>({t:pdate(e.d),v:e.v})),pre=dall?ev.filter(e=>e.k==='pre'&&pdate(e.d)>=dall(0)).map(e=>({t:pdate(e.d),v:e.v})):[];
+  // 実際にあった金利の変更は、その日から後に始まる利息の期間に使う
+  const rateAt=i=>{let r=base(i);if(dall&&rv.length){const t=dall(opt.pre?i:i-1);rv.forEach(e=>{if(e.t<=t)r=e.v;});}return r;};
   let rows=null,why='';
   if(P>0&&rate>=0){
     if(byFix){
-      if(fixed>0&&n>0){rows=simulate({opt,P,n,fixed,method:S.m,rateAt});
+      if(fixed>0&&n>0){rows=simulate({opt,P,n,fixed,method:S.m,rateAt,pre,dall});
         if(!rows){const first=Math.floor(P*rate/100/12);
           why=S.m==='eq'&&fixed<=first?`返済額が初回の利息（${yen(first)}）以下なので、元本が減りません。`
             :S.m==='eq'&&isVar?'金利が上がった後、返済額が利息を下回って返し終わりません。返済額を増やしてください。'
             :'返済が100年を超えるため計算できません。返済額を増やしてください。';}}
-    }else if(n>0)rows=simulate({opt,P,n,method:S.m,rateAt,rules:rulesOn});
+    }else if(n>0)rows=simulate({opt,P,n,method:S.m,rateAt,rules:rulesOn,pre,dall});
   }
   if(daily&&!dates)why='借入日と初回返済日を確認してください（初回返済日は借入日より後）。';
   return {rows:daily&&!dates?null:rows,why,n,rulesOn};
 }
 function show(rows,n,byFix,isVar,rulesOn){
-  const pays=rows.filter(r=>r.i>0);
+  const pays=rows.filter(r=>r.i>0&&!r.x),evs=S.ev||[];
+  if(!pays.length)pays.push(rows[rows.length-1]);   // 初回の返済より前に全額を繰上返済
   n=pays.length;
   const totI=rows.reduce((a,r)=>a+r.it,0), totP=rows.reduce((a,r)=>a+r.pr,0);
   const first=pays[0], last=pays[pays.length-1];
@@ -825,12 +837,12 @@ function show(rows,n,byFix,isVar,rulesOn){
     if(rows.some(r=>r.unpaid>0))warns.push('125%ルールで返済額が追いつかず、利息を払いきれない月（未払利息）があります。');
     if(n>1&&last.pay>pays[n-2].pay*1.5)warns.push(`最終回に ${yen(last.pay)} をまとめて払う必要があります（返済額の上限で返しきれなかった分）。`);
   }
-  $('note').innerHTML=warns.length?`<span class="warn">${warns.join(' ')}</span>`:'';
+  $('note').innerHTML=(warns.length?`<span class="warn">${warns.join(' ')}</span>`:'')+(evs.length?`${warns.length?'<br>':''}<b>パソコン版の記録を反映しています</b>${evs.map(e=>`<br>${ymd(pdate(e.d))}　${e.k==='pre'?'繰上返済 '+yen(e.v):'金利変更 '+e.v+'%'}${e.t?'　'+esc(e.t):''}`).join('')}<br>記録の追加や修正は、パソコン版でします。`:'');
 
   // yearly aggregation
   const years=[];
   rows.forEach(r=>{const y=Math.max(1,Math.ceil(r.i/12));(years[y-1]=years[y-1]||{y,pr:0,it:0,bal:0,pay:0,rate:0});const Y=years[y-1];Y.pr+=r.pr;Y.it+=r.it;Y.pay+=r.pay;Y.bal=r.bal;Y.rate=r.rate;});
-  drawTable(rows,years,isVar);
+  drawTable(rows,years,isVar||evs.some(e=>e.k==='rate'));
 }
 
 function drawTable(rows,years,isVar){
@@ -843,7 +855,7 @@ function drawTable(rows,years,isVar){
       years.map(y=>`<tr><td>${y.y}年目</td>${rc(y.rate)}<td class="p">${c(y.pr)}</td><td class="i">${c(y.it)}</td><td>${c(y.pay)}</td><td>${c(y.bal)}</td></tr>`).join('');
   }else{
     $('tbl').innerHTML=`<tr><th>回</th>${rh}<th>元本</th><th>利息</th><th>返済額</th><th>残高</th></tr>`+
-      rows.map(r=>`<tr><td>${r.i===0?'借入時':r.i}${r.date?`<small class="dt">${ymd(r.date)}</small>`:''}</td>${rc(r.rate)}<td class="p">${c(r.pr)}</td><td class="i">${c(r.it)}</td><td>${c(r.pay)}</td><td>${c(r.bal)}</td></tr>`).join('');
+      rows.map(r=>`<tr><td>${r.x?'繰上':r.i===0?'借入時':r.i}${r.date?`<small class="dt">${ymd(r.date)}</small>`:''}</td>${rc(r.rate)}<td class="p">${c(r.pr)}</td><td class="i">${c(r.it)}</td><td>${c(r.pay)}</td><td>${c(r.bal)}</td></tr>`).join('');
   }
 }
 /* ═════════ 融資一覧 ═════════ */
@@ -855,13 +867,15 @@ const esc=t=>String(t).replace(/[&<>"]/g,ch=>'&#'+ch.charCodeAt(0)+';');
 // the schedule of a loan with a date on every row (dates follow its 借入日・初回返済日・返済日 even with 月割り)
 function sched(L){const o=S;S=L;try{const B=build();if(!B.rows)return null;const dt=dateFn();if(!dt)return null;
   const d0=dt(0),d1=dt(1),mk=d=>d.getFullYear()*12+d.getMonth();
-  return {rows:B.rows.map(r=>({...r,date:r.date||dt(r.i),nm:r.i===0?mk(d0):mk(d1)+r.i-1})),P:num(L.amt)*10000,d0};}finally{S=o;}}
+  return {rows:B.rows.map(r=>({...r,date:r.date||dt(r.i),nm:r.i===0?mk(d0):r.x?Math.min(mk(r.date),mk(d1)+r.i-1):mk(d1)+r.i-1})),P:num(L.amt)*10000,d0};}finally{S=o;}}
 // where a loan stands today
 function status(L,today){const sc=sched(L);if(!sc)return null;const {rows,P,d0}=sc;
   const done=rows.filter(r=>dayOf(r.date)<=today),rest=rows.filter(r=>dayOf(r.date)>today);
   const paidP=done.reduce((a,r)=>a+r.pr,0),paidI=done.reduce((a,r)=>a+r.it,0),restI=rest.reduce((a,r)=>a+r.it,0);
   const started=dayOf(d0)<=today,bal=started?P-paidP:0;
-  return {rows,P,d0,started,bal,paidP,paidI,restI,restP:P-paidP,next:rest.find(r=>r.i>0)||rest[0]||null,last:rows[rows.length-1],nPaid:done.filter(r=>r.i>0).length,n:rows.filter(r=>r.i>0).length};}
+  return {rows,P,d0,started,bal,paidP,paidI,restI,restP:P-paidP,next:rest.find(r=>r.i>0&&!r.x)||rest[0]||null,last:rows[rows.length-1],nPaid:done.filter(r=>r.i>0&&!r.x).length,n:rows.filter(r=>r.i>0&&!r.x).length};}
+// いまの金利：金利変更の記録があれば、変更後の金利
+const nowRate=(L,s)=>s&&(L.ev||[]).some(e=>e.k==='rate')?(s.next||s.last).rate:num(L.rate);
 const oriTxt=pc=>pc===33?'元本の1/3返済':pc===50?'元本の半分返済':'元本の2/3返済';
 const oriPct=()=>{const v=+(DB.ori==null?50:DB.ori);return [0,33,50,67].includes(v)?v:50;};
 // 金融機関ごとの合計（完済していない融資の借入額・残高）と、折り返しの目安
@@ -894,13 +908,13 @@ function renderList(){
   // 金融機関の見出しの下に並ぶので、各融資のカードは金融機関名を出さず借入額を大きく出す（金融機関が未選択のときだけ名前の代わりに表示）
   const amtT=L=>{const a=num(L.amt);return (bankOf(L)?'':'金融機関未選択　')+(isFinite(a)?`<span class="am">${fmtAmt(a)}</span><small>万円</small>`:'借入額未入力');};
   $('loans').innerHTML=loans.length?st.map(({L,s})=>bankHead(L)+(()=>{
-    const meta=`${L.rt==='var'?'変動 ':''}${num(L.rate)}% ・ ${L.m==='eq'?'元利均等':'元金均等'}`;
+    const meta=`${L.rt==='var'?'変動 ':''}${nowRate(L,s)}% ・ ${L.m==='eq'?'元利均等':'元金均等'}`;
     const sb=bankOf(L)?' sub':'';   // 金融機関の見出しの下：右にずらして、どの金融機関の融資か分かるようにする
     if(!s)return `<button class="loan${sb}" type="button" data-id="${L.lid}"><div class="top"><div class="nm">${amtT(L)}</div><span class="go">›</span></div><div class="meta">${meta}</div><div class="hint warn" style="margin-top:8px">設定を確認してください（返済額や日付が計算できません）。</div></button>`;
     const pct=s.P>0?((s.started?s.bal:s.P)/s.P*100):0,nx=s.next,end=s.last.date,live=dayOf(end)>today;
-    const pr=s.rows.filter(r=>r.i>0),lw=[];
+    const pr=s.rows.filter(r=>r.i>0&&!r.x),lw=[];
     if(live&&s.rows.some(r=>r.unpaid>0))lw.push('125%ルールで返済額が追いつかず、利息を払いきれない月（未払利息）があります。');
-    if(live&&pr.length>1&&s.last.pay>pr[pr.length-2].pay*1.5)lw.push(`最終回（${ym(end)}）に ${c0(s.last.pay)}円 をまとめて払う必要があります。`);
+    if(live&&!s.last.x&&pr.length>1&&s.last.pay>pr[pr.length-2].pay*1.5)lw.push(`最終回（${ym(end)}）に ${c0(s.last.pay)}円 をまとめて払う必要があります。`);
     // 返済が終わった融資：グレーで小さく表示し、削除ボタンを付ける（タップで設定画面も開ける）
     if(!live)return `<div class="loan cmp done${sb}" role="button" tabindex="0" data-id="${L.lid}">
       <div class="top"><div class="nm">${amtT(L)}</div><span class="dn">完済</span><button class="ldel" type="button" data-del="${L.lid}">削除</button></div>
@@ -1046,7 +1060,7 @@ function renderGantt(st,today,BG){const G=$('gantt'),ok=st.filter(x=>x.s&&dayOf(
       ${o?`<div class="gt-ori" style="left:${X(Math.max(T,o.date.getTime()))}" title="折り返しの目安 ${ym(o.date)}"></div><span class="gt-orit" style="left:calc(${X(Math.max(T,o.date.getTime()))} + 8px)">折り返し ${ym(o.date)}</span>`:''}<div class="gt-today" style="left:${tX}"></div></div></div>`;};
   const rows=ok.map(({L,s})=>bankRow(L)+(()=>{const d0=Math.max(T,s.d0.getTime()),d1=s.last.date.getTime(),col=KCOL[L.kind||''];
     const bal=s.started?s.bal:s.P;
-    return `<button class="gt-row" type="button" data-id="${L.lid}"><div class="gt-lb"><div class="gt-nm">${bankOf(L)?'借入 '+fmtAmt(num(L.amt))+'万円':esc(loanTitle(L))}</div><div class="gt-sub">残高 <b>${man(bal)}</b> ・ ${L.kind?KSHORT[L.kind]+' ・ ':''}${num(L.rate)}%</div></div>
+    return `<button class="gt-row" type="button" data-id="${L.lid}"><div class="gt-lb"><div class="gt-nm">${bankOf(L)?'借入 '+fmtAmt(num(L.amt))+'万円':esc(loanTitle(L))}</div><div class="gt-sub">残高 <b>${man(bal)}</b> ・ ${L.kind?KSHORT[L.kind]+' ・ ':''}${nowRate(L,s)}%</div></div>
       <div class="gt-tr">${grid}<div class="gt-bar" style="left:${X(d0)};width:calc(${X(d1)} - ${X(d0)});background:${col}"></div>
 <span class="gt-end" style="left:calc(${X(d1)} + 4px)">${ym(s.last.date)}</span><div class="gt-today" style="left:${tX}"></div></div></button>`;})()).join('');
   // 毎月の返済額（元本＋利息）：融資が終わるたびに下がる

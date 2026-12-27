@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#2b3848">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; frame-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';">
 <link rel="apple-touch-icon" href="icon.png?v=20">
 <title>ポータル</title>
 <script>/* hide the page until its web fonts are in, so nothing jumps when they replace the fallback font (at most 0.7 s) */
@@ -100,6 +100,9 @@ main{padding:16px 14px calc(30px + env(safe-area-inset-bottom));max-width:640px;
 .pw-e{min-height:18px;font-size:12px;color:#9e3f4a;}
 .pw-b{display:flex;gap:10px;margin-top:6px;}
 .pw-b button{flex:1;height:44px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:700 14px 'Noto Sans JP',sans-serif;cursor:pointer;}
+.pc-l{font-size:13px;line-height:1.65;max-height:50vh;overflow:auto;}.pc-l p{margin:0 0 8px;}.pc-l b{display:block;}
+.pc-k{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;background:#f6f0e1;border-radius:10px;padding:10px;margin:4px 0 8px;}.pc-k[hidden]{display:none;}
+.pw .pc-k input{flex:0 0 auto;width:20px;height:20px;margin:0;}
 .pw-b .pw-no{background:#fff;color:var(--accent);}
 .bk-hint{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:10px;}
 /* 横画面：ダイナミックアイランド側・反対側の欠けを避ける（縦画面では0なので今までどおり） */
@@ -181,7 +184,7 @@ html,body{overscroll-behavior-y:none;}
       <button class="bk-btn" id="bkSave" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 19h14"/></svg>まとめて保存</button>
       <label class="bk-btn sub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7 9l5-5 5 5"/><path d="M5 19h14"/></svg>ファイルから復元<input type="file" id="bkLoad" accept=".json,application/json" hidden></label>
     </div>
-    <div class="bk-hint">工程表・金型見積り・部品見積り・経営分析・融資一覧・2D CAD・ネットワークのデータを1つのファイルに保存します。パスワードを付けると暗号化して保存します。保存されるのは、このポータルから開いて入力したデータです。アプリを個別にホーム画面に追加して入力したデータは含まれません。</div>
+    <div class="bk-hint">工程表・金型見積り・部品見積り・経営分析・融資一覧・2D CAD・ネットワークのデータを1つのファイルに保存します。パスワードを付けると暗号化して保存します。保存されるのは、このポータルから開いて入力したデータです。パソコン版「経営管理」の「スマホ版に渡すファイル」も「ファイルから復元」で読め、経営分析と融資一覧だけに反映します。アプリを個別にホーム画面に追加して入力したデータは含まれません。</div>
   </section>
 </main>
 <div class="pw" id="pw" hidden><div class="pw-box" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
@@ -190,6 +193,11 @@ html,body{overscroll-behavior-y:none;}
   <input type="password" id="pw2" class="pw-c" placeholder="もう一度（確認）" autocomplete="new-password">
   <div class="pw-e" id="pwErr"></div>
   <div class="pw-b"><button type="button" id="pwNo" class="pw-no">キャンセル</button><button type="button" id="pwOk">保存する</button></div>
+</div></div>
+<div class="pw" id="pc" hidden><div class="pw-box" role="dialog" aria-modal="true" aria-labelledby="pcTitle">
+  <div class="pw-t" id="pcTitle"></div><div class="pc-l" id="pcList"></div>
+  <label class="pc-k" id="pcRow" hidden><input type="checkbox" id="pcDel"><span id="pcDelT"></span></label>
+  <div class="pw-b"><button type="button" id="pcNo" class="pw-no">やめる</button><button type="button" id="pcOk">反映する</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -317,6 +325,7 @@ document.getElementById('bkLoad').addEventListener('change',e=>{
   const inp=e.target,f=inp.files[0];inp.value='';if(!f)return;
   f.text().then(async t=>{
     let j;try{j=JSON.parse(t);}catch(_){j=null;}
+    if(j&&j.type==='mgmt-data'){alert(PCNG);return;}
     if(!j||j.type!=='portal-backup'||(!j.enc&&typeof j.gz!=='string'&&(!j.data||typeof j.data!=='object'))){alert('一括保存のファイルではありません。');return;}
     let data=j.data,bytes=null,z=false;
     const bad=()=>alert('ファイルが壊れているか、対応していない形式です。');
@@ -329,16 +338,72 @@ document.getElementById('bkLoad').addEventListener('change',e=>{
     if(bytes){try{if(z)bytes=await gunzip(bytes);data=JSON.parse(dec.decode(bytes));}
       catch(e){alert(e&&e.message==='nogz'?'このブラウザは圧縮したファイルを開けません。iOSを新しくしてから試してください。':'ファイルが壊れているか、対応していない形式です。');return;}}
     const ks=data&&typeof data==='object'?Object.keys(data).filter(k=>bkName(k)&&typeof data[k]==='string'):[];
-    if(!ks.length){alert('復元できるデータが入っていません。');return;}
+    if(!ks.length){alert(data&&data.mgmt_v1!=null?PCNG:'復元できるデータが入っていません。');return;}
+    if(ks.every(k=>k==='fin_v1'||k==='loan_list_v1')){await applyPc(data,j.saved);return;}   // 経営分析・融資一覧だけのファイル（パソコン版の出力）
     const when=j.saved?new Date(j.saved).toLocaleString('ja-JP'):'不明';
     const names=[...new Set(ks.map(k=>bkName(k).replace(/（.*）/,'')))].join('・');
     if(!confirm(`${when} に保存したデータで、${names} の今のデータを置き換えます。よろしいですか？`))return;
     try{// 2D CAD の図面一覧を戻すときは、ファイルに入っていない今の図面を消して置き換える
       if(ks.includes('cad_docs_v1'))Object.keys(localStorage).filter(k=>DOCRE.test(k)&&!ks.includes(k)).forEach(k=>localStorage.removeItem(k));
       ks.forEach(k=>localStorage.setItem(k,data[k]));}catch(_){alert('復元できませんでした（保存容量が足りない可能性があります）。');return;}
-    showTrip();toast('復元しました');
+    showTrip();toast('復元しました');if(ks.includes('fin_v1')||ks.includes('loan_list_v1'))await recalc();
   });
 });
+/* ── パソコン版「経営管理」のデータを反映：経営分析と融資一覧だけを書き換え、ほかのアプリの保存データには触らない ── */
+const PCNG='これはパソコン版のバックアップで、スマホ版では開けません。\nパソコン版の「設定・データ」にある「スマホ版に渡すファイル」で作ったファイルを選んでください。';
+const isO=o=>!!o&&typeof o==='object'&&!Array.isArray(o),pj=s=>{try{const o=JSON.parse(s);return isO(o)?o:null;}catch(e){return null;}},objs=a=>(Array.isArray(a)?a:[]).filter(isO);
+const filled=v=>v!=null&&v!==''&&!(Array.isArray(v)&&!v.length);
+// b の入っている項目だけを a に重ねる（空欄で、スマホで決めた設定を消さない）
+const over=(a,b)=>{const r={...(isO(a)?a:{})};if(isO(b))Object.keys(b).forEach(k=>{if(filled(b[k]))r[k]=b[k];});return r;};
+const pcFin=(cur,f)=>{const c=cur||{},r={...c,...f,th:over(c.th,f.th),al:over(c.al,f.al),cf:over(c.cf,f.cf)};delete r.grp;
+  if(c.tab!=null)r.tab=c.tab;return r;};
+// 同じ融資を探す：番号（lid）が同じか、金融機関・金額・日付・金利・期間がすべて同じもの
+function pcLoan(cur,f,del){const c=cur||{},cb=objs(c.banks),fb=objs(f.banks),nm=b=>b?[b.name,b.branch].map(x=>String(x||'').trim()).join(' ').trim():'';
+  const sig=(l,B)=>[nm(B.find(b=>b.bid===l.bid)),+l.amt,l.d0,l.d1,+l.rate,(+l.yrs||0)*12+(+l.mos||0)].join('|');
+  const only=key=>{const F=objs(f[key]),id=new Set(F.map(l=>l.lid)),had=new Set(objs(c[key]).map(l=>l.lid)),free=F.filter(l=>!had.has(l.lid)).map(l=>sig(l,fb));
+    return objs(c[key]).filter(l=>{if(id.has(l.lid))return false;const i=free.indexOf(sig(l,cb));if(i>=0){free.splice(i,1);return false;}return true;});};
+  const lo=only('loans'),of=only('offers'),r={...c,...f,pv:c.pv||f.pv||'m',co:over(c.co,f.co),banks:fb.slice()};
+  const text=l=>`${nm(cb.find(b=>b.bid===l.bid))||'金融機関未選択'} ${(+l.amt||0).toLocaleString('ja-JP')}万円`;
+  if(!del){const map=l=>{const b=cb.find(x=>x.bid===l.bid);if(!b||r.banks.some(x=>x.bid===b.bid))return l;const s=nm(b)&&r.banks.find(x=>nm(x)===nm(b));if(s)return {...l,bid:s.bid};r.banks.push(b);return l;};
+    r.loans=objs(f.loans).concat(lo.map(map));r.offers=objs(f.offers).concat(of.map(map));}
+  return {r,only:lo.map(text).concat(of.map(l=>'提案 '+text(l)))};}
+const pcMan=v=>Math.round(v/1e4).toLocaleString('ja-JP')+'万円';
+let pcDone=null;
+function pcAsk(title,lines,o={}){const g=i=>document.getElementById(i),L=g('pcList');g('pcTitle').textContent=title;L.textContent='';
+  lines.forEach(([h,...ps])=>{const p=document.createElement('p'),b=document.createElement('b');b.textContent=h;p.append(b);ps.forEach((x,i)=>{if(i)p.append(document.createElement('br'));p.append(x);});L.append(p);});
+  g('pcRow').hidden=!o.del;g('pcDel').checked=false;g('pcDelT').textContent=o.del||'';g('pcNo').hidden=!!o.info;g('pcOk').textContent=o.info?'閉じる':'反映する';g('pc').hidden=false;
+  return new Promise(r=>{pcDone=r;});}
+const pcClose=v=>{document.getElementById('pc').hidden=true;const r=pcDone;pcDone=null;if(r)r(v);};
+document.getElementById('pcNo').onclick=()=>pcClose(null);
+document.getElementById('pcOk').onclick=()=>pcClose({del:document.getElementById('pcDel').checked});
+// 融資一覧 → 経営分析の順に裏で一度開き、返済予定の集計と資金の警告を新しいデータで計算し直す
+async function recalc(){for(const u of ['loan/','fin/'])await new Promise(ok=>{const f=document.createElement('iframe'),end=()=>{clearTimeout(t);setTimeout(()=>{f.remove();ok();},150);},t=setTimeout(end,8000);
+    f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.style.cssText='position:fixed;left:-2000px;top:0;width:393px;height:800px;border:0;visibility:hidden;';f.onload=end;f.src=u;document.body.append(f);});
+  finAlert();}
+async function applyPc(data,saved){
+  const F=data.fin_v1!=null?pj(data.fin_v1):null,N=data.loan_list_v1!=null?pj(data.loan_list_v1):null,bad=(data.fin_v1!=null&&!(F&&isO(F.pl)&&isO(F.bs)))||(data.loan_list_v1!=null&&!(N&&Array.isArray(N.loans)));
+  if(bad){alert('ファイルの中身を読めません。何も変えていません。パソコン版でファイルを作り直してください。');return;}
+  const old={},get=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};['fin_v1','loan_list_v1'].forEach(k=>old[k]=get(k));
+  const cF=pj(old.fin_v1),cN=pj(old.loan_list_v1),v=o=>Object.keys(o).some(k=>/^[as]\d{4}$/.test(k)&&+String(o[k]).replace(/,/g,'')),useF=!!F&&(v(F.pl)||v(F.bs));
+  const cnt=o=>o?objs(o.loans).length+objs(o.offers).length+objs(o.banks).length:0,useN=!!N&&(cnt(N)>0||cnt(cN)===0);
+  if(!useF&&!(useN&&cnt(N))){alert('ファイルに決算・試算表も融資も入っていません。何も変えていません。');return;}
+  const lines=[['ファイルを作った日時',saved&&!isNaN(new Date(saved))?new Date(saved).toLocaleString('ja-JP'):'不明']],m=useF&&/^(\d{4})-(\d{2})$/.exec(F.bsAt||'');
+  if(useF)lines.push(['経営分析',(m?`${m[1]}年${+m[2]}月の`:'')+(F.per==='y'?'決算（1年）':F.per==='c'?`試算表（累計${F.pm}か月）`:'試算表（1か月）')+'に置き換えます']);
+  else lines.push(['経営分析','ファイルに数字がないので、変えません']);
+  const P=useN?pcLoan(cN,N,false):null;
+  if(useN)lines.push(['融資一覧',`融資 ${N.loans.length}件、金融機関 ${objs(N.banks).length}件、提案 ${objs(N.offers).length}件を反映します`]);
+  else lines.push(['融資一覧','ファイルに融資がないので、変えません']);
+  if(P&&P.only.length)lines.push([`スマホにだけある融資 ${P.only.length}件（残します）`,...P.only]);
+  lines.push(['ほかのアプリ','工程表・2D CAD・見積り・ネットワークのデータは変わりません']);
+  const a=await pcAsk('経営分析・融資一覧に反映',lines,{del:P&&P.only.length?'スマホにだけある融資を消して、パソコン版と同じにする':''});if(!a)return;
+  const put={};if(useF)put.fin_v1=JSON.stringify(pcFin(cF,F));if(useN)put.loan_list_v1=JSON.stringify((a.del?pcLoan(cN,N,true):P).r);
+  try{Object.keys(put).forEach(k=>localStorage.setItem(k,put[k]));if(Object.keys(put).some(k=>localStorage.getItem(k)!==put[k]))throw new Error();}
+  catch(e){Object.keys(put).forEach(k=>{try{localStorage.removeItem(k);}catch(_){}});Object.keys(put).forEach(k=>{try{if(old[k]!=null)localStorage.setItem(k,old[k]);}catch(_){}});
+    alert('反映できませんでした（保存容量が足りない可能性があります）。元のデータに戻しました。');return;}
+  toast('計算し直しています…');await recalc();
+  const s=pj(get('loan_sum_v1')),n=pj(get('loan_list_v1')),out=[];if(useF)out.push(['経営分析','反映しました']);
+  if(useN)out.push(['融資一覧',`融資 ${n?objs(n.loans).length:0}件${s&&isFinite(s.bal)?`、今日の残高の合計 ${pcMan(s.bal)}`:''}`]);
+  out.push(['確認','パソコン版の融資の残高と同じか見てください（同じ日に見比べます）']);await pcAsk('反映しました',out,{info:true});}
 bkRemind();
 document.getElementById('bkRemGo').onclick=()=>document.getElementById('bkSave').click();
 document.getElementById('bkRemNo').onclick=()=>{try{localStorage.setItem('portal_bk_snooze',String(Date.now()+7*864e5));}catch(e){}bkRemind();};
