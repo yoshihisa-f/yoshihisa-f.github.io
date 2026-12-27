@@ -84,6 +84,7 @@ input:focus{border-color:var(--accent);background-color:#fff;}
 input::placeholder{color:var(--faint);}
 .hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:6px;}
 .seg{display:flex;background:var(--s2);border-radius:9px;padding:3px;margin-bottom:10px;}
+.seg[hidden]{display:none;}
 .seg button{flex:1;white-space:nowrap;border:none;background:none;padding:7px 4px;border-radius:7px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;}
 .seg button.on{background:var(--accent);color:#fff;box-shadow:0 1px 3px rgba(26,35,51,.12);}
 .clr{margin-left:auto;border:none;background:none;color:var(--accent);font:inherit;font-size:12px;font-weight:700;padding:2px 4px;cursor:pointer;}
@@ -311,6 +312,7 @@ b.addEventListener('click',function(e){if(b.getAttribute('href')!=='../')return;
   <div>
   <div class="card res">
     <h2>利益</h2>
+    <div class="seg avSeg" hidden><button type="button" data-av="c">累計</button><button type="button" data-av="a">月平均</button></div>
     <div class="big" id="ordBig"><span class="k">経常利益</span><span id="ord">–</span><small>円</small></div>
     <div class="bars" id="plBars"></div>
     <div class="legend" id="plLegend"></div>
@@ -319,6 +321,7 @@ b.addEventListener('click',function(e){if(b.getAttribute('href')!=='../')return;
   </div>
   <div class="card res" id="bepCard">
     <h2>損益分岐点</h2>
+    <div class="seg avSeg" hidden><button type="button" data-av="c">累計</button><button type="button" data-av="a">月平均</button></div>
     <div id="bepBody"></div>
   </div>
   <div class="card res" id="plKpiCard">
@@ -616,6 +619,9 @@ $('offD').checked=!!S.offD;$('offD').onchange=()=>{S.offD=$('offD').checked;save
 $('bsAt').value=S.bsAt;$('bsAt').onchange=()=>{const v=$('bsAt').value;S.bsAt=/^\d{4}-(0[1-9]|1[0-2])$/.test(v)?v:'';save();calc();};
 const PM=()=>Math.min(12,Math.max(1,Math.floor(+S.pm||1)));
 const perK=()=>S.per==='m'?12:S.per==='c'?12/PM():1;            // × this = one year
+// 期首から累計のとき、利益・損益分岐点を「累計」のままか「月平均」（÷月数）で見せるか
+const AVG=()=>S.per==='c'&&PM()>1&&S.plv==='a';
+document.querySelectorAll('.avSeg button').forEach(b=>b.onclick=()=>{S.plv=b.dataset.av;save();calc();});
 const perName=()=>S.per==='m'?'1か月':S.per==='c'?`${PM()}か月累計`:'1年';
 document.querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{const g=b.dataset.clr;
   if(!confirm(g==='pl'?'損益計算書の入力をすべて消しますか？':'貸借対照表の入力をすべて消しますか？'))return;
@@ -656,10 +662,13 @@ function calcPL(){
   $('pmRow').style.display=S.per==='c'?'':'none';$('pm').value=String(PM());
   $('perHint').textContent=S.per==='m'?'試算表のその月の動き（収益は貸方−借方、費用は借方−貸方）を入れます。':
     S.per==='c'?'試算表の「当月残高」（期首からの累計）をそのまま入れ、期首から何か月分かを選びます。総合では1年分に換算します。':'決算書（または決算月の試算表の当月残高）の金額を入れます。';
-  const R=plVals(),{sales,gp,op,ord,pre,net,g}=R,per=S.per==='m'?'月':'年';fillPLsub(R);
+  const R0=plVals(),dv=AVG()?PM():1;fillPLsub(R0);
+  // 表示だけを月平均にする。総合や資金の判定に渡す数字（R0）は変えない
+  const R=dv>1?{...R0,...Object.fromEntries(['sales','gp','op','ord','pre','net','V','mp','F'].map(k=>[k,R0[k]/dv])),k:R0.k*dv,g:k=>R0.g(k)/dv}:R0,{sales,gp,op,ord,pre,net,g}=R;
+  document.querySelectorAll('.avSeg').forEach(e=>{e.hidden=!(S.per==='c'&&PM()>1&&R0.any);e.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',(b.dataset.av==='a')===(dv>1));b.textContent=b.dataset.av==='a'?'月平均':`${PM()}か月の累計`;});});
   $('ord').textContent=R.any?f(ord,0):'–';$('ordBig').classList.toggle('bad',R.any&&ord<0);
   if(!R.any){$('plBars').innerHTML=$('plLegend').innerHTML=$('plLines').innerHTML='';$('plWarn').textContent='売上高を入れてください。';
-    $('bepBody').innerHTML='';$('plKpis').innerHTML='';return R;}
+    $('bepBody').innerHTML='';$('plKpis').innerHTML='';return R0;}
   $('plWarn').textContent='';
   const r=v=>`${f(v,0)} 円<i>${pct(v/sales)}%</i>`;
   $('plLines').innerHTML=[
@@ -702,8 +711,8 @@ function calcPL(){
     kp('インタレスト・カバレッジ',isFinite(icr)?f(icr,1):'–','倍',GR('icr',icr),'営業利益÷支払利息 '+TX('icr'),GZv(icr,TV('icr','g'),TV('icr','b'),THD.icr.hi))+
     (has(R.p.lab)&&R.vKnown?kp('労働分配率',pct(ld),'%',GR('lds',ld),'人件費÷限界利益 '+TX('lds'),GZv(ld,TV('lds','g'),TV('lds','b'),THD.lds.hi)):'')+
     (emp>0&&R.vKnown?kp('1人あたり限界利益（年）',f(mp*k/emp,0),'円'):'')+
-    (has(R.p.dep)?kp('償却前経常利益',f(ord+g('dep'),0),'円',neg0(ord+g('dep'))):'');
-  return R;
+    (has(R.p.dep)?kp(dv>1?'償却前経常利益（月平均）':'償却前経常利益',f(ord+g('dep'),0),'円',neg0(ord+g('dep'))):'');
+  return R0;
 }
 const ax=x=>x===0?'0':x>=1e8?f(x/1e8,x>=1e9?0:1)+'億':f(Math.round(x/1e4),0)+'万';
 function drawChart(s,v,fc,bep){
@@ -725,7 +734,7 @@ function drawChart(s,v,fc,bep){
     <text x="${W-R}" y="${Math.max(T+10,Y(xm)+12)}" font-size="9" fill="#3f6283" text-anchor="end">売上高</text>
     <text x="${W-R}" y="${Math.min(H-B-4,Y(cost(xm))+12)}" font-size="9" fill="#9e3f4a" text-anchor="end">総費用</text>
     <text x="${L+3}" y="${Y(fc)-4}" font-size="9" fill="#7a90a8">固定費</text></svg>
-    <div class="legend" style="justify-content:flex-end">横軸：売上高（円・${perName()}）</div>`;
+    <div class="legend" style="justify-content:flex-end">横軸：売上高（円・${AVG()?'月平均':perName()}）</div>`;
 }
 
 /* ── BS ── */
