@@ -783,7 +783,7 @@ function snap(w,touch){
   if(T.name==='arc')return arcSnap(w,touch);
   const tol=(touch?22:12)/V.s;
   // 線の1点目：円の四半円点（上下左右）はその点から、円周のほかの所は接線。小さい円では四半円点と中心の範囲を狭めて、間で接線も選べるようにする
-  const ln0=T.name==='line'&&!T.pts.length,qok=(r,d)=>!ln0||d<r*0.4;
+  const ln0=T.name==='line'&&!T.pts.length,ci1=T.name==='circle'&&T.pts.length>0,qok=(r,d)=>!(ln0||ci1)||d<r*0.4;
   let best=null,bd=tol;
   if(opt.osnap){
     const near=ents.filter(e=>e.t!=='dim'&&e.t!=='dimd'&&e.t!=='dima'&&e.t!=='dimo'&&entDist(w,e)<tol*3);
@@ -811,6 +811,8 @@ function snap(w,touch){
     if(ce){const a=P(T.ent.x1,T.ent.y1),b=P(T.ent.x2,T.ent.y2),L=dist(a,b)||1,nx=-(b.y-a.y)/L,ny=(b.x-a.x)/L;
       const c=[-1,1].map(k=>P(ce.cx+k*nx*ce.r,ce.cy+k*ny*ce.r)).filter(q=>ce.t!=='arc'||onArc(ce,Math.atan2(q.y-ce.cy,q.x-ce.cx)));
       if(c.length){const q=c.reduce((m,q)=>dist(q,w)<dist(m,w)?q:m);return {x:q.x,y:q.y,k:'tan',e:ce};}}}
+  // 円の2点目：円・円弧・線の上では、それに接する大きさになる点へ
+  if(opt.osnap&&ci1){const q=circTan(T.pts[0],w,tol);if(q&&(!best||dist(q,w)<bd))return q;}
   // 線の2点目：線の上（垂線の足の近く）では、1点目からその線に下ろした垂直線の足へ。角度を入力しているときは使わない
   if(opt.osnap&&T.name==='line'&&T.pts.length&&lineAng()==null){const q=perpEnd(w,tol);if(q&&(!best||dist(q,w)<bd))return q;}
   if(best)return best;
@@ -830,6 +832,14 @@ function snap(w,touch){
   if(opt.osnap){if(Math.abs(w.y)<tol){p.y=0;p.k='on';}else if(Math.abs(w.x)<tol){p.x=0;p.k='on';}}
   return p;
 }
+// 中心 c の円が、w の近くの円・円弧（手前か奥の近いほう）・線に接する点
+function circTan(c,w,tol){let best=null,bd=tol;
+  ents.forEach(e=>{if(e.t!=='circle'&&e.t!=='arc')return;const h=entDist(w,e),D=Math.hypot(c.x-e.cx,c.y-e.cy);if(h>=bd||D<1e-9)return; // 同心の円には接しない
+    const ux=(c.x-e.cx)/D,uy=(c.y-e.cy)/D,q=[1,-1].map(k=>P(e.cx+k*ux*e.r,e.cy+k*uy*e.r)).filter(f=>dist(f,c)>1e-9&&(e.t!=='arc'||onArc(e,Math.atan2(f.y-e.cy,f.x-e.cx))));
+    const f=nearest(q,w);if(f){bd=h;best={x:f.x,y:f.y,k:'tan'};}});
+  segsNear(w).forEach(q=>{const h=dist(projSeg(w,q.a,q.b),w);if(h>=bd||dist(q.a,q.b)<1e-9)return;const f=footLine(c,q.a,q.b);
+    if(dist(projSeg(f,q.a,q.b),f)<1e-6&&dist(f,c)>1e-9){bd=h;best={x:f.x,y:f.y,k:'tan'};}});
+  return best;}
 // 線の2点目が線 q の上にあるときの終点。1点目が…点: 垂線の足／円の接線: その線に直角な接線の足（s は接点）／線（垂直線）: 線 q の上の点
 function perpEnd(w,tol){
   const on=(f,q)=>dist(projSeg(f,q.a,q.b),f)<1e-6;let best=null,bd=tol;
@@ -1110,7 +1120,7 @@ function updPrompt(){
     rect:n?'対角をタップ／@幅,高さ':(rectCorner()?`角${rectCorner()}：1つ目の角をタップ（0で角なし）`:'1つ目の角をタップ（R5・C2 で角付き）'),
     slot:(S=>S.dd?`二面幅 φ${fmt(S.l,3)}×${fmt(S.w,3)}：中心をタップ`:`小判 幅${fmt(S.w,3)}×長さ${fmt(S.l,3)}：中心をタップ`)(slotOpt())+'<button class="pb" id="slotEd">寸法</button>',
     arrc:`円周配列 ${T.arr?T.arr.n:''}個：回転の中心をタップ`,
-    circle:n?'直径を入力／円周をタップ':circD()?`φ${fmt(circD(),3)}：タップで配置（取消で終了）`:'直径を入力してタップで配置／中心をタップ',
+    circle:n?'直径を入力／円周をタップ（円・線で接線）':circD()?`φ${fmt(circD(),3)}：タップで配置（取消で終了）`:'直径を入力してタップで配置／中心をタップ',
     arc:arcD()?(n?`φ${fmt(arcD(),3)}：終点をタップ（始点から反時計回り）`:`φ${fmt(arcD(),3)}：始点をタップ（取消で終了）`):n?(n===1?'2点目（通過点）をタップ（線・円の上なら接する）':(arcRIn()!=null?`R${fmt(arcRIn(),3)}：円弧を出す側をタップ`:'3点目（終点）をタップ／Rを入力（2点目が終点）')):'始点をタップ（線・円の上なら接する）／直径入力で2点',
     text:'文字の位置をタップ',
     cross:`タップで十字を追加（大きさ${fmt(crossSize,3)}）`,
@@ -2048,6 +2058,7 @@ function draw(){
     else if(T.name==='dim'&&T.tc&&T.pts.length===2){st=T.pts[1];kind=T.tc.pick==='cen'?'cen':'tan';} // 2nd point of a line-to-circle dimension
     else if(T.name==='dim'&&T.dl&&T.pts.length===1&&cursor&&cursor.k==='tan'){st=cursor;kind='tan';}
     else if(T.name==='line'&&T.pts.length&&cursor&&cursor.k==='per'){st=cursor;kind='per';} // 線の2点目: 垂線の足
+    else if(T.name==='circle'&&T.pts.length&&cursor&&cursor.k==='tan'){st=cursor;kind='tan';} // 円の2点目: 接する点
     // 寸法の1点目: not on an end / mid point but on a line → the line itself is picked (the dimension is square to it)
     else if(T.name==='dim'&&!T.pts.length&&cursor&&(cursor.k===''||cursor.k==='on')){const ax=mirAxis(cursor);
       if(ax){drawEnt({t:'line',x1:ax.a.x,y1:ax.a.y,x2:ax.b.x,y2:ax.b.y},'#f08a24',2.6);st=footLine(cursor,ax.a,ax.b);kind='per';lbl='線を選択';}}
