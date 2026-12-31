@@ -779,24 +779,26 @@ function gridShown(){let g=gridMm();while(g*V.s<6)g*=5;return g;}
 function gridStep(){const raw=24/V.s;const p=10**Math.floor(Math.log10(raw));const m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
 function snap(w,touch){
   if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd','dimpos','area','hatch','pdfcal','midl'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
+  if(T.name==='offset'&&!T.ent)return {x:w.x,y:w.y,k:''}; // 平行線の元の図形：角に吸着させず、タップした所に一番近い1本を選ぶ
   if(T.name==='arc')return arcSnap(w,touch);
   const tol=(touch?22:12)/V.s;
+  // 線の1点目：円の四半円点（上下左右）はその点から、円周のほかの所は接線。小さい円では四半円点と中心の範囲を狭めて、間で接線も選べるようにする
+  const ln0=T.name==='line'&&!T.pts.length,qok=(r,d)=>!ln0||d<r*0.4;
   let best=null,bd=tol;
   if(opt.osnap){
     const near=ents.filter(e=>e.t!=='dim'&&e.t!=='dimd'&&e.t!=='dima'&&e.t!=='dimo'&&entDist(w,e)<tol*3);
-    near.forEach(e=>snapCands(e).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best=c;}}));
+    near.forEach(e=>snapCands(e).forEach(c=>{const d=dist(c,w);if(d<bd&&(c.k!=='qua'&&c.k!=='cen'||qok(e.r,d))){bd=d;best=c;}}));
     // the origin, and where shapes cross the axes through it
     {const d=Math.hypot(w.x,w.y);if(d<bd){bd=d;best={x:0,y:0,k:'end'};}}
     const ps=near.flatMap(prims),L=1e7,ax=[];
     if(Math.abs(w.y)<tol*3)ax.push({k:'s',a:P(-L,0),b:P(L,0)});
     if(Math.abs(w.x)<tol*3)ax.push({k:'s',a:P(0,-L),b:P(0,L)});
-    ax.forEach(a=>ps.forEach(q=>inter(a,q).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best={...c,k:'int'};}})));
+    ax.forEach(a=>ps.forEach(q=>inter(a,q).forEach(c=>{const d=dist(c,w);if(d<bd&&(q.k!=='c'||qok(q.r,d))){bd=d;best={...c,k:'int'};}})));
     for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)inter(ps[i],ps[j]).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best={...c,k:'int'};}});
     // line end point: tangent points from the start point to nearby circles/arcs
     if(T.name==='line'&&T.pts.length&&!T.tan)near.filter(e=>e.t==='circle'||e.t==='arc').forEach(e=>
       tanPts(e,T.pts[0]).forEach(c=>{const d=dist(c,w);if(d<bd){bd=d;best={...c,k:'tan'};}}));
   }
-  if(best&&best.k==='qua'&&T.name==='line'&&!T.pts.length)best={...best,k:'tan'}; // quadrant also starts a tangent
   // 寸法 from a line, 2nd point on a circle / arc: jump to its tangent parallel to the line (shown with the 接線 mark)
   if(opt.osnap&&T.name==='dim'&&T.dl&&T.pts.length===1&&(!best||best.k==='qua')){let ce=null,cd=tol;
     ents.forEach(e=>{if(e.t==='circle'||e.t==='arc'){const d=entDist(w,e);if(d<cd){cd=d;ce=e;}}});
@@ -809,6 +811,8 @@ function snap(w,touch){
     if(ce){const a=P(T.ent.x1,T.ent.y1),b=P(T.ent.x2,T.ent.y2),L=dist(a,b)||1,nx=-(b.y-a.y)/L,ny=(b.x-a.x)/L;
       const c=[-1,1].map(k=>P(ce.cx+k*nx*ce.r,ce.cy+k*ny*ce.r)).filter(q=>ce.t!=='arc'||onArc(ce,Math.atan2(q.y-ce.cy,q.x-ce.cx)));
       if(c.length){const q=c.reduce((m,q)=>dist(q,w)<dist(m,w)?q:m);return {x:q.x,y:q.y,k:'tan',e:ce};}}}
+  // 線の2点目：線の上（垂線の足の近く）では、1点目からその線に下ろした垂直線の足へ。角度を入力しているときは使わない
+  if(opt.osnap&&T.name==='line'&&T.pts.length&&lineAng()==null){const q=perpEnd(w,tol);if(q&&(!best||dist(q,w)<bd))return q;}
   if(best)return best;
   // line start point on a circle/arc: the line will be tangent to it; on a line: perpendicular to it
   if(opt.osnap&&T.name==='line'&&!T.pts.length){
@@ -818,12 +822,6 @@ function snap(w,touch){
     if(sq&&sd<cd){const f=projSeg(w,sq.a,sq.b);return {x:f.x,y:f.y,k:'per',q:sq};}
     if(ce){const a=Math.atan2(w.y-ce.cy,w.x-ce.cx);return {x:ce.cx+ce.r*Math.cos(a),y:ce.cy+ce.r*Math.sin(a),k:'tan',e:ce};}
   }
-  // line end point: foot of the perpendicular from the start point to a nearby line
-  if(opt.osnap&&T.name==='line'&&T.pts.length&&!T.tan&&!T.per){
-    let bq=null,bdq=tol;
-    segsNear(w).forEach(q=>{const f=footLine(T.pts[0],q.a,q.b);if(dist(projSeg(f,q.a,q.b),f)>1e-9)return;const d=dist(f,w);if(d<bdq&&dist(f,T.pts[0])>1e-9){bdq=d;bq=f;}});
-    if(bq)return {x:bq.x,y:bq.y,k:'per'};
-  }
   let p={x:w.x,y:w.y,k:''};
   if(opt.gsnap)gridSnap(p);
   if(opt.osnap&&!T.tan&&!T.per){const g=guideAt(w,(touch?12:7)/V.s);
@@ -831,6 +829,19 @@ function snap(w,touch){
   // on the axes through the origin
   if(opt.osnap){if(Math.abs(w.y)<tol){p.y=0;p.k='on';}else if(Math.abs(w.x)<tol){p.x=0;p.k='on';}}
   return p;
+}
+// 線の2点目が線 q の上にあるときの終点。1点目が…点: 垂線の足／円の接線: その線に直角な接線の足（s は接点）／線（垂直線）: 線 q の上の点
+function perpEnd(w,tol){
+  const on=(f,q)=>dist(projSeg(f,q.a,q.b),f)<1e-6;let best=null,bd=tol;
+  segsNear(w).forEach(q=>{if(dist(q.a,q.b)<1e-9)return;const h=dist(projSeg(w,q.a,q.b),w);let c=null;
+    if(T.per){const f=projSeg(w,q.a,q.b),r=T.per,cr=(r.b.x-r.a.x)*(q.b.y-q.a.y)-(r.b.y-r.a.y)*(q.b.x-q.a.x);
+      if(dist(footLine(f,r.a,r.b),f)>1e-9)c={x:f.x,y:f.y,k:Math.abs(cr)<1e-9*dist(r.a,r.b)*dist(q.a,q.b)?'per':'on'};}
+    else if(T.tan){const e=T.tan.e,al=Math.atan2(q.b.y-q.a.y,q.b.x-q.a.x);
+      [al,al+Math.PI].forEach(g=>{if(e.t==='arc'&&!onArc(e,g))return;const s=P(e.cx+e.r*Math.cos(g),e.cy+e.r*Math.sin(g)),f=footLine(s,q.a,q.b);
+        if(on(f,q)&&dist(f,s)>1e-9&&(!c||dist(f,w)<dist(c,w)))c={x:f.x,y:f.y,k:'per',s};});}
+    else{const f=footLine(T.pts[0],q.a,q.b);if(on(f,q)&&dist(f,T.pts[0])>1e-9)c={x:f.x,y:f.y,k:'per'};}
+    if(c&&h<bd){bd=h;best=c;}});
+  return best;
 }
 // guides: the point lines up horizontally / vertically with a picked point or an end / mid / centre point on screen
 function guideRefs(){
@@ -1095,7 +1106,7 @@ function updPrompt(){
     hatch:`<span>ピッチ${fmt(hatchOpt().p,3)}</span>`+HATCH_D.map(([k,ic,nm])=>`<button class="pb hd${hatchOpt().d===k?' on':''}" data-hd="${k}" aria-label="${nm}">${ic}</button>`).join('')+'<span class="hh">内側をタップ</span>',
     pdfcal:T.ent?(T.ent.t==='circle'?'この円の実際の直径を入力':'この線の実際の長さを入力'):'縮尺合わせ：長さの分かる線（円）をタップ／「1:2」などを入力',
     erase:'タップで削除・ドラッグで範囲削除（左へは触れたものも）',
-    line:n?(T.tan?'接線が通る点をタップ':T.per&&lineAng()==null?'垂直線の終点をタップ／長さを入力':lineAng()!=null&&!$('lenIn').value.trim()?`角度${fmt(lineAng()*180/Math.PI,2)}°固定：長さはタップ`:'終点をタップ／長さ・角度を入力'):'始点をタップ（円で接線・線で垂直）',
+    line:n?(T.tan?'接線が通る点をタップ':T.per&&lineAng()==null?'垂直線の終点をタップ／長さを入力':lineAng()!=null&&!$('lenIn').value.trim()?`角度${fmt(lineAng()*180/Math.PI,2)}°固定：長さはタップ`:'終点をタップ（線で垂直）／長さ・角度'):'始点をタップ（円周で接線・線で垂直）',
     rect:n?'対角をタップ／@幅,高さ':(rectCorner()?`角${rectCorner()}：1つ目の角をタップ（0で角なし）`:'1つ目の角をタップ（R5・C2 で角付き）'),
     slot:(S=>S.dd?`二面幅 φ${fmt(S.l,3)}×${fmt(S.w,3)}：中心をタップ`:`小判 幅${fmt(S.w,3)}×長さ${fmt(S.l,3)}：中心をタップ`)(slotOpt())+'<button class="pb" id="slotEd">寸法</button>',
     arrc:`円周配列 ${T.arr?T.arr.n:''}個：回転の中心をタップ`,
@@ -1269,7 +1280,7 @@ function point(p){ // a point was entered (tap or typed)
       const n2=stretched(T.ent,T.endB,p);if(!n2){flash('その位置には伸縮できません');return;}
       snapshot();Object.assign(T.ent,n2);save();T.ent=null;break;}
     case 'offset':
-      if(!T.ent){const e=pick(p,e=>['line','circle','arc','poly'].includes(e.t));if(e)T.ent=e;break;}
+      if(!T.ent){const e=midPick(p);if(e)T.ent=e;break;} // 四角やつながった線は、タップした1本だけ
       {const d=T.dist??offDist(T.ent,p);if(!(d>1e-9)){flash('図形から離れた所をタップ');return;}
        const o=offsetEnt(T.ent,d,p);if(o){snapshot();add(o);save();}T.ent=null;}break;
     case 'move':case 'copy':
@@ -1734,6 +1745,7 @@ const nearest=(list,ref)=>list.reduce((a,c)=>!a||dist(c,ref)<dist(a,ref)?c:a,nul
 function tanAtAng(e,a,ref){return nearest([a+Math.PI/2,a-Math.PI/2].map(t=>P(e.cx+e.r*Math.cos(t),e.cy+e.r*Math.sin(t))),ref);}
 // start of the line being drawn (the tangent point when the start was put on a circle)
 function lineStart(c){
+  if(T.tan&&c.s)return c.s; // 線に直角な接線：接点は決まっている
   if(T.per&&lineAng()==null){const f=footLine(c,T.per.a,T.per.b);return dist(f,c)>1e-9?f:T.pts[0];}
   if(!T.tan)return T.pts[0];
   const a=lineAng();
@@ -1977,6 +1989,7 @@ function draw(){
     const qs=T.cut?cutPts(T.ent,T.cut):T.ent.t==='circle'?[P(T.ent.cx+T.ent.r*Math.cos(T.c1),T.ent.cy+T.ent.r*Math.sin(T.c1))]:[entEnds(T.ent)[T.endB?1:0]];
     qs.forEach(q=>{const s=toS(q.x,q.y);ctx.fillStyle=T.cut||T.ent.t==='circle'?'#e8334a':'#f08a24';ctx.beginPath();ctx.arc(s.x,s.y,5,0,TAU);ctx.fill();});}
   // what the first point was taken on (stays visible after the finger is lifted)
+  if(T.name==='offset'&&!T.ent&&cursor){const e=midPick(cursor);if(e)drawEnt(e,'#f08a24',2.6);} // 選ばれる1本を先に見せる
   if(T.name==='line'&&T.tan)drawEnt(T.tan.e,'#f08a24',2.2);
   if(T.name==='arc')T.pts.forEach(q=>{if(q.c&&q.c.k!=='p')drawCons(q.c,'#f08a24',2.2);else{const s=toS(q.x,q.y);ctx.fillStyle='#f08a24';ctx.beginPath();ctx.arc(s.x,s.y,4,0,TAU);ctx.fill();}});
   if(T.name==='line'&&T.per)drawEnt({t:'line',x1:T.per.a.x,y1:T.per.a.y,x2:T.per.b.x,y2:T.per.b.y},'#f08a24',2.2);
@@ -2034,6 +2047,7 @@ function draw(){
     else if(T.name==='line'&&T.per){st=tanS;kind='per';}
     else if(T.name==='dim'&&T.tc&&T.pts.length===2){st=T.pts[1];kind=T.tc.pick==='cen'?'cen':'tan';} // 2nd point of a line-to-circle dimension
     else if(T.name==='dim'&&T.dl&&T.pts.length===1&&cursor&&cursor.k==='tan'){st=cursor;kind='tan';}
+    else if(T.name==='line'&&T.pts.length&&cursor&&cursor.k==='per'){st=cursor;kind='per';} // 線の2点目: 垂線の足
     // 寸法の1点目: not on an end / mid point but on a line → the line itself is picked (the dimension is square to it)
     else if(T.name==='dim'&&!T.pts.length&&cursor&&(cursor.k===''||cursor.k==='on')){const ax=mirAxis(cursor);
       if(ax){drawEnt({t:'line',x1:ax.a.x,y1:ax.a.y,x2:ax.b.x,y2:ax.b.y},'#f08a24',2.6);st=footLine(cursor,ax.a,ax.b);kind='per';lbl='線を選択';}}
