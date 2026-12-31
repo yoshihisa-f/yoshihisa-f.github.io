@@ -1132,8 +1132,8 @@ function updPrompt(){
     dima:T.s2?'角度を書く側をタップ':T.s1?'2本目の線をタップ':'1本目の線をタップ',
     dimo:n?'数値を書く位置をタップ（上下でX・左右でY）':'原点からの座標を測る点をタップ',
     corner:T.ent?'2つ目の線・円・円弧をタップ':'角の近く／1つ目の線・円・円弧をタップ',
-    fillet:T.ent?'2つ目の線・円をタップ':`R${fmt(filletR,3)}：角の近く／1つ目の線・円`,
-    chamfer:T.ent?'2本目の線をタップ':`C${fmt(chamferC,3)}：角の近く／1本目の線`,
+    fillet:T.ent?'2つ目の線・円・円弧をタップ':`R${fmt(filletR,3)}：角の近く／1つ目の線・円`,
+    chamfer:T.ent?'2つ目の線・円・円弧をタップ':`C${fmt(chamferC,3)}：角の近く／1つ目の線・円`,
     extend:T.cut?'残す側をタップ':T.ent?(T.ent.t==='circle'?'2点目（切る位置）をタップ':T.ent.t==='line'?'伸ばす先／縮める位置をタップ／長さを入力':'伸ばす先／縮める位置をタップ'):'伸縮する線・円弧の端の近く／円をタップ',
     trimdel:'消したい区間をタップ',
     trimkeep:'残したい区間をタップ',
@@ -1268,15 +1268,15 @@ function point(p){ // a point was entered (tap or typed)
         if(lc){const snap0=JSON.stringify(ents);
           if(!doCorner(lc[0],lc[1],lc[2],lc[3],mode,val)){ents=JSON.parse(snap0);refresh();return;}
           undoS.push(snap0);redoS=[];updUndo();save();break;}
-        const okT=e=>e.t==='line'||e.t==='poly'||(mode==='fillet'&&(e.t==='circle'||e.t==='arc'))||(mode==='corner'&&(e.t==='circle'||e.t==='arc'));
-        let e=pick(p,okT);if(!e){flash(mode==='fillet'?'線・円をタップしてください':mode==='corner'?'線・円・円弧をタップしてください':'線をタップしてください');return;}
+        const okT=e=>['line','poly','circle','arc'].includes(e.t);
+        let e=pick(p,okT);if(!e){flash('線・円・円弧をタップしてください');return;}
         if(e.t==='poly'){snapshot();T.exploded=true;explodePoly(e);e=pick(p,e=>e.t==='line');if(!e)return;}
         T.ent=e;T.p1=P(p.x,p.y);break;
       }
-      let e2=pick(p,e=>(e.t==='line'||e.t==='poly'||(mode==='fillet'&&(e.t==='circle'||e.t==='arc'))||(mode==='corner'&&(e.t==='circle'||e.t==='arc')))&&e!==T.ent);if(!e2){flash(mode==='fillet'?'2つ目の線・円をタップしてください':mode==='corner'?'2つ目の線・円・円弧をタップしてください':'2本目の線をタップしてください');return;}
+      let e2=pick(p,e=>['line','poly','circle','arc'].includes(e.t)&&e!==T.ent);if(!e2){flash('2つ目の線・円・円弧をタップしてください');return;}
       if(e2.t==='poly'){if(!T.exploded){snapshot();T.exploded=true;}explodePoly(e2);e2=pick(p,e=>e.t==='line'&&e!==T.ent);if(!e2)return;}
       const snap0=T.exploded?null:JSON.stringify(ents);
-      const ok=T.ent.t==='line'&&e2.t==='line'?doCorner(T.ent,T.p1,e2,p,mode,val):mode==='corner'?cornerAny(T.ent,T.p1,e2,p):filletAny(T.ent,T.p1,e2,p,val);
+      const ok=T.ent.t==='line'&&e2.t==='line'?doCorner(T.ent,T.p1,e2,p,mode,val):mode==='corner'?cornerAny(T.ent,T.p1,e2,p):mode==='chamfer'?chamferAny(T.ent,T.p1,e2,p,val):filletAny(T.ent,T.p1,e2,p,val);
       if(ok){if(snap0){undoS.push(snap0);redoS=[];updUndo();}save();}
       T.ent=null;T.exploded=false;if(!ok){refresh();return;}break;}
     case 'extend':{ // 伸縮: 1st tap picks the line/arc (and the end to move) or a circle (1st cut); 2nd tap: where the end goes, or a cut point → 3rd tap: the side to keep
@@ -1442,7 +1442,7 @@ function doCorner(l1,p1,l2,p2,mode,val){
   if(normA(B-A)>Math.PI)[A,B]=[B,A];
   set(l1,s1.K,T1);set(l2,s2.K,T2);add({t:'arc',cx:C.x,cy:C.y,r:val,a0:A,a1:B});return true;
 }
-// shorten / lengthen a line or arc so it ends at t, keeping the side that was tapped (pp); whole circles stay as they are
+// shorten / lengthen a line or arc so it ends at t, keeping the side that was tapped (pp)
 function trimTo(e,t,pp){
   if(e.t==='line'){const a=P(e.x1,e.y1),b=P(e.x2,e.y2),dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy,pr=q=>((q.x-a.x)*dx+(q.y-a.y)*dy)/L2;
     const tt=pr(t),tp=pr(pp);const K=tp>=tt?(pr(b)>=pr(a)?b:a):(pr(b)>=pr(a)?a:b);
@@ -1453,6 +1453,7 @@ function trimTo(e,t,pp){
 }
 // 円は交点の反対側で切り、交点からそこまでの半円（タップした側）にする。長さはあとで伸縮で調節
 // 角 with an arc: line–arc or arc–arc are cut / stretched to the crossing nearest to their ends (the corner being closed)
+const putBack=(e,b)=>{Object.keys(e).forEach(k=>{if(!(k in b))delete e[k];});Object.assign(e,b);};
 function cornerAny(e1,p1,e2,p2){
   const BIG=1e5,full=e=>{if(e.t==='line'){const L=Math.hypot(e.x2-e.x1,e.y2-e.y1)||1,ux=(e.x2-e.x1)/L,uy=(e.y2-e.y1)/L;
       return {k:'s',a:P(e.x1-ux*BIG,e.y1-uy*BIG),b:P(e.x2+ux*BIG,e.y2+uy*BIG)};}return {k:'c',c:P(e.cx,e.cy),r:e.r};};
@@ -1468,8 +1469,21 @@ function cornerAny(e1,p1,e2,p2){
     const a=normA(Math.atan2(X.y-e.cy,X.x-e.cx)),o=normA(a+Math.PI),s=normA(Math.atan2(pp.y-e.cy,pp.x-e.cx)-a)<=Math.PI;
     e.t='arc';e.a0=s?a:o;e.a1=s?o:a;});
   const nil=e=>e.t==='arc'?normA(e.a1-e.a0)<1e-9:Math.hypot(e.x2-e.x1,e.y2-e.y1)<1e-9;
-  if(nil(e1)||nil(e2)){Object.assign(e1,b1);Object.assign(e2,b2);flash('残す側をタップしてください');return false;}
-  return true;
+  if(nil(e1)||nil(e2)){putBack(e1,b1);putBack(e2,b2);flash('残す側をタップしてください');return false;}
+  return X;
+}
+// C面取り with a circle / arc: 角にしてから、角から両方へまっすぐ測って C の所で切ってつなぐ
+function chamferAny(e1,p1,e2,p2,val){
+  const b1={...e1},b2={...e2},X=cornerAny(e1,p1,e2,p2);if(!X)return false;if(!(val>0))return true;
+  const cut=e=>{ // the end at the corner X moves back by val; null when the shape is too short
+    if(e.t==='line'){const at2=dist(P(e.x2,e.y2),X)<=dist(P(e.x1,e.y1),X),K=at2?P(e.x1,e.y1):P(e.x2,e.y2),L=dist(K,X);if(val>=L-1e-9)return null;
+      const q=P(X.x+(K.x-X.x)*val/L,X.y+(K.y-X.y)*val/L);if(at2){e.x2=q.x;e.y2=q.y;}else{e.x1=q.x;e.y1=q.y;}return q;}
+    if(val>=2*e.r)return null;const w=2*Math.asin(val/2/e.r);if(w>=arcSweep(e)-1e-9)return null;
+    const [A,B]=entEnds(e);if(dist(A,X)<=dist(B,X))e.a0=normA(e.a0+w);else e.a1=normA(e.a1-w);
+    return nearest(entEnds(e),X);};
+  const q1=cut(e1),q2=q1&&cut(e2);
+  if(!q2){putBack(e1,b1);putBack(e2,b2);flash('Cが大きすぎます');return false;}
+  add({t:'line',x1:q1.x,y1:q1.y,x2:q2.x,y2:q2.y});return true;
 }
 // corner R between any two of line / circle / arc. p1,p2: tapped points (which side, which solution)
 function filletAny(e1,p1,e2,p2,R){
@@ -1491,9 +1505,13 @@ function filletAny(e1,p1,e2,p2,R){
     const sc=dist(t1,p1)+dist(t2,p2);if(sc<bs){bs=sc;best={C,t1,t2};}})));
   if(!best){flash('このRでは付けられません');return false;}
   const {C,t1,t2}=best;
-  trimTo(e1,t1,p1);trimTo(e2,t2,p2);
   let A=normA(Math.atan2(t1.y-C.y,t1.x-C.x)),B=normA(Math.atan2(t2.y-C.y,t2.x-C.x));
-  if(normA(B-A)>Math.PI)[A,B]=[B,A];
+  const sw=normA(B-A)>Math.PI;if(sw)[A,B]=[B,A]; // sw: Rの円弧は t2 から始まる
+  // 円は接点の反対側で切り、Rからなめらかに続く側の半円にする
+  [[e1,t1,!sw,p1],[e2,t2,sw,p2]].forEach(([e,t,st,pp])=>{if(e.t!=='circle'){trimTo(e,t,pp);return;}
+    let d=P(C.y-t.y,t.x-C.x);if(!st)d=P(-d.x,-d.y); // d: 接点からRの円弧が進む向き
+    const a=normA(Math.atan2(t.y-e.cy,t.x-e.cx)),b=normA(a+Math.PI);
+    const s=-(t.y-e.cy)*d.x+(t.x-e.cx)*d.y<0;e.t='arc';e.a0=s?a:b;e.a1=s?b:a;});
   add({t:'arc',cx:C.x,cy:C.y,r:R,a0:A,a1:B});return true;
 }
 // a 45° line read as a chamfer: size C and the outward direction (away from the lines it joins)
