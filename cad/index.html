@@ -780,6 +780,7 @@ function gridStep(){const raw=24/V.s;const p=10**Math.floor(Math.log10(raw));con
 function snap(w,touch){
   if(['corner','fillet','chamfer','trimdel','trimkeep','extend','dima','dimd','dimpos','area','hatch','pdfcal','midl'].includes(T.name)&&!(T.name==='extend'&&T.ent))return {x:w.x,y:w.y,k:''};
   if(T.name==='offset'&&!T.ent)return {x:w.x,y:w.y,k:''}; // 平行線の元の図形：角に吸着させず、タップした所に一番近い1本を選ぶ
+  const mvD=(T.name==='move'||T.name==='copy')&&!!mvStr();if(mvD&&!T.pts.length)return {x:w.x,y:w.y,k:''}; // 移動量を入力中: 指した方向だけを使う
   if(T.name==='arc')return arcSnap(w,touch);
   const tol=(touch?22:12)/V.s;
   // 線の1点目：円の四半円点（上下左右）はその点から、円周のほかの所は接線。小さい円では四半円点と中心の範囲を狭めて、間で接線も選べるようにする
@@ -824,7 +825,7 @@ function snap(w,touch){
     if(sq&&sd<cd){const f=projSeg(w,sq.a,sq.b);return {x:f.x,y:f.y,k:'per',q:sq};}
     if(ce){const a=Math.atan2(w.y-ce.cy,w.x-ce.cx);return {x:ce.cx+ce.r*Math.cos(a),y:ce.cy+ce.r*Math.sin(a),k:'tan',e:ce};}
   }
-  let p={x:w.x,y:w.y,k:''};
+  let p={x:w.x,y:w.y,k:''};if(mvD)return p;
   if(opt.gsnap)gridSnap(p);
   if(opt.osnap&&!T.tan&&!T.per){const g=guideAt(w,(touch?12:7)/V.s);
     if(g.v){p.x=g.v.x;}if(g.h){p.y=g.h.y;}if(g.v||g.h)p.g=g;}
@@ -1104,6 +1105,7 @@ function setTool(name,extra){
   lastPt=null;
   if(name!=='select'&&!['move','copy','rotate','scale','mirror','dimpos','arrc','xcp','xrot'].includes(name))sel.clear();
   updTools();updPrompt();refresh();
+  if((name==='move'||name==='copy')&&!TOUCH)setTimeout(()=>$('cin').focus(),0); // 移動量をすぐ打てるように
 }
 function updPrompt(){
   const n=T.pts.length;let p='';
@@ -1139,8 +1141,8 @@ function updPrompt(){
     trimkeep:'残したい区間をタップ',
     midl:T.ent?'2つ目の線・同心の円をタップ':'1つ目の線・円・円弧をタップ',
     offset:T.ent?(T.dist==null?(T.ent.t==='line'?'置く位置をタップ（円・円弧の上なら接線）':'置く位置をタップ'):`距離${fmt(T.dist,3)}：側をタップ`):(T.dist==null?'元の線・円をタップ':`距離${fmt(T.dist,3)}：元の線・円をタップ`),
-    move:n?'移動先をタップ／@dx,dy':'基点をタップ',
-    copy:n?'コピー先をタップ／@dx,dy':'基点をタップ',
+    move:T.mv?`移動量${T.mv}：動かす方向をタップ`:$('cin').value.trim()?'動かす方向をタップ':n?'移動先をタップ／移動量を入力':'移動量を入力／基点をタップ',
+    copy:T.mv?`移動量${T.mv}：動かす方向をタップ`:$('cin').value.trim()?'動かす方向をタップ':n?'コピー先をタップ／移動量を入力':'移動量を入力／基点をタップ',
     rotate:n?'角度を入力／方向をタップ':'回転の中心をタップ',
     scale:n?'倍率を入力（2、0.5、1/2 など）':'拡大縮小の基準点をタップ',
     mirror:n?'対称軸の2点目をタップ':'対称軸にする線をタップ（線がない所は2点で指定）',
@@ -1294,9 +1296,9 @@ function point(p){ // a point was entered (tap or typed)
       {const d=T.dist??offDist(T.ent,p);if(!(d>1e-9)){flash('図形から離れた所をタップ');return;}
        const o=offsetEnt(T.ent,d,p);if(o){snapshot();add(o);save();}T.ent=null;}break;
     case 'move':case 'copy':
+      if(mvStr()){const v=mvVec(p);if(!v){flash('移動量を読み取れません（例 30 / 30,20 / 30<45）');return;}mvGo(v);return;}
       if(!n){T.pts.push(p);break;}
-      {const dx=p.x-T.pts[0].x,dy=p.y-T.pts[0].y;snapshot();const f=fMove(dx,dy);applySel(f,T.name==='copy');}
-      setTool('select');return;
+      mvGo(P(p.x-T.pts[0].x,p.y-T.pts[0].y));return;
     case 'scale':
       if(!n){T.pts.push(p);setTimeout(()=>{if(!TOUCH)$('cin').focus();},0);break;}
       return;
@@ -1658,6 +1660,21 @@ function scaleBy(k){if(!(k>0)){flash('倍率は0より大きい数で入力し�
 // factor typed in the number box: 2, 0.5, 1/2, ×3 …
 function scaleIn(str){const t=normNum(str??$('cin').value).trim().replace(/^[×*]/,'').replace(/^.+$/,calcStr);
   let m=t.match(/^(\d*\.?\d+)\s*\/\s*(\d*\.?\d+)$/);if(m)return +m[1]/+m[2];m=t.match(/^(\d*\.?\d+)$/);return m?+m[1]:null;}
+// 複写・移動の移動量: 数字だけ = 元図（基点があれば基点）から c の方向へその距離。「30,20」= X,Y／「30<45」= 距離<角度 は方向も決まる
+const mvStr=()=>calcStr($('cin').value.trim()).trim()||T.mv||'';
+function mvBase(){if(T.pts.length)return T.pts[0];const b=bboxOf(ents.filter(e=>sel.has(e.id)));return b?P((b.x1+b.x2)/2,(b.y1+b.y2)/2):P(0,0);}
+function mvVec(c){
+  const s=mvStr(),N='(-?\\d*\\.?\\d+)';let m;
+  if(m=s.match(new RegExp('^@?'+N+'\\s*,\\s*'+N+'$')))return P(+m[1],+m[2]);
+  const pol=(d,a)=>P(+(d*Math.cos(a)).toFixed(9),+(d*Math.sin(a)).toFixed(9));
+  if(m=s.match(new RegExp('^@?'+N+'\\s*<\\s*'+N+'$')))return pol(+m[1],+m[2]*Math.PI/180);
+  if(!c||!(m=s.match(new RegExp('^@?'+N+'$'))))return null;
+  const o=mvBase();if(dist(o,c)<1e-9)return null;let a=Math.atan2(c.y-o.y,c.x-o.x);
+  if(!(T.pts.length&&c.k&&c.k!=='on'))a=Math.round(a/(Math.PI/12))*(Math.PI/12); // 方向は15°きざみ（基点から端点などを指したときはその方向）
+  return pol(+m[1],a);
+}
+function mvGo(v){if(Math.hypot(v.x,v.y)<1e-9){flash('移動量は0以外で入力してください');return;}
+  snapshot();applySel(fMove(v.x,v.y),T.name==='copy');$('cin').value='';setTool('select');}
 function rotateBy(a){snapshot();applySel(fRot(T.pts[0],a),false);setTool('select');}
 function arc3(a,b,c){
   const d=2*(a.x*(b.y-c.y)+b.x*(c.y-a.y)+c.x*(a.y-b.y));if(Math.abs(d)<1e-12)return null;
@@ -1925,6 +1942,11 @@ function typed(str){
     else{const L=dist(a,b)||1;q=P(a.x-(b.y-a.y)/L*off,a.y+(b.x-a.x)/L*off);}
     point(q);return;
   }
+  if(T.name==='move'||T.name==='copy'){ // 移動量
+    T.mv=s;const v=mvVec(cursor);if(v){mvGo(v);return;}
+    if(!/^@?-?\d*\.?\d+$/.test(s)){T.mv=null;flash('移動量を読み取れません（例 30 / 30,20 / 30<45）');return;}
+    if(!+s.replace('@','')){T.mv=null;flash('移動量は0以外で入力してください');return;}
+    updPrompt();draw();return;} // 方向がまだない: 次のタップで決める
   // points
   const base=lastPt||P(0,0);
   if(m=s.match(new RegExp('^(@?)'+N+'\\s*,\\s*'+N+'$'))){const rel=!!m[1];point(rel?P(base.x+ +m[2],base.y+ +m[3]):P(+m[2],+m[3]));return;}
@@ -2040,6 +2062,14 @@ function draw(){
   if(!cursor&&T.name==='arc'&&T.pts.length===2&&arcRIn()!=null){const R=Math.abs(arcRIn());
     const L=T.pts.every(o=>o.c.k==='p')?[R,-R].map(v=>arc2R(T.pts[0],T.pts[1],v,null)):arcRCands(T.pts.map(o=>o.c),R).filter(a=>arcSweep(a)<=Math.PI+1e-9);
     L.forEach(a=>{if(a){ctx.setLineDash([6,5]);drawEnt(arcOut(a),PREVC,1.4);ctx.setLineDash([]);}});}
+  if(T.name==='move'||T.name==='copy'){const v=mvStr()&&mvVec(cursor); // 移動量を入力中: 動いた先と、元図からの向き・距離
+    if(v&&Math.hypot(v.x,v.y)>1e-9){const f=fMove(v.x,v.y),o=mvBase(),a=toS(o.x,o.y),b=toS(o.x+v.x,o.y+v.y);
+      ents.filter(e=>sel.has(e.id)).forEach(e=>drawEnt(xform(e,f),PREVC,1.6));
+      ctx.setLineDash([4,3]);ctx.strokeStyle='#f08a24';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
+      arrow(b,Math.atan2(b.y-a.y,b.x-a.x),'#f08a24');
+      const t='移動量 '+fmt(Math.hypot(v.x,v.y),2)+'　'+fmt(normA(Math.atan2(v.y,v.x))*180/Math.PI,1)+'°';ctx.font='12px "Noto Sans JP",sans-serif';
+      const w=ctx.measureText(t).width+12,lx=Math.min(Math.max(b.x+12,4),W-w-4),ly=Math.min(Math.max(b.y+10,4),H-24);
+      ctx.fillStyle='rgba(240,138,36,.92)';ctx.fillRect(lx,ly,w,20);ctx.fillStyle='#fff';ctx.fillText(t,lx+6,ly+14);}}
   if(cursor){
     ctx.setLineDash([]);
     const c=cursor,pts=T.pts,col=PREVC;
@@ -2063,7 +2093,7 @@ function draw(){
     if(T.name==='dima'&&T.s2){const d=makeDima(T.s1,T.s2,c);if(d){ctx.setLineDash([]);drawEnt(d,col,1.4);ctx.setLineDash([]);}}
     if(T.name==='extend'&&T.ent){const n2=T.cut?keepPart(T.ent,T.cut,c):T.ent.t==='circle'?null:cutAt(T.ent,c)?null:stretched(T.ent,T.endB,c);if(n2)pv({...T.ent,...n2,lt:''});}
     if(T.name==='cross'){const h=crossSize/2;pv({t:'line',x1:c.x-h,y1:c.y,x2:c.x+h,y2:c.y});pv({t:'line',x1:c.x,y1:c.y-h,x2:c.x,y2:c.y+h});}
-    if((T.name==='move'||T.name==='copy')&&pts.length){const f=fMove(c.x-pts[0].x,c.y-pts[0].y);ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f)));}
+    if((T.name==='move'||T.name==='copy')&&pts.length&&!mvStr()){const f=fMove(c.x-pts[0].x,c.y-pts[0].y);ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f)));}
     if(T.name==='rotate'&&pts.length){const f=fRot(pts[0],Math.atan2(c.y-pts[0].y,c.x-pts[0].x));ents.filter(e=>sel.has(e.id)).forEach(e=>pv(xform(e,f)));}
     if(T.name==='mirror'&&!pts.length){const ax=mirAxis(c);if(ax){const f=fMir(ax.a,ax.b);ents.filter(e=>sel.has(e.id)&&e.id!==ax.id).forEach(e=>pv(xform(e,f,true)));
       ctx.setLineDash([]);drawEnt({t:'line',x1:ax.a.x,y1:ax.a.y,x2:ax.b.x,y2:ax.b.y},'#f08a24',2.6);ctx.setLineDash([]);}}
